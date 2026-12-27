@@ -12,6 +12,7 @@
 --
 -- The car's own pieces are hidden (Transparency 1) or recoloured, never
 -- removed, and only once what replaces them has loaded.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -27,11 +28,12 @@ local CarKit = {}
 -- On the body folder while it wears a kit: the pearl shell (PearlShell) is
 -- the whole car in one skin and would draw the panels that are off.
 CarKit.BODY_ATTRIBUTE = "Modded"
--- On the car's model: how far its wheels lean, degrees, (front, rear, 0);
--- negative is the top in. Read by WheelVisuals and KitCar, which turn wheels.
+-- On the car's model: how far its wheels lean, degrees (front, rear; negative
+-- is the top in), and how far down their hubs are drawn, studs (a smaller tyre
+-- still stands on the road). Read by WheelVisuals and KitCar, which turn wheels.
 CarKit.LEAN = "ModLean"
 -- On a piece of the car hidden by the kit (KitCar does not copy those).
-CarKit.HIDDEN = "ModHidden"
+CarKit.HIDDEN = CarLamps.HIDDEN
 -- On the model: which number plates are off (CarPlates).
 CarKit.PLATES_OFF = "PlatesOff"
 
@@ -45,33 +47,41 @@ type State = {
 	parts: { [string]: BasePart },
 	was: { [BasePart]: Was }, -- the car's own pieces as they were
 	hubs: { [string]: CFrame }?, -- a standing car's hubs, unleaned
+	sizes: { [BasePart]: Vector3 }, -- a wheel's pieces as they were made
 	fetching: string?, -- the word whose meshes are on their way
 }
 local states: { [Model]: State } = {}
 
-local function haveFor(carId: string): (string) -> boolean
+-- Another player's car out in the world: its underside is left off.
+local function isFar(model: Model): boolean
+	local owner = model:GetAttribute("OwnerUserId")
+	return type(owner) == "number" and owner ~= Players.LocalPlayer.UserId
+end
+
+local function haveFor(carId: string, far: boolean): (string) -> boolean
 	return function(piece: string): boolean
 		local id = CarMods.meshId(carId, piece)
-		return id ~= nil and BodyBuilder.has(id)
+		return id ~= nil and BodyBuilder.has(id) and not (far and CarMods.near(carId, piece))
 	end
 end
 
 -- Loads what a look's mods need. Yields; at once when it is all here.
-function CarKit.fetch(carId: string, look: CarLook.Look)
+function CarKit.fetch(model: Model, carId: string, look: CarLook.Look)
 	if look.mods then
-		BodyBuilder.fetchIds(CarMods.needed(carId, look.mods, look))
+		BodyBuilder.fetchIds(CarMods.needed(carId, look.mods, look, isFar(model)))
 	end
 end
 
 -- What this look makes of the car. While its meshes are still coming the car
 -- keeps what it wears, and `again` is called when they are here.
-local function plan(s: State, carId: string, look: CarLook.Look, again: () -> ()): CarMods.Built?
+local function plan(s: State, model: Model, carId: string, look: CarLook.Look, again: () -> ()): CarMods.Built?
 	local word = look.mods
 	if not word then
 		s.fetching = nil
 		return nil
 	end
-	local lacking = BodyBuilder.lackingIds(CarMods.needed(carId, word, look))
+	local far = isFar(model)
+	local lacking = BodyBuilder.lackingIds(CarMods.needed(carId, word, look, far))
 	if #lacking > 0 then
 		if s.fetching ~= word then
 			s.fetching = word
@@ -86,7 +96,7 @@ local function plan(s: State, carId: string, look: CarLook.Look, again: () -> ()
 		return s.built
 	end
 	s.fetching = nil
-	return CarMods.resolve(carId, word, look, haveFor(carId))
+	return CarMods.resolve(carId, word, look, haveFor(carId, far))
 end
 
 -- Moves a welded piece to `cf` on its own (setting a welded part's CFrame
@@ -99,28 +109,24 @@ end
 
 -- The stance: the body mount moved, and with it everything already welded at
 -- it (pieces, glass strip, exhaust, plates). What is built later is placed
--- from the mount, so it follows by itself.
-local function setMount(model: Model, handles: VehicleRig.Handles, body: Instance, stance: CarMods.Stance?, f: number)
+-- from the mount, so it follows by itself. `still`: pieces that stay with the
+-- wheels (brake calipers), placed after.
+local function setMount(model: Model, handles: VehicleRig.Handles, body: Instance, stance: CarMods.Stance, f: number, still: { [string]: boolean })
 	local at = handles.bodyMount
 	local base = at:GetAttribute(BASE)
 	if typeof(base) ~= "CFrame" then
-		if not stance then
-			return
-		end
 		base = at.CFrame
 		at:SetAttribute(BASE, base)
 	end
 	local target = base :: CFrame
-	if stance then
-		local inBase = target:Inverse()
-		local zf = (inBase * handles.rayOrigins.FL.Position).Z
-		local zr = (inBase * handles.rayOrigins.RL.Position).Z
-		local front, rear = stance.frontDropM * f, stance.rearDropM * f
-		-- A straight line of drop from axle to axle: down `front` at the front
-		-- one, `rear` at the rear one.
-		local slope = (front - rear) / (zr - zf)
-		target *= CFrame.new(0, -front - slope * zf, 0) * CFrame.Angles(-math.asin(slope), 0, 0)
-	end
+	local inBase = target:Inverse()
+	local zf = (inBase * handles.rayOrigins.FL.Position).Z
+	local zr = (inBase * handles.rayOrigins.RL.Position).Z
+	local front, rear = stance.front.upM * f, stance.rear.upM * f
+	-- A straight line from axle to axle: up `front` at the front one, `rear` at
+	-- the rear one.
+	local slope = (rear - front) / (zr - zf)
+	target *= CFrame.new(0, front - slope * zf, 0) * CFrame.Angles(-math.asin(slope), 0, 0)
 	local d = target * at.CFrame:Inverse()
 	if d.Position.Magnitude < 1e-4 and math.abs(d.LookVector.Y) < 1e-5 then
 		return
@@ -129,7 +135,7 @@ local function setMount(model: Model, handles: VehicleRig.Handles, body: Instanc
 	local chassis = handles.chassis
 	local function move(root: Instance)
 		for _, part in root:GetDescendants() do
-			if not part:IsA("BasePart") then
+			if not part:IsA("BasePart") or (still[part.Name] and part.Parent == body) then
 				continue
 			end
 			local weld = part:FindFirstChildOfClass("WeldConstraint")
@@ -163,39 +169,64 @@ function CarKit.leanOf(deg: number, left: boolean): CFrame
 end
 
 -- A hub weld's C0 (place, steer, then spin about X) with the lean put in
--- between the steer and the spin, so the wheel turns true on its tilted axle.
--- One that leans already is left as it is.
-function CarKit.lean(c0: CFrame, deg: number, left: boolean): CFrame
-	local x = c0.RightVector
-	if math.abs(x.Y) > 1e-3 then
-		return c0
+-- between the steer and the spin, so the wheel turns true on its tilted axle,
+-- and its hub `down` (studs).
+function CarKit.lean(c0: CFrame, deg: number, left: boolean, down: number): CFrame
+	local steer = CFrame.fromMatrix(Vector3.zero, c0.RightVector, Vector3.yAxis)
+	return CFrame.new(c0.Position - Vector3.new(0, down, 0)) * steer * CarKit.leanOf(deg, left) * steer:Inverse() * c0.Rotation
+end
+
+-- That, put on a turning wheel after whoever turns it has written it. Not
+-- twice on one they have not written since.
+local stood: { [Weld]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+function CarKit.stand(weld: Weld, by: Vector3, wheel: VehicleRig.WheelDef)
+	if stood[weld] ~= weld.C0 then
+		weld.C0 = CarKit.lean(weld.C0, if wheel.front then by.X else by.Y, wheel.left, by.Z)
+		stood[weld] = weld.C0
 	end
-	local steer = CFrame.fromMatrix(Vector3.zero, x, Vector3.yAxis)
-	return CFrame.new(c0.Position) * steer * CarKit.leanOf(deg, left) * steer:Inverse() * c0.Rotation
 end
 
 local function isLamp(name: string): boolean
 	return string.sub(name, 1, 9) == "HeadLamps" or string.sub(name, 1, 9) == "TailLamps"
 end
 
+-- A kit's piece as BodyBuilder makes them. One that is `like` a piece of the
+-- car's own (a panel cut in parts) has its paint, colour and texture.
+local function made(kit: CarMods.Kit, entry: VehicleRig.CarEntry, name: string): VehicleRig.BodyPiece
+	local piece = kit.pieces[name]
+	local out: any = table.clone(piece)
+	out.look = CarMods.lookOf(piece)
+	-- (Only panels cast: a clip or a hose is not worth a shadow.)
+	out.castShadow = piece.store == true or piece.paint == true
+	for _, own: any in entry.body.pieces do
+		if own.name == piece.like then
+			out.color, out.paint, out.material, out.transparency = own.color, own.paint, own.material, own.transparency
+			out.textureId, out.look, out.lamp = own.textureId, own.look, own.lamp
+		end
+	end
+	return out
+end
+
 -- The first half, before the look's paint and rims go on: the kit's pieces
 -- mounted, the car's own put back as they were, the stance, the lamps' unlit
--- colours. Returns the kit pieces that wear the car's paint and those that
--- are rims, for the look to paint.
-function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.Look, again: () -> ()): ({ BasePart }, { BasePart }, CarMods.Built?)
+-- colours. Returns the kit pieces that wear the car's paint, those that are
+-- rims, and those that are glass by the car's piece they are like, for the
+-- look to paint.
+export type Glass = { part: BasePart, like: string }
+function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.Look, again: () -> ()): ({ BasePart }, { BasePart }, { Glass }, CarMods.Built?)
 	local kit = CarMods.kitOf(carId)
 	local had = states[model]
-	if not kit or (not had and not look.mods) then
-		return {}, {}, nil
+	if not kit then
+		return {}, {}, {}, nil
 	end
 	if not had then
 		model.Destroying:Once(function()
 			states[model] = nil
 		end)
 	end
-	local s: State = if had and had.body == body then had else { body = body, built = nil, parts = {}, was = {} }
+	local s: State = if had and had.body == body then had else { body = body, built = nil, parts = {}, was = {}, sizes = {} }
 	states[model] = s
-	local built = plan(s, carId, look, again)
+	local built = plan(s, model, carId, look, again)
 	s.built = built
 
 	for part, was in s.was do
@@ -208,28 +239,35 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 	local entry = ConfigLoader.entry(carId)
 	local mps = ConfigLoader.forCar(carId).units.metersPerStud
 	local k = VehicleRig.scaleOf(entry)
-	local stance = if built then built.stance else nil
-	setMount(model, handles, body, stance, k / mps)
+	local stance = if built then built.stance else CarMods.level(kit)
+	local still: { [string]: boolean } = {}
+	for _, name in kit.caliperPieces do
+		still[name] = true
+	end
+	setMount(model, handles, body, stance, k / mps, still)
 
 	-- The pieces: what is no longer wanted goes, what is new is made.
 	local wanted: { [string]: boolean } = {}
-	local painted: { BasePart }, rims: { BasePart } = {}, {}
+	local painted: { BasePart }, rims: { BasePart }, glass: { Glass } = {}, {}, {}
 	local function add(key: string, name: string, at: Attachment, wheel: VehicleRig.WheelDef?)
 		wanted[key] = true
-		local piece = kit.pieces[name]
+		local piece = made(kit, entry, name)
+		local like = kit.pieces[name].like
 		local there = s.parts[key]
 		local part: BasePart
 		if there and there.Parent then
 			part = there
 		else
-			part = BodyBuilder.piece(piece :: any, CarMods.meshId(carId, name) :: number, entry, mps, key)
-			BodyBuilder.place(part, at, VehicleRig.pieceCFrame(piece :: any, mps, wheel ~= nil and not wheel.left, k), body)
+			part = BodyBuilder.piece(piece, CarMods.meshId(carId, name) :: number, entry, mps, key)
+			BodyBuilder.place(part, at, VehicleRig.pieceCFrame(piece, mps, wheel ~= nil and not wheel.left, k), body)
 			s.parts[key] = part
 		end
 		if piece.paint then
 			table.insert(painted, part)
 		elseif wheel and (string.find(name, "Rim", 1, true) or name == "D_Mesh" or name == "B_Steel") then
 			table.insert(rims, part)
+		elseif like then
+			table.insert(glass, { part = part, like = like })
 		end
 	end
 	if built then
@@ -249,19 +287,28 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 		end
 	end
 
-	-- The wheels: out by the track, along the axle (on the spinning hub that
-	-- is the same place whatever way it is turned), and leaning.
-	local out = if stance then stance.trackM * k / mps else 0
+	-- The wheels: out along the axle (on the spinning hub that is the same
+	-- place whatever way it is turned), as big as the tyre's size, leaning.
+	local size = stance.size
+	for part in s.sizes do
+		if not part.Parent then
+			s.sizes[part] = nil
+		end
+	end
 	for _, w in VehicleRig.WHEELS do
 		local mount = handles.hubs[w.name].mount
+		local out = (if w.front then stance.front.outM else stance.rear.outM) * k / mps
 		local by = CFrame.new(if w.left then -out else out, 0, 0)
+		local key = `{out}|{size}`
 		local function place(part: Instance?, piece: any)
 			local weld = part and part:FindFirstChildOfClass("WeldConstraint")
-			if part and part:IsA("BasePart") and weld and part:GetAttribute("ModOut") ~= out then
-				if out ~= 0 or part:GetAttribute("ModOut") then
-					reseat(part, weld, mount.WorldCFrame * by * VehicleRig.pieceCFrame(piece, mps, not w.left, k))
-				end
-				part:SetAttribute("ModOut", out)
+			if part and part:IsA("BasePart") and weld and (part:GetAttribute("ModWheel") or "0|1") ~= key then
+				local whole = s.sizes[part] or part.Size
+				s.sizes[part] = whole
+				local at = VehicleRig.pieceCFrame(piece, mps, not w.left, k)
+				part.Size = whole * size
+				reseat(part, weld, mount.WorldCFrame * by * CFrame.new(at.Position * size) * at.Rotation)
+				part:SetAttribute("ModWheel", key)
 			end
 		end
 		for _, piece in entry.body.wheelPieces do
@@ -271,12 +318,28 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 			place(s.parts[`{name}_{w.name}`], kit.pieces[name])
 		end
 	end
-	model:SetAttribute(CarKit.LEAN, if stance then Vector3.new(stance.frontTiltDeg, stance.rearTiltDeg, 0) else nil)
+	-- The brake calipers a car has among its body's pieces: out with their
+	-- wheel and at its height, not the body's.
+	local base = handles.bodyMount:GetAttribute(BASE)
+	for _, piece in entry.body.pieces do
+		if still[piece.name] and typeof(base) == "CFrame" then
+			local part = body:FindFirstChild(piece.name)
+			local weld = part and part:FindFirstChildOfClass("WeldConstraint")
+			if part and part:IsA("BasePart") and weld then
+				local at = VehicleRig.pieceCFrame(piece, mps, false, k)
+				local out = (if at.Z < 0 then stance.front.outM else stance.rear.outM) * math.sign(at.X)
+				reseat(part, weld, handles.chassis.CFrame * base * CFrame.new(out * k / mps, -stance.downM * k / mps, 0) * at)
+			end
+		end
+	end
+	local by = Vector3.new(-stance.front.tiltDeg, -stance.rear.tiltDeg, stance.downM * k / mps)
+	local stands = by.Magnitude > 0
+	model:SetAttribute(CarKit.LEAN, if stands then by else nil)
 	if model.Parent ~= Workspace:FindFirstChild("Cars") then
 		-- A standing car (the garage's): nothing turns its wheels, so they are
 		-- leaned here. (Out in the world WheelVisuals does it every frame.)
 		local hubs = s.hubs
-		if stance and not hubs then
+		if stands and not hubs then
 			hubs = {}
 			for _, w in VehicleRig.WHEELS do
 				(hubs :: any)[w.name] = handles.hubs[w.name].weld.C0
@@ -285,8 +348,7 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 		end
 		for _, w in VehicleRig.WHEELS do
 			if hubs then
-				local deg = if not stance then 0 elseif w.front then stance.frontTiltDeg else stance.rearTiltDeg
-				handles.hubs[w.name].weld.C0 = CarKit.lean(hubs[w.name], deg, w.left)
+				handles.hubs[w.name].weld.C0 = CarKit.lean(hubs[w.name], if w.front then by.X else by.Y, w.left, by.Z)
 			end
 		end
 	end
@@ -300,12 +362,10 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 			part:SetAttribute(CarLamps.UNLIT_TRANSPARENCY, if paint then paint.transparency else nil)
 		end
 	end
-	if built then
-		CarLamps.build(model)
-	end
+	CarLamps.refresh(model)
 	body:SetAttribute(CarKit.BODY_ATTRIBUTE, if built then true else nil)
 	model:SetAttribute(CarKit.PLATES_OFF, if built then built.platesOff else nil)
-	return painted, rims, built
+	return painted, rims, glass, built
 end
 
 -- The second half, over the look's paint and tint: the car's own pieces that
@@ -315,7 +375,10 @@ function CarKit.finish(model: Model): { BasePart }
 	local s = states[model]
 	local built = if s then s.built else nil
 	local out: { BasePart } = {}
-	if not s or not built then
+	if not s then
+		return out
+	elseif not built then
+		CarLamps.apply(model) -- (A lens that is back shows what its lamp does now.)
 		return out
 	end
 	local function was(part: BasePart)
@@ -351,6 +414,7 @@ function CarKit.finish(model: Model): { BasePart }
 			end
 		end
 	end
+	CarLamps.apply(model)
 	return out
 end
 

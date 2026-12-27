@@ -243,16 +243,25 @@ end
 
 -- An item's lead choice as pictures to pick from, stock first and every side a
 -- picture of its own, so nothing is a second step. None: it has no lead.
-export type Face = { id: string, name: string, card: CarMods.Card?, wear: CarMods.Choices, left: boolean, on: () -> boolean, pick: () -> () }
+-- `picture`: its own view, on an item whose faces are its parts (each on or
+-- off by itself).
+export type Face = { id: string, name: string, card: CarMods.Card?, picture: CarMods.Picture?, wear: CarMods.Choices, left: boolean, on: () -> boolean, pick: () -> () }
 function ModsSet.faces(mods: Types.Mods, item: Item): { Face }
 	local out: { Face } = {}
+	if item.entry.faces then
+		for i, sub in item.entry.subs do
+			local part = item.subs[i]
+			table.insert(out, { id = sub.slot, name = part.name, card = nil, picture = sub.picture, wear = if sub.picture then sub.picture.wear or {} else {}, left = false, on = part.on, pick = part.flip })
+		end
+		return out
+	end
 	local c = item.lead
 	if not c then
 		return out
 	end
 	if item.entry.cards then
 		for _, card in CarMods.cards(mods.carId, "builds") do
-			table.insert(out, { id = card.key, name = ModsSet.say(card.name), card = card, wear = {}, left = false, on = function()
+			table.insert(out, { id = card.key, name = ModsSet.say(card.name), card = card, picture = nil, wear = {}, left = false, on = function()
 				return mods.isOn(card)
 			end, pick = function()
 				mods.wear(card)
@@ -266,7 +275,8 @@ function ModsSet.faces(mods: Types.Mods, item: Item): { Face }
 			id = o.id,
 			name = name,
 			card = nil,
-			wear = if o.id == CarMods.STOCK then {} else { [slot] = o.id },
+			picture = nil,
+			wear = CarMods.alone(slot, o.id),
 			left = string.sub(o.id, 1, 4) == "left",
 			on = function()
 				return (mods.choices()[slot] or CarMods.STOCK) == o.id

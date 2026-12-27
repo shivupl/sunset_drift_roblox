@@ -88,10 +88,10 @@ function ModsDock.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods): 
 		made.Size = UDim2.fromOffset(inner, M.face)
 		shelf = made
 		local lead = item.lead
-		if lead then
+		if lead or item.entry.faces then
 			local faces = ModsSet.faces(mods, item)
 			local n = #faces
-			local room = if #item.subs > 0 then inner - M.extra - S.gap else inner
+			local room = if lead and #item.subs > 0 then inner - M.extra - S.gap else inner
 			local each = math.min(math.floor((room - S.gap * (n - 1)) / n), M.most)
 			local pictures = Make.frame(made, "Pictures")
 			pictures.Size = UDim2.fromOffset(room, M.face)
@@ -103,12 +103,14 @@ function ModsDock.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods): 
 			local why = ModsForm.text(made, "Why", "", true)
 			why.Size = UDim2.fromScale(1, 1)
 			table.insert(shelfPaints, function()
-				local stop = lead.stop()
+				local stop = if lead then lead.stop() else nil
 				pictures.Visible = stop == nil
 				why.Text = stop or ""
 			end)
-			for _, c in item.subs do
-				extra(made, c)
+			if lead then
+				for _, c in item.subs do
+					extra(made, c)
+				end
 			end
 		else
 			-- (The films: a part each, in words.)
@@ -130,8 +132,8 @@ function ModsDock.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods): 
 		paints, picked, shelf, shelfPaints = {}, nil, nil, {}
 		touch.show(nil)
 		if now.def.cards then
-			local slider, by = ModsForm.stance(stage, ctx, mods, inner)
-			slider.Position = UDim2.fromOffset(0, math.floor((inH - ModsForm.stanceH) / 2))
+			local sliders, by = ModsForm.stance(stage, ctx, mods, inner, 4)
+			sliders.Position = UDim2.fromOffset(0, math.floor((inH - sliders.Size.Y.Offset) / 2))
 			table.insert(paints, by)
 			return
 		end

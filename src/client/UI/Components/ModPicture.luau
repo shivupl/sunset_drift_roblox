@@ -59,7 +59,7 @@ end
 -- A ready-made build. `car`: the built car it is pictured on, and the look that
 -- wears now.
 function ModPicture.build(tile: Frame, carId: string, card: CarMods.Card, car: () -> (Model?, CarLook.Look))
-	local word = CarMods.encode(carId, card.build or {})
+	local word = CarMods.encode(carId, card.build)
 	task.spawn(function()
 		BodyBuilder.fetchIds(CarMods.needed(carId, word, {}))
 		later(function()
@@ -201,7 +201,7 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 end
 
 -- A family's picture on PANEL's menu: the car as it is now, near the part the
--- family changes (CarKits/Kamri07Menu's `picture`), or the whole of it (BUILDS).
+-- family changes (Shared.StreetKits/Menu's `picture`), or the whole of it (BUILDS).
 function ModPicture.family(tile: Frame, carId: string, family: CarMods.Family, car: () -> (Model?, CarLook.Look))
 	local want = family.picture
 	if not want then

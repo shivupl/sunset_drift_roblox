@@ -52,7 +52,7 @@ function ModsBoard.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 	-- `paint` says how tall the line stands (0: not there now).
 	type Line = { frame: Frame, paint: () -> number }
 	local lines: { Line } = {}
-	local stance: (() -> ())? = nil
+	local stance: { paint: () -> (), h: number }? = nil
 	local touch: ModsTouch.Touch
 	local paint: () -> ()
 
@@ -77,8 +77,8 @@ function ModsBoard.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 		local each = if n < M.across then math.floor((restW - S.gap * (n - 1)) / n) else cellW
 		for i, o in lead.options do
 			local face: ModsSet.Face = {
-				id = o.id, name = o.name, card = nil, left = false,
-				wear = if o.id == CarMods.STOCK then {} else { [item.id] = o.id },
+				id = o.id, name = o.name, card = nil, picture = nil, left = false,
+				wear = CarMods.alone(lead.slot :: string, o.id),
 				on = function()
 					return lead.now() == o.id
 				end,
@@ -148,6 +148,29 @@ function ModsBoard.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 			table.insert(paints, by)
 		end
 		local tall = M.head + math.ceil(#faces / M.across) * (M.picture + S.gap) - S.gap
+		return { frame = frame, paint = function(): number
+			for _, by in paints do
+				by()
+			end
+			return tall
+		end }
+	end
+
+	-- What this car alone has: a picture each, on or off by itself.
+	local function specials(item: ModsSet.Item): Line
+		local frame = Make.frame(list, "Part_" .. item.id)
+		local name = ModsForm.text(frame, "Label", item.name, true, S.small)
+		name.Size = UDim2.fromOffset(inner, M.head - 3)
+		local each = math.floor((inner - S.gap) / 2)
+		local tallest = M.picture + 14
+		local paints: { () -> () } = {}
+		local faces = ModsSet.faces(mods, item)
+		for i, face in faces do
+			local b, by = ModsForm.face(frame, ctx, list, mods, nil, face, each, tallest)
+			b.Position = UDim2.fromOffset(((i - 1) % 2) * (each + S.gap), M.head + ((i - 1) // 2) * (tallest + S.gap))
+			table.insert(paints, by)
+		end
+		local tall = M.head + math.ceil(#faces / 2) * (tallest + S.gap) - S.gap
 		return { frame = frame, paint = function(): number
 			for _, by in paints do
 				by()
@@ -250,15 +273,17 @@ function ModsBoard.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 		lines, stance = {}, nil
 		touch.show(nil)
 		if now.def.cards then
-			local slider, by = ModsForm.stance(list, ctx, mods, inner)
-			slider.Position = UDim2.fromOffset(2, 0)
-			stance = by
+			local sliders, by = ModsForm.stance(list, ctx, mods, inner, if ctx.touch then 1 else 2)
+			sliders.Position = UDim2.fromOffset(2, 2)
+			stance = { paint = by, h = sliders.Size.Y.Offset }
 		end
 		for _, item in now.items do
 			local lead = item.lead
 			local made: { Line } = {}
 			if item.entry.cards then
 				table.insert(made, builds(item))
+			elseif item.entry.faces then
+				table.insert(made, specials(item))
 			elseif lead and lead.switch then
 				table.insert(made, small(lead, item.id, item.name))
 			elseif lead then
@@ -303,8 +328,8 @@ function ModsBoard.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 		paintReset(now)
 		local y = 2 -- (A picked picture's ring.)
 		if stance then
-			stance()
-			y += ModsForm.stanceH + M.between
+			stance.paint()
+			y += stance.h + M.between
 		end
 		for _, line in lines do
 			local h = line.paint()

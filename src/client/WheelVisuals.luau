@@ -73,8 +73,7 @@ local function lean(model: Model, t: Tracked)
 	local by = model:GetAttribute(CarKit.LEAN)
 	if typeof(by) == "Vector3" then
 		for _, w in VehicleRig.WHEELS do
-			local weld = t.handles.hubs[w.name].weld
-			weld.C0 = CarKit.lean(weld.C0, if w.front then by.X else by.Y, w.left)
+			CarKit.stand(t.handles.hubs[w.name].weld, by, w)
 		end
 	end
 end

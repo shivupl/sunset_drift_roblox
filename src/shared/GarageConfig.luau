@@ -408,12 +408,12 @@ GarageConfig.views = {
 	rims = { { id = "rims", label = "RIMS", shot = "wheel" } },
 	plates = { { id = "plates", label = "PLATES", shot = "plate" } },
 	lights = { { id = "head", label = "HEADLIGHTS", shot = "head" }, { id = "underglow", label = "UNDERGLOW", shot = "full" } },
-	-- The body mods of a car with a kit (Shared.CarMods; the Kamri '07's,
-	-- 2026-12-26). The owner: "something that is more important for
+	-- The body mods of a car with a street kit (Shared.CarMods; the Kamri
+	-- '07's, 2026-12-26, nine cars since 2026-12-27). The owner: "something that is more important for
 	-- customizing is not so much colors etc but like bumper removals and more
 	-- cultural stuff". A tap on a card takes the camera to its part.
 	-- MENU is the page's own menu of families, the rest a family each
-	-- (2026-12-27; the kit's menu, CarKits/Kamri07Menu, says what is in
+	-- (2026-12-27; the kit's menu, StreetKits/Menu, says what is in
 	-- them): no sub-tabs, a BACK over the family open. Until then four
 	-- sub-tabs (BUILDS, BODY, WHEELS, EXTRAS).
 	mods = {
@@ -422,8 +422,8 @@ GarageConfig.views = {
 		{ id = "bumpers", label = "BUMPERS", shot = "front" },
 		{ id = "body", label = "BODY", shot = "bonnet" },
 		{ id = "stance", label = "STANCE", shot = "side" },
-		{ id = "cabin", label = "CABIN", shot = "side" },
 		{ id = "film", label = "FILM & DUST", shot = "full" },
+		{ id = "extras", label = "SPECIAL PARTS", shot = "full" },
 	},
 	exhaust = { { id = "tips", label = "TIPS", shot = "exhaustTips" }, { id = "flames", label = "FLAMES", shot = "exhaustFlames" } },
 } :: { [string]: { View } }
@@ -558,9 +558,7 @@ GarageConfig.swapSound = {
 	head = "switch",
 	tail = "switch",
 	decal = "tap",
-	-- The MODS page's families that are not bolted on.
-	lights = "switch",
-	cabin = "tap",
+	-- The MODS page's family that is not bolted on.
 	film = "tap",
 	-- 2026-12-07: no impact-wrench drilling noise when swapping exhaust tips or flames.
 	tips = "",

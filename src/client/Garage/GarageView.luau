@@ -493,7 +493,7 @@ local function buildPreview(g: Garage, carId: string, covered: boolean?): Previe
 		end
 		CarLamps.build(m)
 		local look = savedLook(carId)
-		CarKit.fetch(carId, look)
+		CarKit.fetch(m, carId, look)
 		CarCosmetics.apply(m, look, carId)
 		local mounts = CarPlateMounts.cars[carId]
 		if mounts then

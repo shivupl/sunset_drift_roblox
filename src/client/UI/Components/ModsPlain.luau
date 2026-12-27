@@ -4,9 +4,9 @@
 -- differnt and more clear fuck asthetics just as clear as possible". So there
 -- is one control on them, a line that is ON or OFF, in words and in colour,
 -- and nothing to open or to work out: what a family has is a list of such
--- lines (CarKits/Kamri07Menu `lines`). A line that cannot be turned says why
+-- lines (StreetKits/Menu `lines`). A line that cannot be turned says why
 -- where its button was. BUILDS is a list of pictured names, one of them ON;
--- STANCE is the slider the owner asked for. The sheet is as tall as its list.
+-- STANCE is its sliders (ModsStance). The sheet is as tall as its list.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarMods = require(Shared:WaitForChild("CarMods"))
@@ -129,7 +129,7 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 	local y = 0
 
 	if family.slider then
-		local slider, by = ModsStance.new(list, ctx, mods, inner, 14, { font = ModsForm.font.strong, ink = TONE.ink, quiet = 0.35, say = ModsSet.say })
+		local slider, by = ModsStance.new(list, ctx, mods, inner, 14, { font = ModsForm.font.strong, ink = TONE.ink }, if inner < 290 then 1 else 2)
 		y = slider.Size.Y.Offset
 		table.insert(paints, by)
 	elseif family.cards then

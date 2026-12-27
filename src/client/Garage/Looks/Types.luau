@@ -110,6 +110,8 @@ export type Mods = {
 	choices: () -> CarMods.Choices, -- what the car wears of the kit
 	count: (family: CarMods.Family) -> number, -- how many of its parts are changed
 	set: (row: CarMods.Row, option: string, shot: string?) -> (),
+	-- The stance (CarMods.stanceCode): under the finger, then let go.
+	slide: (code: string, done: boolean) -> (),
 	open: (id: string?) -> (), -- a family, or the menu again
 	car: () -> (Model?, CarLook.Look), -- the car to picture, and its look now
 	-- For the looks after PANEL (UI/Components/ModsLooks):

@@ -2,7 +2,7 @@
 -- PANEL's menu on the garage's MODS page (Shared.CarMods), in the items' panel
 -- in place of its cards: the kit's families, each a tile with the car's own
 -- part on it and how many of its parts are changed. What a tile opens is
--- ModsPlain. What is in a family: CarKits/Kamri07Menu.
+-- ModsPlain. What is in a family: Shared.StreetKits/Menu.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarMods = require(Shared:WaitForChild("CarMods"))

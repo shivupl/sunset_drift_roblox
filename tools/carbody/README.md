@@ -204,27 +204,32 @@ the plate from the car's `Plate` attribute (`src/client/CarPlates.luau`,
 
 ## Body kits (CarMods, 2026-12-26)
 
-A kit is a car's extra pieces (cut bumpers, an engine bay, wheels, film, writing) and the rules for which store pieces each option hides. The first is the Kamri's, made outside the repo and handed over as `kamri07-port/` (its README has every slot; the folder is the owner's and not in git).
+A kit is a car's extra pieces (cut bumpers, an engine bay, bare arches, film, foam) and the rules for which store pieces each option hides. Nine street cars have one since 2026-12-27: Kamri, Kamri SE, Akord, Altema, Kabris, Karolla, Krown Vik, Krown Vik Fleet, Sonatta. They were made outside the repo and handed over as `street-kits/` (its README has every slot; the folder is the owner's and not in git). It replaced the Kamri's first kit (`kamri07-port/`, commits up to c68ec06).
 
 | File | What it is |
 |---|---|
-| `src/shared/CarKits/Kamri07Kit.luau` | slots, options, builds, what each hides, every piece's size, place and colour |
-| `src/shared/CarKits/Kamri07Ids.luau` | the 194 mesh ids from the owner's Studio import |
-| `src/shared/CarKits/Kamri07Menu.luau` | the garage's MODS page: the families, their rows, names, camera shots, what is held out (`menu.held`), the three `sections` the clean looks show, and the car's `panels` |
+| `src/shared/StreetKits/Cars/<car>.luau` | a car's pieces (size, place, colour), what each option hides, its stance table, its four special parts |
+| `src/shared/StreetKits/Slots.luau` | the slots, options and builds, the same on every car |
+| `src/shared/StreetKits/KitRules.luau` | the kit's own rules (height limits by lean, width and tyre) |
+| `src/shared/StreetKits/Ids.luau` | the 1,476 mesh ids, listed from the owner's Studio import (`street-kits/list-ids.luau`) |
+| `src/shared/StreetKits/Menu.luau` | the garage's MODS page: families, rows, names, camera shots, what is held out (`Menu.held`), the three sections, the car's panels |
 | `src/shared/CarMods.luau` | the rules, shared by server and client (saved word, what stands back for what) |
 | `src/client/CarKit.luau` | puts the pieces on a car, on every client |
 
-- **Saved as a short word** in the look (`mods = "A1B1I2"`: slot letter, option number). **The order of slots and options in the kit is saved data:** add at the end, never reorder or remove.
+The first three rows are the owner's files as delivered (one type cast changed in `KitRules`), so a new delivery is copied over them; then list the ids again.
+
+- **Saved as a short word** in the look (`mods = "A2B1T1~44ag086"`: slot letter, option number; after `~` the seven stance values). **The order of slots and options in `CarMods` `saved` is saved data:** add at the end, never reorder or remove. The first kit's four stance presets still read.
 - **The server checks it** (`CosmeticsService.setMods`): the car owned, the word cleaned to what the kit has.
-- **Looks only.** Pieces have no weight and do not collide. A stance moves the drawn body and leans the drawn wheels; the suspension, tyres and centre of mass are untouched. Measured on TANTEEL: the car's mass changes by 0.000 through all six builds, and every part is back where and as it was after they come off.
+- **Looks only.** Pieces have no weight and do not collide. A stance moves the drawn body and wheels; the suspension, tyres and centre of mass are untouched. Measured on the Karolla in HAJWALA, every kind of mod on and slammed: 52.3296 with, 52.3296 without.
+- **Stance is seven free values:** height, lean and width front and rear, and tyre size. A height stops where the tyres would come through the panels at full lock (`KitRules.clampHeights`). A width that would need more than 25 mm of lift stops earlier (`CarMods` `LIFT`), unless the player raised the car: only the Altema's and the Kamri SE's front width, at the far end.
 - **A car with no mods is the store's car, unchanged.** The kit's plain base-model look comes with the first mod.
-- **Garage items and kit options for the same place** (tips, tint, tail lights, sun strip): the last one chosen shows, the other goes back to stock.
-- **Kit wheels keep their own colour** in the Factory rim paint and take a bought one.
-- **No maker's badge:** the store car's engine piece `P50` has one; the kit's own engine covers it with the bonnet off (looked at from above and in front).
-- **Dust has its four pictures** (uploaded 2026-12-27, declared in `default.project.json` under `ReplicatedStorage.CarLooks` as `K07_Dust_Top`, `_Side`, `_Screen`, `_Glass`, `AlphaMode` Transparency). A piece whose picture is not declared there is not offered (`CarMods.offered`).
-- **Wheels, stickers, writing, the exhaust, the lamps and the cabin are held out** (`Kamri07Menu` `menu.held`, the owner 2026-12-27). To bring one back: take its slot off that list and give it a row; stickers also need `K07_Stickers_Clean` uploaded and declared.
-- **A piece hidden by a cut or missing panel is neither fetched nor missed** (`CarMods.resolve`). Until 2026-12-27 one cut corner kept all the dust off the car.
-- **Another car's kit:** three files like the Kamri's and a line in `CarMods`' list of kits.
+- **Garage items and kit options for the same place:** the last one chosen shows, the other goes back to stock. **The Karolla's drift kit comes off while any mod is on** (its bumpers are not the ones the kit cuts) and returns with RESET.
+- **A plate goes with what carries it:** `PlateFront` or `PlateRear` alone when its bumper is off, or both on the player's choice.
+- **Far cars do without the underbody pieces** (`CarMods.near`), which are seen only from close by.
+- **Dust has its four pictures** (declared in `default.project.json` under `ReplicatedStorage.CarLooks` as `K07_Dust_Top`, `_Side`, `_Screen`, `_Glass`, `AlphaMode` Transparency), shared by all nine cars. A piece whose picture is not declared there is not offered (`CarMods.offered`).
+- **Wheels, stickers, writing, the exhaust, the lamps and the cabin are held out** (`Menu.held`, the owner 2026-12-27). Their pieces are in the kits. To bring one back: take its slot off that list and give it a row; stickers also need their picture uploaded and declared.
+- **A piece hidden by a cut or missing panel is neither fetched nor missed** (`CarMods.resolve`).
+- **Another car's kit:** its file in `StreetKits/Cars`, its ids, and its line in `CarMods`' list; `Tests/CarMods.spec` then covers it.
 
 ## Finding store cars
 Since 2026-11-07 every new car must also work in the first-person view

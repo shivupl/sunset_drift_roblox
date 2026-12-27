@@ -257,7 +257,9 @@ end
 local function extraOf(carId: string, look: CarLook.Look): (CarCosmeticMounts.Extra?, boolean)
 	local mounts = CarCosmeticMounts.cars[carId]
 	local e = mounts and mounts.extra
-	return e, e ~= nil and (look :: any)[e.slot] == CarLook.OFF
+	-- (With body mods on, the Karolla is its street self: the kit was made to
+	-- that one's bumpers and wheels, street-kits/README.md.)
+	return e, e ~= nil and ((look :: any)[e.slot] == CarLook.OFF or (look.mods ~= nil and CarMods.kitOf(carId) ~= nil))
 end
 
 -- The parts of a body it is about, with how the catalog builds them (not how
@@ -850,7 +852,7 @@ end
 -- (CarCosmeticMounts.outletFrames), on an invisible part welded at the body
 -- mount: flames and any other exhaust effect use only those (outlets()).
 -- With the kit's open side pipe on, the gas (and the flames) leave there: the
--- pipe's mouth, by its left sill (CarKits X_Side, whose rear end is at z 0.87).
+-- pipe's mouth, by its left sill (its street kit's X_Side, whose rear end is at z 0.87).
 local SIDE_PIPE: CarCosmeticMounts.Exhaust = {
 	stock = { { posM = { -0.875, 0.17, 0.84 }, dir = { -1, 0, 0.35 } } },
 	tips = { posM = { 0, 0.31, 2.43 }, spreadM = 1.13, pipeLengthM = 0.3 },
@@ -1084,6 +1086,30 @@ local function wear(list: { Original }, parts: { BasePart })
 	end
 end
 
+-- Glass cut along with a panel (the Sonatta's is one mesh with its fog lamps')
+-- is tinted as the piece it came from is.
+local function wearGlass(s: State, glass: { CarKit.Glass })
+	for i = #s.windows, 1, -1 do
+		if not s.windows[i].o.part.Parent then
+			table.remove(s.windows, i)
+		end
+	end
+	for _, g in glass do
+		local role: WindowRole? = nil
+		for _, w in s.windows do
+			if w.o.part == g.part then
+				role = nil
+				break
+			elseif w.o.part.Name == g.like then
+				role = w.role
+			end
+		end
+		if role then
+			table.insert(s.windows, { o = remember(g.part), role = role })
+		end
+	end
+end
+
 -- Whether this car has body mods to choose from (CarMods).
 function CarCosmetics.moddable(carId: string): boolean
 	return CarMods.kitOf(carId) ~= nil
@@ -1123,7 +1149,7 @@ function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	s.outdoors = if watching[model] then true else false
 	-- The car's body mods (CarKit): its new pieces first, so the paint and the
 	-- rims below go on them too; what they take off and recolour after.
-	local kitPainted, kitRims, mods = CarKit.fit(model, body, carId, look, function()
+	local kitPainted, kitRims, kitGlass, mods = CarKit.fit(model, body, carId, look, function()
 		-- Their meshes came after the look was put on: once more, if it is
 		-- still the look the car wears.
 		if s.look == look and states[model] == s and s.body.Parent then
@@ -1136,6 +1162,7 @@ function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	end)
 	wear(s.paint, kitPainted)
 	wear(s.rims, kitRims)
+	wearGlass(s, kitGlass)
 	paint(s, look)
 	extra(s, look)
 	rims(s, look)
@@ -1189,7 +1216,7 @@ function CarCosmetics.watch(model: Model)
 		if look.mods then
 			-- Its mods' meshes first, so nobody sees it stock for a moment (nor
 			-- does the kit car copy it so).
-			CarKit.fetch(id, look)
+			CarKit.fetch(model, id, look)
 			if not model.Parent or model:GetAttribute(CarLook.ATTRIBUTE) ~= raw then
 				return -- a newer look is being put on
 			end

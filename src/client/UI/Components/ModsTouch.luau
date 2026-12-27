@@ -98,6 +98,13 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 	local entry = ConfigLoader.entry(carId)
 	local perM = VehicleRig.scaleOf(entry) / ConfigLoader.forCar(carId).units.metersPerStud
 	local kit = CarMods.kitOf(carId) :: CarMods.Kit
+	-- A wheel's place is its tyre's: the biggest of its pieces.
+	local tyreName, biggest = "", 0
+	for _, piece in entry.body.wheelPieces do
+		if piece.sizeM[2] > biggest then
+			tyreName, biggest = piece.name, piece.sizeM[2]
+		end
+	end
 	local store: { [string]: VehicleRig.BodyPiece } = {}
 	for _, piece in entry.body.pieces do
 		store[piece.name] = piece
@@ -118,13 +125,20 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 	----------------------------------------------------------------
 	-- The shapes.
 	----------------------------------------------------------------
-	local frame = store[CarMods.panels(carId)[1].pieces[1]] -- the piece the body's place is read from
+	-- The piece the body's place is read from (a caliper goes with its wheel).
+	local frame = entry.body.pieces[1]
+	for _, piece in entry.body.pieces do
+		if not table.find(kit.caliperPieces, piece.name) then
+			frame = piece
+			break
+		end
+	end
 	for _, def in CarMods.panels(carId) do
 		local panel: Panel = { def = def, hits = {} }
 		table.insert(panels, panel)
 		for _, name in def.pieces do
 			local own = store[name]
-			local piece = (own or kit.pieces[name]) :: VehicleRig.BodyPiece
+			local piece = (own or kit.pieces[name]) :: any
 			local id = if own then own.meshId else CarMods.meshId(carId, name)
 			if id then
 				task.spawn(function()
@@ -181,9 +195,6 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 		if hit.piece then
 			add(hit.piece)
 		end
-		if panel.def.with then
-			add(panel.def.with)
-		end
 		-- (Cut or beaten: the kit's piece in the panel's place.)
 		local slot = panel.def.slots[1]
 		local now = mods.choices()[slot]
@@ -195,6 +206,15 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 			end
 		end
 		return out
+	end
+
+	local function paintOf(body: Instance): Color3
+		for _, part in body:GetChildren() do
+			if part:IsA("BasePart") and part:GetAttribute("Painted") and part.Transparency < 0.3 then
+				return part.Color
+			end
+		end
+		return Theme.color.text
 	end
 
 	local lights: { Highlight } = {}
@@ -268,7 +288,7 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 				for _, hit in panel.hits do
 					hit.part.Transparency = 1
 					if hit.wheel then
-						local tyre = body:FindFirstChild("Tyre_" .. hit.wheel)
+						local tyre = body:FindFirstChild(`{tyreName}_{hit.wheel}`)
 						if tyre and tyre:IsA("BasePart") then
 							hit.part.Size = tyre.Size
 							hit.part.CFrame = tyre.CFrame
@@ -309,10 +329,9 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 								light(part, M.fill, M.edge, Theme.color.text)
 							end
 							if #own == 0 then
-								if panel.def.solid and not isOff(panel.def) then
+								if not isOff(panel.def) then
 									-- Part of a bigger piece: drawn over it, in the car's paint.
-									local paint = body:FindFirstChild("P107")
-									hit.part.Color = if paint and paint:IsA("BasePart") then paint.Color else Theme.color.text
+									hit.part.Color = paintOf(body)
 									hit.part.Transparency = 0
 									light(hit.part, M.fill, M.edge, Theme.color.text)
 								else

@@ -1315,9 +1315,18 @@ end
 -- so nothing to EQUIP). The camera looks at it for a moment, then goes
 -- back to the category open.
 local extraToken = 0
+-- (With body mods on, the Karolla is its street self: CarCosmetics.)
+local function extraOn(slot: Slot): boolean
+	local draft = draftLook()
+	return slotValue(draft, slot) == "" and not (draft.mods and CarMods.kitOf(carId))
+end
 local function flipExtra()
 	local slot = CarCosmetics.extraSlot(carId)
 	if not slot then
+		return
+	end
+	if draftLook().mods and CarMods.kitOf(carId) then
+		toast("Reset MODS to fit the drift kit", "info")
 		return
 	end
 	want[slot] = if slotValue(draftLook(), slot) == "" then CarLook.OFF else ""
@@ -1339,11 +1348,17 @@ end
 -- is (free, so nothing to EQUIP, and a build is made up of many of them). The
 -- camera goes to the part. `frees`: the garage's own item it takes the place
 -- of (an exhaust tip, a tint).
-local function putMods(word: string?, frees: string?, shot: string)
+-- `sliding`: a stance slider under the finger. Seen at once; sent, heard and
+-- looked at once it is let go.
+local function putMods(word: string?, frees: string?, shot: string, sliding: boolean?)
 	previewing = nil
 	peekToken += 1
 	peek = nil
 	want[CarLook.MODS] = word or ""
+	if sliding then
+		refresh()
+		return
+	end
 	sendEquip(CarLook.MODS)
 	if frees then
 		want[frees] = CosmeticsConfig.stockId(frees :: Category)
@@ -1619,6 +1634,11 @@ local function modsNow(): Types.Mods?
 			local word, frees = CarMods.set(forCar, draft, row.slot, option)
 			putMods(word, frees, shot or row.shot)
 		end,
+		slide = function(code: string, done: boolean)
+			if not sheet then
+				putMods((CarMods.set(forCar, draftLook(), "stance", code)), nil, "side", not done)
+			end
+		end,
 		open = function(id: string?)
 			chooseView(id or "menu")
 		end,
@@ -1633,8 +1653,7 @@ local function modsNow(): Types.Mods?
 			if sheet or CarMods.isOn(forCar, draft, card) then
 				return
 			end
-			local word, frees = CarMods.tapped(forCar, draft, card)
-			putMods(word, frees, card.shot)
+			putMods(CarMods.tapped(forCar, draft, card), nil, card.shot)
 		end,
 		reset = function(slots: { string }?, shot: string?)
 			if sheet then
@@ -1890,7 +1909,7 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 			end,
 			on = function()
 				local slot = CarCosmetics.extraSlot(carId)
-				return slot ~= nil and slotValue(draftLook(), slot) == ""
+				return slot ~= nil and extraOn(slot)
 			end,
 			flip = flipExtra,
 		},

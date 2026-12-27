@@ -168,11 +168,12 @@ function ModsForm.face(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 	ring.Enabled = false
 	local art = Make.frame(b, "Picture")
 	local card = face.card
+	local near = face.picture or view
 	art.Size, art.Position = UDim2.fromOffset(w - 6, h - wordH - 5), UDim2.fromOffset(3, 3)
 	if card then
 		ModPicture.build(art, mods.carId, card, mods.car)
-	elseif view then
-		ModPicture.choice(art, mods.carId, view, face.wear, face.left, mods.car)
+	elseif near then
+		ModPicture.choice(art, mods.carId, near, face.wear, face.left, mods.car)
 	end
 	local plate = Make.frame(b, "Name", C.ink, 1)
 	plate.Position = UDim2.fromOffset(2, h - wordH - 1)
@@ -335,11 +336,10 @@ function ModsForm.controls(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFr
 	}
 end
 
--- The stance's slider in this style.
-function ModsForm.stance(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number): (Frame, () -> ())
-	return ModsStance.new(parent, ctx, mods, w, 13, { font = ModsForm.font.strong, ink = C.ink, quiet = A.quiet, say = ModsSet.say })
+-- The stance's sliders in this style, in `cols` columns.
+function ModsForm.stance(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, cols: number): (Frame, () -> ())
+	return ModsStance.new(parent, ctx, mods, w, if ctx.touch then 13 else 14, { font = ModsForm.font.strong, ink = C.ink }, cols)
 end
-ModsForm.stanceH = ModsStance.height
 
 -- The three sections' words. `paint` with the one showing.
 function ModsForm.tabs(parent: Instance, ctx: Types.Ctx, sections: { ModsSet.Section }, w: number, text: number, onPick: (ModsSet.Section) -> ()): (Frame, (ModsSet.Section) -> ())
