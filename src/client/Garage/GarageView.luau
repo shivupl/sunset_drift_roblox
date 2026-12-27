@@ -80,6 +80,7 @@ local FreeLook = require(Client:WaitForChild("FreeLook"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local GarageInterior = require(script.Parent:WaitForChild("GarageInterior"))
 local DealerLight = require(script.Parent:WaitForChild("DealerLight"))
+local PartShot = require(script.Parent:WaitForChild("PartShot"))
 
 local GarageView = {}
 
@@ -997,9 +998,12 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	return cf * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0) * CFrame.Angles(tip, 0, 0)
 end
 
--- Where a close shot looks, in the world: the named hub, the exhaust
--- outlets' middle, or its point in the body's box.
-local function aimPoint(p: Preview, sh: GarageConfig.Shot): Vector3
+-- Where a close shot looks, in the world: the middle of its part, the named
+-- hub, the exhaust outlets' middle, or its point in the body's box.
+local function aimPoint(p: Preview, sh: GarageConfig.Shot, part: Vector3?): Vector3
+	if part then
+		return p.handles.bodyMount.WorldCFrame * (part * VehicleRig.scaleOf(ConfigLoader.entry(p.carId)) / mps())
+	end
 	if sh.aim == "hub" and sh.hub then
 		local hub = p.handles.hubs[sh.hub]
 		if hub and hub.part.Parent then
@@ -1032,16 +1036,27 @@ local function closeCFrame(g: Garage, p: Preview, sh: GarageConfig.Shot, now: nu
 	local s = mps()
 	local yaw = math.rad(GarageInterior.yawDeg())
 	local bearing = g.viewFrame:VectorToWorldSpace(Vector3.new(-math.sin(yaw), 0, math.cos(yaw)))
-	local aim = aimPoint(p, sh)
-	if ahead then
-		aim = g.viewFrame * CFrame.Angles(0, ahead, 0) * g.viewFrame:PointToObjectSpace(aim)
-	end
-	local flat = aim + bearing * (sh.distanceM / s)
-	local eye = Vector3.new(flat.X, (g.viewFrame * Vector3.new(0, sh.eyeHeightM / s, 0)).Y, flat.Z)
-	local cf = CFrame.lookAt(eye, aim)
 	local tanV = math.tan(math.rad((sh.fovDeg or GarageConfig.fovDeg) / 2))
 	local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
 	local tanH = tanV * vp.X / math.max(vp.Y, 1)
+	local box = PartShot.box(p.carId, sh)
+	local part: Vector3?, away = nil, 0
+	if box then
+		part, away = PartShot.frame(box, sh, tanH, tanV)
+	end
+	local aim = aimPoint(p, sh, part)
+	if ahead then
+		aim = g.viewFrame * CFrame.Angles(0, ahead, 0) * g.viewFrame:PointToObjectSpace(aim)
+	end
+	local eye: Vector3
+	if part then
+		local up = math.rad(sh.upDeg or 0)
+		eye = aim + (bearing * math.cos(up) + Vector3.yAxis * math.sin(up)) * away / s
+	else
+		local flat = aim + bearing * (sh.distanceM / s)
+		eye = Vector3.new(flat.X, (g.viewFrame * Vector3.new(0, sh.eyeHeightM / s, 0)).Y, flat.Z)
+	end
+	local cf = CFrame.lookAt(eye, aim)
 	local tip = if panelOpen then -math.atan(openLift * 2 * tanV) else 0
 	return cf * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0) * CFrame.Angles(tip, 0, 0)
 end
@@ -1134,7 +1149,7 @@ local function step(dt: number)
 		return
 	end
 	local now = os.clock()
-	local sh = GarageConfig.shots[shot]
+	local sh = PartShot.on(if preview then preview.carId else nil, shot)
 	local atAngle = true
 	-- The garage's one ease; the dealership and the packs keep their own.
 	local ease: number? = if mode == "garage" then 1 - math.exp(-dt / GarageConfig.turn.easeSeconds) else nil

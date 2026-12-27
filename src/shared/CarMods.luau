@@ -14,14 +14,15 @@
 -- end only.
 --
 -- StreetKits/KitRules, Slots and Cars are the kits as they were delivered
--- (street-kits/README.md); what the game makes of them is here and in
--- StreetKits/Menu. A car with no mods has none of a kit's pieces, its base
+-- (street-kits/README.md); what the game changes in them is in StreetKits/Ours,
+-- what it makes of them here and in StreetKits/Menu. A car with no mods has none of a kit's pieces, its base
 -- ones neither; only its body stands at the kit's level (CarMods.level).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StreetKits = script.Parent.StreetKits
 local KitRules = require(StreetKits.KitRules)
 local Slots = require(StreetKits.Slots)
 local Menu = require(StreetKits.Menu)
+local Ours = require(StreetKits.Ours)
 local CosmeticsConfig = require(script.Parent.CosmeticsConfig)
 
 local CarMods = {}
@@ -51,6 +52,7 @@ export type Kit = {
 	caliperPieces: { string },
 	stance: { bodyLevelM: { front: number, rear: number } },
 	pieces: { [string]: Piece },
+	logoHides: { string },
 	-- The Kamri '07's alone.
 	extraSlots: { { id: string, name: string, options: { string } } }?,
 	extraOptions: { [string]: { string } }?,
@@ -87,6 +89,7 @@ local function of(carId: string): Loaded?
 		return nil
 	end
 	local kit = (require :: any)(module) :: Kit
+	Ours.put(carId, kit)
 	local made: Loaded = { kit = kit, menu = Menu.of(carId, kit) }
 	loaded[carId] = made
 	return made
@@ -155,6 +158,7 @@ local saved: { { id: string, options: { string } } } = {
 	{ id = "misc_rear", options = ON },
 	{ id = "misc_sides", options = ON },
 	{ id = "misc_engine", options = ON },
+	{ id = "skirts", options = { "stock", "off" } },
 }
 CarMods.saved = saved
 
@@ -316,11 +320,11 @@ function CarMods.clean(carId: string, word: any): string?
 	return CarMods.encode(carId, CarMods.decode(carId, word))
 end
 
--- A piece that wears a picture (the dust, the dealer's stickers) needs that
--- picture among ReplicatedStorage.CarLooks (default.project.json). The dust's
--- four are the ones the Kamri's first kit brought, under its names.
+-- A piece that wears a picture (the dust, the film, the dealer's stickers) needs
+-- that picture among ReplicatedStorage.CarLooks (default.project.json; ours are
+-- drawn by tools/carbody/dustfilm.py).
 function CarMods.lookOf(piece: Piece): string?
-	return if piece.look then (string.gsub(piece.look, "^SK_", "K07_")) else nil
+	return piece.look
 end
 
 local function pictured(piece: Piece): boolean
@@ -411,9 +415,11 @@ function CarMods.builds(carId: string): { Build }
 	end
 	for i, b in Slots.builds do
 		local choices: Choices = {}
-		for slot, option in b.kit do
-			if CarMods.offered(carId, slot, option) then
-				choices[slot] = option
+		for _, list in { b.kit, Menu.buildsToo[i] or {} } :: { { [string]: string } } do
+			for slot, option in list do
+				if CarMods.offered(carId, slot, option) then
+					choices[slot] = option
+				end
 			end
 		end
 		local stance = CarMods.stanceCode(b.stance)
@@ -493,7 +499,13 @@ function CarMods.shown(carId: string, look: { [string]: any }): Choices
 	return choices
 end
 
--- How many of a section's items are on, or of the whole page's (`section` nil);
+-- Whether an item is not as the car came. (One it came with, `fitted`, is a
+-- change when it is off.)
+function CarMods.changed(item: Item, choices: Choices): boolean
+	return CarMods.reads(item, choices) ~= (item.fitted == true)
+end
+
+-- How many of a section's items are changed, or of the whole page's (`section` nil);
 -- a stance is one, and so is a build.
 function CarMods.count(carId: string, look: { [string]: any }, section: Section?): number
 	local choices = CarMods.shown(carId, look)
@@ -512,7 +524,7 @@ function CarMods.count(carId: string, look: { [string]: any }, section: Section?
 		end
 		for _, group in s.groups do
 			for _, item in group.items do
-				if CarMods.reads(item, choices) then
+				if CarMods.changed(item, choices) then
 					n += 1
 				end
 			end
@@ -554,7 +566,7 @@ function CarMods.set(carId: string, look: { [string]: any }, slot: string, optio
 	return CarMods.encode(carId, choices), if option ~= CarMods.STOCK then stoodBack(kit, slot, look) else nil
 end
 
--- The word with every item of a section off again. (Item by item: a deleted
+-- The word with every item of a section as it came. (Item by item: a deleted
 -- bumper and a cut one are one slot in two sections.)
 function CarMods.cleared(carId: string, look: { [string]: any }, section: Section): string?
 	if section.builds then
@@ -567,7 +579,7 @@ function CarMods.cleared(carId: string, look: { [string]: any }, section: Sectio
 	for _, group in section.groups do
 		for _, item in group.items do
 			local choices = CarMods.decode(carId, with.mods)
-			if CarMods.reads(item, choices) then
+			if CarMods.changed(item, choices) then
 				with.mods = CarMods.set(carId, with, item.slot, item.flip[choices[item.slot]])
 			end
 		end
@@ -585,6 +597,7 @@ export type Built = {
 	wheel: { string }?, -- kit pieces of one wheel, in place of the car's own
 	hide: { [string]: boolean }, -- the car's own pieces taken off
 	paints: { [string]: Paint }, -- the car's own pieces and the kit's, recoloured
+	dusty: { [string]: number }, -- those the dust colours (Ours.dust; Ours.ALL the rest), and how much
 	platesOff: string?, -- "all", or the one that is off (CarPlates' part names)
 	stance: Stance,
 	sidePipe: boolean, -- the exhaust leaves under the door
@@ -727,6 +740,7 @@ function CarMods.resolve(carId: string, word: any, look: { [string]: any }, have
 		wheel = wheel,
 		hide = r.hide,
 		paints = r.recolour,
+		dusty = Ours.dust(carId, kit, r.picks),
 		platesOff = platesOff,
 		stance = drawn(kit, values),
 		sidePipe = choices.exhaust == "open side pipe",

@@ -4624,3 +4624,18 @@ measured):
 Studio's checks: the LocalPlayer's `AheadLeft` (things still to come) and
 `AheadSettled` (what the last black waited for). `AheadOff` = true on
 ReplicatedStorage, set in Edit, plays the game without any of it.
+
+## The MODS page's views (`GarageConfig.shots`, `partShot`, 2026-12-27)
+A shot with `aim = "part"` is framed by client `Garage/PartShot` on the part's own box, on every car alike.
+
+| Field | What it does |
+|---|---|
+| part | the panel looked at (`StreetKits/Menu` panels), or `"body"` for the whole car |
+| corner | -1 the part's left end, 1 its right: a cut corner; `partShot.cornerM` (0.8) is how wide a corner is |
+| near | a part down both flanks is framed on the flank in view; one on the far side alone is looked at from there |
+| faceDeg, upDeg | the side and the height it is seen from. Up is more from above |
+| fill | the share of the room the part takes. Up is closer |
+| partShot.roomW, roomH | the room between the menus, as shares of the screen (0.54, 0.72) |
+| partShot.nearM, farM | how near and how far the eye may stand (2.3 to 6.2 m) |
+
+The dust: `Ours.dusty` (`src/shared/StreetKits/Ours.luau`) is how far a paint goes toward the dust's colour under it: `all` on white 0.26, `dark` on black 0.42, `skirts` 0.6, `cut` and `dented` 0.4. Up is dirtier. How the dust itself lies is drawn in `tools/carbody/dustfilm.py`; a change there needs a new upload.

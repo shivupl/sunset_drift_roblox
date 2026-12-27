@@ -1638,7 +1638,7 @@ local function modsNow(): Types.Mods?
 		end,
 		slide = function(code: string, done: boolean)
 			if not sheet then
-				putMods((CarMods.set(forCar, draftLook(), "stance", code)), nil, "side", not done)
+				putMods((CarMods.set(forCar, draftLook(), "stance", code)), nil, "stance", not done)
 			end
 		end,
 		open = function(id: string?)

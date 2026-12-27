@@ -3,8 +3,10 @@
 local StreetKits = script.Parent.Parent.StreetKits
 local CarMods = require(script.Parent.Parent.CarMods)
 local ConfigLoader = require(script.Parent.Parent.ConfigLoader)
+local GarageConfig = require(script.Parent.Parent.GarageConfig)
 local CarCosmeticMounts = require(script.Parent.Parent.CarCosmeticMounts)
 local Menu = require(StreetKits.Menu)
+local Ours = require(StreetKits.Ours)
 local Slots = require(StreetKits.Slots)
 local Tests = require(script.Parent)
 type T = Tests.T
@@ -124,6 +126,23 @@ local function car(t: T, CAR: string)
 		return b ~= nil and table.find(b.pieces, name) ~= nil
 	end
 	t.ok(built({}) == nil, `{CAR}: no mods, no pieces`)
+	-- A mod changes itself alone: the Kamri's skirts, sunroof and lamps went
+	-- with the first one, whatever it was (Ours).
+	local dusty = built({ dust = "on" }) :: CarMods.Built
+	for name in dusty.hide do
+		t.ok(table.find(kit.logoHides, name) ~= nil or kit.splits[name] ~= nil, `{CAR}: the dust takes {name} off`)
+	end
+	if CAR == "kamri07" then
+		t.ok(next(dusty.hide) == nil and next(dusty.paints) == nil, "the Kamri under dust is the Kamri")
+		t.ok(dusty.dusty.P62 ~= nil, "and its skirts are dusty too")
+		local white, black = Ours.coat(Color3.new(1, 1, 1)), Ours.coat(Color3.new())
+		t.ok(math.abs(white - Ours.dusty.all) < 1e-3 and math.abs(black - Ours.dusty.dark) < 1e-3, "the coat is thicker on dark paint")
+		for _, name in dusty.pieces do
+			t.eq(kit.pieces[name].slot, "dust", `with nothing else on it ({name})`)
+		end
+		local front = built({ front_bumper = "left corner cut" }) :: CarMods.Built
+		t.ok(front.hide.P63 and not front.hide.P62 and not front.hide.P61, "the lip goes with the front bumper, the sills stay")
+	end
 	local off = built({ front_bumper = "off" })
 	t.ok(off ~= nil and next(off.hide) ~= nil, `{CAR}: the front bumper comes off`)
 	t.eq(off and off.platesOff, "PlateFront", `{CAR}: and the front plate with it`)
@@ -168,6 +187,11 @@ local function car(t: T, CAR: string)
 	for i, misc in { "misc_front", "misc_rear", "misc_sides", "misc_engine" } do
 		OWN[i] = kit.misc[misc].name
 	end
+	-- (And the skirts, on the car that has them: "a mod feature under parts".)
+	local skirted = kit.hides.skirts ~= nil
+	if skirted then
+		table.insert(OWN, 1, "Skirts")
+	end
 	local LIST = {
 		"Deletes: Rear bumper, Front bumper, Bonnet, Grille, Left fender, Right fender",
 		"Damage/Film and dust: Bonnet film, Roof film, Boot film, Blue tape, Desert dust, Bare bumpers",
@@ -197,13 +221,18 @@ local function car(t: T, CAR: string)
 				ids[item.id] = true
 				t.ok(not held(item.slot), `{CAR}: {item.id} is not held out`)
 				t.ok(#item.panels > 0, `{CAR}: {item.id} lights something on the car`)
+				local shot = GarageConfig.shots[item.shot]
+				t.ok(shot ~= nil and shot.part ~= nil, `{item.id} has a view of its own`)
+				t.ok(shot == nil or shot.part == nil or shot.part == "body" or isPanel[shot.part] == true, `{CAR}: {item.id}'s view is of a panel there is`)
 				for _, id in item.panels do
 					t.ok(isPanel[id] == true, `{item.id}: {id} is a panel`)
 				end
 				-- On from the car as it came, and off again; Reset the same.
+				-- (Off first, for one the car comes with.)
 				local to = item.flip[CarMods.STOCK]
 				local look = { mods = CarMods.set(CAR, {}, item.slot, to) }
-				t.ok(CarMods.reads(item, CarMods.shown(CAR, look)), `{CAR}: {item.id} goes on`)
+				t.ok(CarMods.reads(item, CarMods.shown(CAR, look)) == (item.fitted ~= true), `{CAR}: {item.id} goes on`)
+				t.eq(CarMods.count(CAR, {}, section), 0, `{CAR}: {section.id} counts nothing on the car as it came`)
 				t.ok(CarMods.count(CAR, look, section) >= 1, `{CAR}: {item.id} counts in {section.id}`)
 				t.ok(CarMods.count(CAR, { mods = CarMods.cleared(CAR, look, section) }, section) == 0, `{CAR}: {section.id}'s Reset takes {item.id} off`)
 				-- A tap always turns what it reads, or it says why not.

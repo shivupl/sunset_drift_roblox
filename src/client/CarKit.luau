@@ -21,6 +21,7 @@ local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local BodyBuilder = require(Shared:WaitForChild("BodyBuilder"))
 local CarLamps = require(Shared:WaitForChild("CarLamps"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
+local Ours = require(Shared:WaitForChild("StreetKits"):WaitForChild("Ours"))
 local CarMods = require(Shared:WaitForChild("CarMods"))
 
 local CarKit = {}
@@ -36,6 +37,7 @@ CarKit.HIDDEN = CarLamps.HIDDEN
 -- On the model: which number plates are off (CarPlates).
 CarKit.PLATES_OFF = "PlatesOff"
 
+local DUST = Color3.fromRGB(176, 138, 98) -- the dust's pictures, at their thickest
 local BASE = "ModBase" -- the body mount's own place, on the mount
 
 type Was = { color: Color3, material: Enum.Material, transparency: number }
@@ -380,6 +382,16 @@ function CarKit.finish(model: Model): { BasePart }
 			part.Material = paint.material or part.Material
 			part.Transparency = paint.transparency or part.Transparency
 			table.insert(out, part)
+		end
+	end
+	-- The paint takes the dust's colour: much of it where the dust has no picture,
+	-- a little everywhere else (Shared StreetKits/Ours).
+	if built.dusty[Ours.ALL] then
+		for _, part in s.body:GetChildren() do
+			if part:IsA("BasePart") and part:GetAttribute("Painted") then
+				was(part)
+				part.Color = part.Color:Lerp(DUST, math.max(built.dusty[part.Name] or 0, Ours.coat(part.Color)))
+			end
 		end
 	end
 	local function hide(part: Instance?)
