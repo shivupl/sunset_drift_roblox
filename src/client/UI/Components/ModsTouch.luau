@@ -5,7 +5,11 @@
 -- hover over under bumper delete can be highlighted and not labled". The panel
 -- under the pointer lights up, one the menu points at does too (`show`), and
 -- where one has been taken off a ghost of it stands in its place. A tap goes
--- to the look (`Use.tap`). With a finger there is no pointer: the tapped panel
+-- to the look (`Use.tap`). Any click, on the menu or the car, puts the light
+-- and the ghost out until the pointer goes to something else, so what the click
+-- did is seen plainly (the owner, the same day: "only highlight while i hover
+-- but when i clikc like remove the highlight effecr cuz somtimes its confusing
+-- and hard to see if the thing is actually there or now"). With a finger there is no pointer: the tapped panel
 -- lights for a moment.
 --
 -- The pointing: the car's pieces answer no rays, and their shapes are boxes (a
@@ -116,7 +120,11 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 	local alive = true
 	local hovers = Hover.live()
 	local over: Panel? = nil
-	local mute: Panel? = nil -- just tapped: what was done to it shows, not its light
+	local mute: Panel? = nil -- just tapped: not lit until the pointer has left it
+	-- Where the pointer was at the last click, or as this opened (a tap on the
+	-- car can open a page): nothing on the car lights until it moves from there,
+	-- though the camera turns another panel under it.
+	local rest: Vector2? = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
 	local flash: { panel: Panel, till: number }? = nil
 	local press: { input: InputObject, at: Vector2, moved: boolean }? = nil
 	local shown: { string } = {}
@@ -308,11 +316,15 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 					p.moved = true
 				end
 				over = if p and p.moved then nil else under(mouse)
-				if over ~= mute then
+				local still = rest
+				if still and (mouse - still).Magnitude > M.slop then
+					rest = nil
+				end
+				if not rest and over ~= mute then
 					mute = nil
 				end
 			end
-			local lit = if over ~= mute then over else nil
+			local lit = if not rest and over ~= mute then over else nil
 			local f = flash
 			if f then
 				if os.clock() < f.till then
@@ -359,6 +371,11 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 	----------------------------------------------------------------
 	local began = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		local t = input.UserInputType
+		-- (The menu's own clicks too: they come here as processed.)
+		if t == Enum.UserInputType.MouseButton1 then
+			shown = {}
+			rest = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
+		end
 		if processed or ctx.busy() or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then
 			return
 		end
