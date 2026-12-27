@@ -1,6 +1,8 @@
 --!strict
--- MODS' PANEL look: one narrow sheet by the screen's right edge, its menu and
--- the pages behind it. The owner, 2026-12-27: "for 5 - make a version where the
+-- The garage's MODS page: one narrow sheet by the screen's right edge, its menu
+-- and the pages behind it. The owner chose it of three on 2026-12-27 ("looks good
+-- now just finalize to panel 3/3"; BOARD and DOCK, the other two, are in
+-- 99aa47e). It came from "for 5 - make a version where the
 -- menus beyond the images for options are completely differnt and more clear
 -- fuck asthetics just as clear as possible"; then "it is clear definately but
 -- see if you can improve it even more and potnetially reduce the width overall
@@ -42,6 +44,12 @@ local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitFo
 
 local ModsPlain = {}
 
+-- Where it may draw (Screens/Garage), and what it gives back. In the garage's
+-- drawing pixels: `left`: where the car's room starts; `panel`: where the
+-- items' panel stands on the other pages.
+export type Area = { root: Frame, room: Vector2, left: number, panel: { x: number, y: number, w: number, h: number } }
+export type Layer = { paint: () -> (), destroy: () -> () }
+
 -- Drawing pixels. `wide`: the sheet (188 is the least where "Front bumper" and
 -- DELETED stand on a line whole); `side`: from the car's room to it. A line's
 -- height at most, and at least on a PC (`least`); a group's name over its
@@ -67,14 +75,14 @@ local TONE = {
 
 -- (Smaller, or over two lines, but never cut.)
 local function text(parent: Instance, name: string, words: string, size: number): TextLabel
-	local t = ModsForm.text(parent, name, words, true, size)
+	local t = ModsForm.text(parent, name, words, size)
 	t.TextColor3 = TONE.ink
 	t.TextWrapped = true
 	ModsForm.fit(t, size, M.tiny)
 	return t
 end
 
-function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods): ModsForm.Layer
+function ModsPlain.build(area: Area, ctx: Types.Ctx, mods: Types.Mods): Layer
 	local section = mods.section
 	local w, most = M.wide, area.panel.h
 	local inner = w - 2 * M.pad
@@ -251,10 +259,10 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 		y += rows * (tall + M.gap) - M.gap
 	elseif section.slider then
 		local paint: () -> ()
-		local ends = ModsForm.ends(list, ctx, { w = inner }, function()
+		local ends = ModsForm.ends(list, ctx, inner, function()
 			paint()
 		end)
-		local slider, by = ModsStance.new(list, ctx, mods, inner, M.text, { font = ModsForm.font.strong, ink = TONE.ink }, 1)
+		local slider, by = ModsStance.new(list, ctx, mods, inner, M.text, { font = ModsForm.font, ink = TONE.ink })
 		slider.Position = UDim2.fromOffset(0, ends.h + M.pad)
 		y = ends.h + M.pad + slider.Size.Y.Offset
 		paint = function()

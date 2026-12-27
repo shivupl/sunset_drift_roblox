@@ -113,7 +113,6 @@ local UIKit = require(Client:WaitForChild("UIKit"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
-local ModsLooks = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ModsLooks"))
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local PackShow = require(Client:WaitForChild("PackShow"))
@@ -633,7 +632,7 @@ end
 local function entries(): { Types.Entry }
 	local out: { Types.Entry } = {}
 	if tab == "mods" then
-		-- (No cards: its looks draw it, from modsNow.)
+		-- (No cards: ModsPlain draws it, from modsNow.)
 		return out
 	elseif tab == "cars" then
 		-- The rarest first (the owner, 2026-12-25: "put in decending order by
@@ -1103,8 +1102,8 @@ end
 
 local fillTab: () -> ()
 local buildView: (snap: boolean, still: boolean?) -> ()
--- Where the layout stands the car (MODS' looks move it and put it back).
-local homeOffset, homeLift, homeFraming = GarageConfig.screenOffset, 0, 1
+-- Where the layout stands the car (MODS moves it and puts it back).
+local homeOffset = GarageConfig.screenOffset
 -- (GarageConfig.layoutNudge in it: MODS, which moves the car, keeps it.)
 local homeNudge = 0
 
@@ -1611,7 +1610,7 @@ local function chooseView(id: string)
 	focusView()
 end
 
--- The MODS page for a layout that draws its families (Types.Mods).
+-- What the MODS page draws from (Types.Mods).
 local dice = Random.new()
 local function modsNow(): Types.Mods?
 	if tab ~= "mods" then
@@ -1669,13 +1668,8 @@ local function modsNow(): Types.Mods?
 			end
 			GarageView.focus(key)
 		end,
-		room = function(offset: number?, lift: number?, near: number?)
+		room = function(offset: number?)
 			GarageView.setPanelOffset(if offset then offset + homeNudge else homeOffset)
-			GarageView.setPanelLift(lift or homeLift)
-			GarageView.setFraming(homeFraming * (near or 1))
-			if not offset then
-				GarageView.setStill(nil)
-			end
 		end,
 		free = GarageView.free,
 	}
@@ -1729,7 +1723,7 @@ local function doAction()
 		return
 	end
 	if tab == "mods" then
-		-- RESET, on PANEL's menu: every body mod off.
+		-- RESET, on MODS' menu: every body mod off.
 		putMods(nil, nil, GarageConfig.FULL)
 		return
 	end
@@ -1960,8 +1954,7 @@ buildView = function(snap: boolean, still: boolean?)
 		return sheet ~= nil or SpawnMenu.isOpen() or not inside
 	end)
 	toastFn = Toast.new(g, v.scale or 1, v.barFoot or 60)
-	homeLift = GarageConfig.layoutLift[l.id] or 0
-	GarageView.setPanelLift(homeLift)
+	GarageView.setPanelLift(GarageConfig.layoutLift[l.id] or 0)
 	collapsed = false
 	local r = restore
 	if r then
@@ -1980,7 +1973,6 @@ buildView = function(snap: boolean, still: boolean?)
 	if fitW and roomW and roomW > 0 then
 		framing *= math.max(1, fitW / roomW)
 	end
-	homeFraming = framing
 	GarageView.setFraming(framing)
 	-- The pins frame's labels stand still, so its car does too.
 	GarageView.setStill(if l.id == GarageScreen.pins.id then GarageConfig.pins.faceDeg else nil, snap)
@@ -2338,15 +2330,6 @@ function GaragePanel.start(remotes: Folder)
 			refresh()
 		end)
 	end
-	-- MODS' other look, from its chip.
-	player:GetAttributeChangedSignal(ModsLooks.ATTRIBUTE):Connect(function()
-		if inside and tab == "mods" then
-			subTab.mods = "menu"
-			fillTab()
-			refresh()
-			focusView()
-		end
-	end)
 	-- Studio's phone mode (and its simulated screen) lays the panel out
 	-- again.
 	for _, name in { "ForceTouch", "ScreenSim" } do

@@ -101,26 +101,24 @@ export type Form = { root: GuiObject, fills: boolean }
 -- rows to it).
 export type FormBuilder = (parent: Frame, width: number, shade: boolean, scroller: string?, height: number?) -> Form
 
--- The MODS page (Shared.CarMods), for a layout that draws its sections
--- (UI/Components/ModsLooks).
+-- The MODS page (Shared.CarMods; UI/Components/ModsPlain).
 export type Mods = {
 	carId: string,
 	sections: { CarMods.Section },
-	section: CarMods.Section?, -- the one open on PANEL; nil: the menu of them
+	section: CarMods.Section?, -- the one open; nil: the menu of them
 	choices: () -> CarMods.Choices, -- what the car wears of the kit
 	count: (section: CarMods.Section) -> number, -- how many of its things are on
 	flip: (item: CarMods.Item) -> (), -- on, or off again
 	-- The stance (CarMods.stanceCode): under the finger, then let go.
 	slide: (code: string, done: boolean) -> (),
-	open: (id: string?) -> (), -- a section on PANEL, or the menu again
-	random: () -> (), -- other mods in place of these (PANEL's Randomize)
+	open: (id: string?) -> (), -- a section, or the menu again
+	random: () -> (), -- other mods in place of these
 	car: () -> (Model?, CarLook.Look), -- the car to picture, and its look now
 	reset: (section: CarMods.Section) -> (), -- all of it off again
 	shot: (key: string, quiet: boolean?) -> (), -- the camera to a shot (GarageConfig.shots)
-	-- Where the car stands: sideways and up from the screen's middle, in
-	-- shares of the screen; nil: where the layout has it, turning again.
-	-- `near`: the layout's distance times this.
-	room: (offset: number?, lift: number?, near: number?) -> (),
+	-- Where the car stands: sideways from the screen's middle, in shares of
+	-- the screen; nil: where the layout has it.
+	room: (offset: number?) -> (),
 	free: (pos: Vector2) -> boolean, -- nothing over the car there (GarageView.free)
 }
 

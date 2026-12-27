@@ -46,8 +46,7 @@ local TabBar = require(Components:WaitForChild("TabBar"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
 local GarageColors = require(UI:WaitForChild("GarageColors"))
-local ModsLooks = require(UI:WaitForChild("Components"):WaitForChild("ModsLooks"))
-local ModsForm = require(UI:WaitForChild("Components"):WaitForChild("ModsForm"))
+local ModsPlain = require(UI:WaitForChild("Components"):WaitForChild("ModsPlain"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local TierMark = require(Components:WaitForChild("TierMark"))
 local Prize = require(Components:WaitForChild("Prize"))
@@ -6096,32 +6095,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	revSlot.Size = UDim2.fromOffset(revW, revH)
 
 	----------------------------------------------------------------
-	-- MODS (ModsLooks, three while the owner chooses): a layer over the car's
-	-- room, the panel away while it is up.
+	-- MODS (ModsPlain): a sheet of its own, the panel away while it is up.
 	----------------------------------------------------------------
-	local modsLayer: ModsForm.Layer? = nil
-	local modsChip = Instance.new("TextButton")
-	modsChip.Name = "ModsLook"
-	modsChip.AnchorPoint = Vector2.new(1, 0)
-	-- (Clear of the widest look beside it, ModsBoard on a PC.)
-	modsChip.Position = UDim2.fromOffset(side.x - m.gap - (if plan then 92 else 0), bodyY)
-	modsChip.Size = UDim2.fromOffset(136, 32)
-	Make.solid(modsChip)
-	modsChip.BackgroundColor3 = Theme.color.block
-	modsChip.BackgroundTransparency = Theme.alpha.block
-	modsChip.BorderSizePixel = 0
-	modsChip.FontFace = Theme.type.label.font
-	modsChip.TextSize = 15
-	modsChip.TextColor3 = Theme.color.text
-	modsChip.ZIndex = 30
-	modsChip.Visible = false
-	Make.corner(modsChip, Theme.radius.md)
-	modsChip.Activated:Connect(function()
-		if not ctx.busy() then
-			ModsLooks.next()
-		end
-	end)
-	modsChip.Parent = root
+	local modsLayer: ModsPlain.Layer? = nil
 	local function dropMods()
 		local l = modsLayer
 		modsLayer = nil
@@ -6132,21 +6108,15 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	local function fill()
 		dropMods()
 		local mods = if ctx.mods then ctx.mods() else nil
-		modsChip.Visible = mods ~= nil
-		modsChip.Text = ModsLooks.name()
 		side.panel.Visible = mods == nil
 		if not mods then
 			side.fill()
 			return
 		end
-		modsLayer = ModsLooks.build()({
+		modsLayer = ModsPlain.build({
 			root = root,
 			room = room,
 			left = stageX,
-			right = room.X - m.right,
-			top = bodyY,
-			foot = room.Y - m.foot,
-			deck = revX + revW + m.gap,
 			panel = { x = side.x, y = side.panel.Position.Y.Offset, w = side.panel.Size.X.Offset, h = side.panel.Size.Y.Offset },
 		}, ctx, mods)
 	end

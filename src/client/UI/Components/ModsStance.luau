@@ -24,10 +24,10 @@ local ModsStance = {}
 
 -- Drawing pixels: a slider's words, its track's line (a finger's room), the
 -- track, the mark where it came from the factory, the knob; between sliders.
-local M = { words = 17, hit = 27, track = 5, mark = 11, knob = 20, gapX = 20, gapY = 8 }
+local M = { words = 17, hit = 27, track = 5, mark = 11, knob = 20, gapY = 8 }
 -- On a phone all three have to be in sight: a finger on a slider moves it, so
 -- it cannot also scroll the list to the last one.
-local TIGHT = { words = 15, hit = 25, track = 5, mark = 11, knob = 20, gapX = 16, gapY = 4 }
+local TIGHT = { words = 15, hit = 25, track = 5, mark = 11, knob = 20, gapY = 4 }
 
 -- The ends it can be for, and the one it is, kept while the garage is open.
 ModsStance.ends = { { id = "both", name = "Both" }, { id = "front", name = "Front" }, { id = "rear", name = "Rear" } }
@@ -52,15 +52,13 @@ local function read(kind: Kind, front: number, rear: number): string
 	return (if front == rear then one(front) else `{one(front)} / {one(rear)}`) .. kind.unit
 end
 
--- The look it is in: its letters, its colour.
+-- The page's letters and colour.
 export type Style = { font: Font, ink: Color3 }
--- `cols`: 1 (one over the other) or 3 (side by side).
-function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, letters: number, style: Style, cols: number): (Frame, () -> ())
+function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, letters: number, style: Style): (Frame, () -> ())
 	local root = Make.frame(parent, "Stance")
 	local M = if ctx.touch then TIGHT else M
 	local cellH = M.words + M.hit
-	local cw = (w - (cols - 1) * M.gapX) / cols
-	root.Size = UDim2.fromOffset(w, math.ceil(#KINDS / cols) * (cellH + M.gapY) - M.gapY)
+	root.Size = UDim2.fromOffset(w, #KINDS * (cellH + M.gapY) - M.gapY)
 
 	local held: { input: InputObject, at: (px: number) -> (), drop: () -> () }? = nil
 	local paints: { (CarMods.Values) -> () } = {}
@@ -80,11 +78,11 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 			return values[ids[1]], values[ids[#ids]]
 		end
 		local cell = Make.frame(root, "Slider_" .. kind.id)
-		cell.Position = UDim2.fromOffset(((i - 1) % cols) * (cw + M.gapX), ((i - 1) // cols) * (cellH + M.gapY))
-		cell.Size = UDim2.fromOffset(cw, cellH)
+		cell.Position = UDim2.fromOffset(0, (i - 1) * (cellH + M.gapY))
+		cell.Size = UDim2.fromOffset(w, cellH)
 		local function text(name: string, words: string, align: Enum.TextXAlignment): TextLabel
 			local t = Make.text(cell, name, words, Theme.type.label, style.ink)
-			t.Size = UDim2.fromOffset(cw, M.words)
+			t.Size = UDim2.fromOffset(w, M.words)
 			t.TextXAlignment = align
 			t.TextSize = letters
 			t.FontFace = style.font
@@ -93,7 +91,7 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 		text("Label", kind.name, Enum.TextXAlignment.Left)
 		local value = text("Value", "", Enum.TextXAlignment.Right)
 
-		local from, to = M.knob / 2, cw - M.knob / 2
+		local from, to = M.knob / 2, w - M.knob / 2
 		local midY = M.words + M.hit / 2
 		local function xOf(v: number): number
 			return from + (to - from) * math.clamp((v - s.min) / (s.max - s.min), 0, 1)
@@ -137,7 +135,7 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 
 		-- The whole of it takes the finger, its words too.
 		local pad = ModsMenu.button(cell, "Slide")
-		pad.Size = UDim2.fromOffset(cw, cellH)
+		pad.Size = UDim2.fromOffset(w, cellH)
 		pad.ZIndex = 4
 		local function code(v: number): string
 			local values = raw()
@@ -148,7 +146,7 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 		end
 		local wants = s.stock
 		local function at(px: number)
-			local k = pad.AbsoluteSize.X / cw
+			local k = pad.AbsoluteSize.X / w
 			if k <= 0 then
 				return
 			end

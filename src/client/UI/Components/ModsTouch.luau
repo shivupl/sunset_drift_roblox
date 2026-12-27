@@ -1,11 +1,10 @@
 --!strict
--- The car's own panels as buttons, for the MODS looks (ModsBoard, ModsDock,
--- and PANEL through ModsMenu.touch).
+-- The car's own panels as buttons, for the MODS page (ModsMenu.touch).
 -- The owner, 2026-12-27: "do a version where each panel u
 -- hover over under bumper delete can be highlighted and not labled". The panel
 -- under the pointer lights up, one the menu points at does too (`show`), and
 -- where one has been taken off a ghost of it stands in its place. A tap goes
--- to the look (`Use.tap`). Any click, on the menu or the car, puts the light
+-- to the page (`tap`). Any click, on the menu or the car, puts the light
 -- and the ghost out until the pointer goes to something else, so what the click
 -- did is seen plainly (the owner, the same day: "only highlight while i hover
 -- but when i clikc like remove the highlight effecr cuz somtimes its confusing
@@ -53,10 +52,6 @@ type Hit = {
 }
 type Panel = { def: CarMods.Panel, hits: { Hit } }
 
-export type Use = {
-	-- A panel tapped, or the car's room beside them all (nil).
-	tap: (def: CarMods.Panel?, at: Vector2) -> (),
-}
 export type Touch = {
 	show: (ids: { string }?) -> (), -- light these, as if pointed at
 	destroy: () -> (),
@@ -92,7 +87,7 @@ local function quiet(part: BasePart, name: string, parent: Instance)
 	part.Parent = parent
 end
 
-function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
+function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, tap: (def: CarMods.Panel) -> ()): Touch
 	local folder = Instance.new("Folder")
 	folder.Name = "ModsTouch"
 	folder.Parent = Workspace
@@ -398,8 +393,8 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 			if not hovers then
 				flash = { panel = panel, till = os.clock() + M.flash }
 			end
+			tap(panel.def)
 		end
-		use.tap(if panel then panel.def else nil, at)
 	end)
 	local stepping = RunService.RenderStepped:Connect(step)
 

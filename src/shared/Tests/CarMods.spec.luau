@@ -246,9 +246,9 @@ local function car(t: T, CAR: string)
 						t.ok(not was and item.says ~= nil, `{item.id}: {now} says why it is stuck`)
 					end
 				end
-				for slot, option in (item.picture.wear or {}) :: { [string]: string } do
-					t.ok(table.find(options(slot), option) ~= nil, `{item.id}: its picture wears {slot}/{option}`)
-				end
+			end
+			for slot, option in (section.picture.wear or {}) :: { [string]: string } do
+				t.ok(table.find(options(slot), option) ~= nil, `{section.id}: its picture wears {slot}/{option}`)
 			end
 			table.insert(list, `{section.name}{if group.name then "/" .. group.name else ""}: {table.concat(names, ", ")}`)
 		end

@@ -482,12 +482,11 @@ GarageConfig.views = {
 	-- '07's, 2026-12-26, nine cars since 2026-12-27). The owner: "something that is more important for
 	-- customizing is not so much colors etc but like bumper removals and more
 	-- cultural stuff". A tap on a card takes the camera to its part.
-	-- MENU is PANEL's menu of sections, the rest a section each (what is in
+	-- MENU is the menu of sections, the rest a section each (what is in
 	-- them: StreetKits/Menu, the owner's list of 2026-12-27): no sub-tabs, a
 	-- Back over the one open.
 	mods = {
 		{ id = "menu", label = "MODS", shot = "full" },
-		{ id = "builds", label = "BUILDS", shot = "full" },
 		{ id = "deletes", label = "DELETES", shot = "full" },
 		{ id = "wear", label = "DAMAGE", shot = "full" },
 		{ id = "stance", label = "STANCE", shot = "side" },

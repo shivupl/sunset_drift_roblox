@@ -68,14 +68,11 @@ end
 
 -- The car on the turntable near one part of it (`want`). `wears`: what it
 -- wears of the kit in the picture, from its look now; nil: as it stands. Only
--- the pieces near that part are copied: a page has many of these.
--- `near`: in a tile squarer than NEAR, closer in with the foot of the view kept,
--- or its foot is all bare ground.
-local NEAR = 2.2
+-- the pieces near that part are copied.
 -- The whole car fills a tile this many times as wide as it is high. (At 2.1 its
--- wheels were cut off along the foot of PANEL's big tile.)
+-- wheels were cut off along the foot of Randomize's.)
 local LOW = 1.7
-local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears: ((CarLook.Look) -> CarMods.Choices)?, car: () -> (Model?, CarLook.Look), near: boolean?)
+local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears: ((CarLook.Look) -> CarMods.Choices)?, car: () -> (Model?, CarLook.Look))
 	local dressed: string? = nil
 	task.spawn(function()
 		if wears then
@@ -140,11 +137,6 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 					-- (All of it in a long low tile too: its height decides.)
 					span *= math.max(1, aspect / LOW)
 				end
-				if near and aspect < NEAR then
-					local closer = span * math.sqrt(aspect / NEAR)
-					aim += Vector3.new(0, (closer / aspect - span / NEAR) / 2, 0)
-					span = closer
-				end
 				for _, s in seen do
 					if s.lo.Z < aim.Z + span and s.hi.Z > aim.Z - span then
 						local copy = s.part:Clone()
@@ -181,7 +173,7 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 	end)
 end
 
--- A section's tile on PANEL's menu: the car as it is now, with what the picture
+-- A section's tile on the menu: the car as it is now, with what the picture
 -- wears on it too. `car`: the built car it is pictured on, and its look now.
 function ModPicture.section(tile: Frame, carId: string, section: CarMods.Section, car: () -> (Model?, CarLook.Look))
 	local wear = section.picture.wear
@@ -199,13 +191,6 @@ function ModPicture.whole(tile: Frame, carId: string, choices: CarMods.Choices, 
 	closeup(tile, carId, CarMods.whole, function(): CarMods.Choices
 		return choices
 	end, car)
-end
-
--- An item on the car, the rest of the car as it came.
-function ModPicture.item(tile: Frame, carId: string, item: CarMods.Item, car: () -> (Model?, CarLook.Look))
-	closeup(tile, carId, item.picture, function(): CarMods.Choices
-		return item.picture.wear or {}
-	end, car, true)
 end
 
 return ModPicture

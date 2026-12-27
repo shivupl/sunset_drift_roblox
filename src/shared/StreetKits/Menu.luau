@@ -34,14 +34,13 @@ export type Item = {
 	on: { string },
 	flip: { [string]: string },
 	says: string?,
-	picture: Picture,
 	panels: { string },
 	fitted: boolean?, -- on the car as it comes (the skirts)
 }
 -- (A group with no name: the section has the one.)
 export type Group = { id: string, name: string?, items: { Item } }
 -- `slider`: the stance's sliders (ModsStance) in place of items. `picture`: its
--- tile on PANEL's menu.
+-- tile on the menu.
 export type Section = { id: string, name: string, shot: string, slider: boolean?, groups: { Group }, picture: Picture, panels: { string } }
 -- Nothing to put a part on while another slot has one of these on, and why.
 export type Blocked = { slot: string, options: { string }, says: string }
@@ -99,11 +98,6 @@ local STOCK = "stock"
 local function view(x: number, y: number, z: number, atX: number, atY: number, atZ: number, span: number): Picture
 	return { from = Vector3.new(x, y, z), at = Vector3.new(atX, atY, atZ), span = span }
 end
--- The same from the car's left.
-local function mirrored(v: Picture): Picture
-	local flip = Vector3.new(-1, 1, 1)
-	return { from = v.from * flip, at = v.at * flip, span = v.span }
-end
 local function wearing(v: Picture, wear: { [string]: string }): Picture
 	return { from = v.from, at = v.at, span = v.span, wear = wear }
 end
@@ -111,57 +105,44 @@ end
 -- The whole car, from its left (behind Randomize).
 Menu.whole = view(-0.75, 0.3, -1, 0, -0.08, 0, 1.02)
 
+-- The sections' tiles.
 local V = {
-	nose = view(0.6, 0.25, -1, 0.1, -0.45, -0.9, 0.38),
-	tail = view(0.6, 0.25, 1, 0.1, -0.35, 0.9, 0.38),
-	bonnet = view(0.5, 0.85, -1, 0, 0.1, -0.6, 0.42),
 	bay = view(0.4, 1.1, -1, 0, 0, -0.62, 0.36),
-	grille = view(0.12, 0.12, -1, 0, -0.12, -1, 0.24),
-	fender = view(1, 0.15, -0.35, 0.9, -0.15, -0.58, 0.32),
-	roof = view(0.6, 0.9, -1, 0, 0.7, 0.1, 0.5),
-	boot = view(0.5, 0.85, 1, 0, 0.2, 0.75, 0.42),
-	plate = view(0.35, 0.2, 1, 0, -0.05, 1, 0.24),
 	above = view(0.75, 0.6, -1, 0, 0, -0.45, 0.62),
 	wheel = view(1, 0.08, -0.25, 0.9, -0.5, -0.56, 0.34),
-	skirts = view(1, 0.12, -0.8, 0.5, -0.5, -0.3, 0.7),
 }
 
 -- The four parts each car has of its own.
-local OWN: { { slot: string, shot: string, picture: Picture } } = {
-	{ slot = "misc_front", shot = "ownFront", picture = view(0.6, 0.25, -1, 0.1, -0.4, -0.9, 0.42) },
-	{ slot = "misc_rear", shot = "ownRear", picture = view(0.6, 0.3, 1, 0.1, -0.25, 0.9, 0.42) },
-	{ slot = "misc_sides", shot = "ownSides", picture = view(1, 0.3, -0.35, 0.5, -0.1, 0, 0.95) },
-	{ slot = "misc_engine", shot = "bay", picture = V.bay },
+local OWN: { { slot: string, shot: string } } = {
+	{ slot = "misc_front", shot = "ownFront" },
+	{ slot = "misc_rear", shot = "ownRear" },
+	{ slot = "misc_sides", shot = "ownSides" },
+	{ slot = "misc_engine", shot = "bay" },
 }
 
-local function item(id: string, name: string, slot: string, shot: string, picture: Picture, wear: string, panels: { string }, on: { string }, flip: { [string]: string }, says: string?): Item
-	local worn = { [slot] = wear }
-	local need = Menu.needs[slot]
-	if need then
-		worn[need[1]] = need[2]
-	end
-	return { id = id, slot = slot, name = name, shot = shot, on = on, flip = flip, says = says, picture = wearing(picture, worn), panels = panels }
+local function item(id: string, name: string, slot: string, shot: string, panels: { string }, on: { string }, flip: { [string]: string }, says: string?): Item
+	return { id = id, slot = slot, name = name, shot = shot, on = on, flip = flip, says = says, panels = panels }
 end
 -- One that is its slot's only one.
-local function lone(name: string, slot: string, option: string, shot: string, picture: Picture, panels: { string }): Item
-	return item(slot, name, slot, shot, picture, option, panels, { option }, { [STOCK] = option, [option] = STOCK })
+local function lone(name: string, slot: string, option: string, shot: string, panels: { string }): Item
+	return item(slot, name, slot, shot, panels, { option }, { [STOCK] = option, [option] = STOCK })
 end
 
 local LEFT, RIGHT, BOTH = "left corner cut", "right corner cut", "both corners cut"
-local function bumperOff(slot: string, name: string, shot: string, picture: Picture): Item
-	return item(slot, name, slot, shot, picture, "off", { slot }, { "off" }, { [STOCK] = "off", [LEFT] = "off", [RIGHT] = "off", [BOTH] = "off", off = STOCK })
+local function bumperOff(slot: string, name: string, shot: string): Item
+	return item(slot, name, slot, shot, { slot }, { "off" }, { [STOCK] = "off", [LEFT] = "off", [RIGHT] = "off", [BOTH] = "off", off = STOCK })
 end
-local function cut(id: string, name: string, slot: string, left: boolean, shot: string, picture: Picture, says: string): Item
+local function cut(id: string, name: string, slot: string, left: boolean, shot: string, says: string): Item
 	local mine, other = if left then LEFT else RIGHT, if left then RIGHT else LEFT
-	return item(id, name, slot, shot, if left then mirrored(picture) else picture, mine, { slot }, { mine, BOTH }, { [STOCK] = mine, [mine] = STOCK, [other] = BOTH, [BOTH] = other }, says)
+	return item(id, name, slot, shot, { slot }, { mine, BOTH }, { [STOCK] = mine, [mine] = STOCK, [other] = BOTH, [BOTH] = other }, says)
 end
 local function fenderOff(id: string, name: string, left: boolean): Item
 	local mine, other = if left then "left off" else "right off", if left then "right off" else "left off"
-	return item(id, name, "fenders", if left then "fenderLeft" else "fenderRight", if left then mirrored(V.fender) else V.fender, mine, { id }, { mine, "both off" }, { [STOCK] = mine, [mine] = STOCK, [other] = "both off", ["both off"] = other })
+	return item(id, name, "fenders", if left then "fenderLeft" else "fenderRight", { id }, { mine, "both off" }, { [STOCK] = mine, [mine] = STOCK, [other] = "both off", ["both off"] = other })
 end
 -- (A torn one, from before the owner's list, comes off as a new one does.)
-local function film(name: string, slot: string, shot: string, picture: Picture, panels: { string }): Item
-	return item(slot, name, slot, shot, picture, "fresh", panels, { "fresh", "torn" }, { [STOCK] = "fresh", fresh = STOCK, torn = STOCK })
+local function film(name: string, slot: string, shot: string, panels: { string }): Item
+	return item(slot, name, slot, shot, panels, { "fresh", "torn" }, { [STOCK] = "fresh", fresh = STOCK, torn = STOCK })
 end
 
 -- The big ones among the pieces an option takes off: a panel's shape without
@@ -209,12 +190,12 @@ end
 function Menu.of(carId: string, kit: any): Menu
 	local own: { Item } = {}
 	for _, part in OWN do
-		table.insert(own, lone(kit.misc[part.slot].name, part.slot, "on", part.shot, part.picture, { part.slot }))
+		table.insert(own, lone(kit.misc[part.slot].name, part.slot, "on", part.shot, { part.slot }))
 	end
 	-- (The owner, 2026-12-27: "make that skirt a mod feature under parts".)
 	local skirts = kit.hides.skirts
 	if skirts then
-		local it = item("skirts", "Skirts", "skirts", "skirts", V.skirts, STOCK, { "skirts" }, { STOCK }, { [STOCK] = "off", off = STOCK })
+		local it = item("skirts", "Skirts", "skirts", "skirts", { "skirts" }, { STOCK }, { [STOCK] = "off", off = STOCK })
 		it.fitted = true
 		table.insert(own, 1, it)
 	end
@@ -222,30 +203,30 @@ function Menu.of(carId: string, kit: any): Menu
 	local sections: { Section } = {
 		{ id = "deletes", name = "Deletes", shot = "full", panels = {}, picture = wearing(view(0.75, 0.28, -1, 0.15, -0.3, -0.86, 0.4), { front_bumper = "off" }), groups = {
 			{ id = "deletes", items = {
-				bumperOff("rear_bumper", "Rear bumper", "rearBumper", V.tail),
-				bumperOff("front_bumper", "Front bumper", "frontBumper", V.nose),
-				item("bonnet", "Bonnet", "bonnet", "bay", V.bonnet, "off", { "bonnet" }, { "off" }, { [STOCK] = "off", hammered = "off", off = STOCK }),
-				item("grille", "Grille", "grille", "grille", V.grille, "removed", { "grille" }, { "removed" }, { [STOCK] = "removed", ["black mesh"] = "removed", removed = STOCK }),
+				bumperOff("rear_bumper", "Rear bumper", "rearBumper"),
+				bumperOff("front_bumper", "Front bumper", "frontBumper"),
+				item("bonnet", "Bonnet", "bonnet", "bay", { "bonnet" }, { "off" }, { [STOCK] = "off", hammered = "off", off = STOCK }),
+				item("grille", "Grille", "grille", "grille", { "grille" }, { "removed" }, { [STOCK] = "removed", ["black mesh"] = "removed", removed = STOCK }),
 				fenderOff("fender_left", "Left fender", true),
 				fenderOff("fender_right", "Right fender", false),
 			} },
 		} },
 		{ id = "wear", name = "Damage", shot = "full", panels = {}, picture = wearing(V.above, { dust = "on" }), groups = {
 			{ id = "film", name = "Film and dust", items = {
-				film("Bonnet film", "film_bonnet", "bonnet", V.bonnet, { "bonnet" }),
-				film("Roof film", "film_roof", "roof", V.roof, { "roof" }),
-				film("Boot film", "film_boot", "boot", V.boot, { "boot" }),
-				lone("Blue tape", "film_tape", "blue tape", "bonnet", V.bonnet, { "bonnet" }),
-				lone("Desert dust", "dust", "on", "dust", V.above, { "doors" }),
-				lone("Bare bumpers", "bumper_finish", "unpainted black", "frontBumper", V.nose, { "front_bumper", "rear_bumper" }),
+				film("Bonnet film", "film_bonnet", "bonnet", { "bonnet" }),
+				film("Roof film", "film_roof", "roof", { "roof" }),
+				film("Boot film", "film_boot", "boot", { "boot" }),
+				lone("Blue tape", "film_tape", "blue tape", "bonnet", { "bonnet" }),
+				lone("Desert dust", "dust", "on", "dust", { "doors" }),
+				lone("Bare bumpers", "bumper_finish", "unpainted black", "frontBumper", { "front_bumper", "rear_bumper" }),
 			} },
 			{ id = "cuts", name = "Cuts and dents", items = {
-				cut("cut_front_left", "Front left", "front_bumper", true, "cutFrontLeft", V.nose, "No bumper"),
-				cut("cut_front_right", "Front right", "front_bumper", false, "cutFrontRight", V.nose, "No bumper"),
-				cut("cut_rear_left", "Rear left", "rear_bumper", true, "cutRearLeft", V.tail, "No bumper"),
-				cut("cut_rear_right", "Rear right", "rear_bumper", false, "cutRearRight", V.tail, "No bumper"),
-				item("dented", "Dented bonnet", "bonnet", "bonnet", V.bonnet, "hammered", { "bonnet" }, { "hammered" }, { [STOCK] = "hammered", hammered = STOCK }, "No bonnet"),
-				lone("Black bonnet", "bonnet_finish", "satin black", "bonnet", V.bonnet, { "bonnet" }),
+				cut("cut_front_left", "Front left", "front_bumper", true, "cutFrontLeft", "No bumper"),
+				cut("cut_front_right", "Front right", "front_bumper", false, "cutFrontRight", "No bumper"),
+				cut("cut_rear_left", "Rear left", "rear_bumper", true, "cutRearLeft", "No bumper"),
+				cut("cut_rear_right", "Rear right", "rear_bumper", false, "cutRearRight", "No bumper"),
+				item("dented", "Dented bonnet", "bonnet", "bonnet", { "bonnet" }, { "hammered" }, { [STOCK] = "hammered", hammered = STOCK }, "No bonnet"),
+				lone("Black bonnet", "bonnet_finish", "satin black", "bonnet", { "bonnet" }),
 			} },
 		} },
 		{ id = "stance", name = "Stance", shot = "stance", slider = true, panels = { "wheels" }, picture = V.wheel, groups = {} },
@@ -253,9 +234,9 @@ function Menu.of(carId: string, kit: any): Menu
 			{ id = "own", name = "This car", items = own },
 			{ id = "every", name = "Every car", items = {
 				-- (A mesh goes in where the grille was taken out.)
-				item("mesh", "Mesh grille", "grille", "grille", V.grille, "black mesh", { "grille" }, { "black mesh" }, { [STOCK] = "black mesh", removed = "black mesh", ["black mesh"] = STOCK }),
-				lone("Strut bar", "brace", "bar", "bay", V.bay, { "brace" }),
-				lone("Plate holders", "plates", "empty holders", "holders", V.plate, { "plates" }),
+				item("mesh", "Mesh grille", "grille", "grille", { "grille" }, { "black mesh" }, { [STOCK] = "black mesh", removed = "black mesh", ["black mesh"] = STOCK }),
+				lone("Strut bar", "brace", "bar", "bay", { "brace" }),
+				lone("Plate holders", "plates", "empty holders", "holders", { "plates" }),
 			} },
 		} },
 	}
