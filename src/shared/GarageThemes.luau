@@ -374,6 +374,12 @@ export type Theme = {
 	-- The glossy floor's Reflectance while the view is open (it shows the
 	-- studio sky's panels); outside the view the floor keeps `floorReflect`
 	-- so it does not mirror the sunset to someone walking past.
+	-- A thin line this wide round the turntable's plate, in `colors.ringLine`
+	-- (majlisVivid's gold one).
+	ringLineM: number?,
+	-- The left wall lets this look's sun through (its doors are shut, and a
+	-- low sun put the wall's shadow across the car).
+	sunThroughWall: boolean?,
 	floorReflectView: number,
 	floorReflect: number,
 	lights: { Light },
@@ -979,6 +985,51 @@ GarageThemes.themes.majlisGarage = shop("bayLights", "Majlis Garage", "Floor sea
 	ambient = Color3.fromRGB(64, 56, 50),
 })
 
+-- MAJLIS GARAGE, VIVID (2026-12-27, garage-feel-brief): the same room in the
+-- light of the owner's web concept, to compare with it (T in Studio); MAIN
+-- stays Majlis Garage until they choose. What the concept has and Majlis
+-- Garage lacks is a warm lit side against a violet shaded one, so: the sun
+-- low from the left in place of straight overhead, the room's own light
+-- violet, warm lamps on a dark back wall, a darker warm floor, and a thin gold
+-- line round a dark turntable. The brief's first numbers, then measured
+-- against its picture (TUNING.md "Majlis Garage Vivid"): its sun, nearly
+-- behind the eye, lit every side of a white car flat white, so this is the
+-- other one it names, the dealership's. A shaded side too dark wants a higher
+-- `ambient` (kept violet), not more lamps; a white car gone peach wants
+-- `sun.color` toward 255,220,185 before less saturation.
+do
+	local violet = Color3.fromRGB(84, 74, 104)
+	local t = shop("bayLights", "Majlis Garage Vivid", "The majlis in a low warm sun, violet in the shade", {
+		colors = {
+			lamp = Color3.fromRGB(255, 185, 110),
+			brick = Color3.fromRGB(72, 53, 44),
+			floor = Color3.fromRGB(102, 89, 84),
+			plate = Color3.fromRGB(49, 39, 44),
+			ring = Color3.fromRGB(49, 39, 44),
+			ringLine = Color3.fromRGB(232, 184, 109),
+		},
+		dressing = "majlis",
+		ambient = violet,
+	})
+	t.ringLineM = 0.04
+	-- (The brief's contrast, 0.16 on top of the world's own 0.07, took the
+	-- shaded side of a black or navy car to nothing: 0,0,1 and 0,1,21.)
+	t.env.grade = { brightness = 0.02, contrast = 0, saturation = 0.04, tint = Color3.fromRGB(255, 252, 250) }
+	-- (How much of the sky the paint takes: at the world's 1 the shaded side
+	-- was as pale as the lit one.)
+	t.env.reflect = { diffuse = 0.4, specular = 1 }
+	t.sunThroughWall = true
+	t.env.sun = { toM = Vector3.new(-0.647, 0.588, 0.485), clockTime = 9.388, latitude = 64.15, brightness = 1.7, color = Color3.fromRGB(255, 205, 155), exposure = -0.1 }
+	local lamps = {}
+	for _, pd in t.pendants or ({} :: { Pendant }) do
+		local p = table.clone(pd)
+		p.brightness = 1.1
+		table.insert(lamps, p)
+	end
+	t.pendants = lamps
+	GarageThemes.themes.majlisVivid = t
+end
+
 -- COLLECTOR'S GARAGE (Detail Bay's light): a private garage kept clean. A
 -- leather sofa under framed posters, trophies, an old fuel pump lit, a
 -- neon sign.
@@ -1487,7 +1538,7 @@ end
 -- and the other three are reached by Studio's T and the GarageTheme
 -- attribute alone.
 GarageThemes.MAIN = "majlisGarage"
-GarageThemes.order = { "majlisGarage", "oldGarage", "bodyShop", "collector" }
+GarageThemes.order = { "majlisGarage", "majlisVivid", "oldGarage", "bodyShop", "collector" }
 
 function GarageThemes.resolve(id: any): string
 	if type(id) == "string" and GarageThemes.themes[id] then

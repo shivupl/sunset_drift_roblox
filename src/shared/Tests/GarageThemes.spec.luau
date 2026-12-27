@@ -16,11 +16,12 @@ type T = Tests.T
 local MAX_LIGHTS = 10 -- 12, less the campfire, less one spare
 local TYPES = { SpotLight = true, SurfaceLight = true, PointLight = true }
 -- Majlis Garage first: the owner's pick (2026-12-06, "lets go with room 3").
-local FOUR = { "majlisGarage", "oldGarage", "bodyShop", "collector" }
+-- Then the same room in a low warm sun, beside it to compare (2026-12-27).
+local LOOKS = { "majlisGarage", "majlisVivid", "oldGarage", "bodyShop", "collector" }
 
 return function(t: T)
-	t.eq(#GarageThemes.order, #FOUR, "four looks in the cycle")
-	for i, id in FOUR do
+	t.eq(#GarageThemes.order, #LOOKS, "the looks in the cycle")
+	for i, id in LOOKS do
 		t.eq(GarageThemes.order[i], id, `{id} is look {i}, in the owner's order`)
 	end
 	t.eq(GarageThemes.MAIN, "majlisGarage", "Majlis Garage is the main look")
@@ -131,8 +132,10 @@ return function(t: T)
 		local sun = env.sun
 		t.ok(sun ~= nil, `{id}: lit by its own sun`)
 		if sun then
-			-- 60 degrees up or more: the ceiling's light, not a low sun.
-			t.ok(sun.toM.Unit.Y > 0.85, `{id}: the sun comes from overhead ({sun.toM.Unit.Y})`)
+			-- 60 degrees up or more: the ceiling's light, not a low sun. The
+			-- vivid majlis's stands 35 up, for a lit and a shaded side.
+			local least = if id == "majlisVivid" then 0.5 else 0.85
+			t.ok(sun.toM.Unit.Y > least, `{id}: how high the sun stands ({sun.toM.Unit.Y})`)
 			t.ok(sun.brightness > 0 and sun.brightness <= 3, `{id}: sun brightness in 0..3`)
 		end
 		t.ok((th.bakedGlowView or 1) == 0, `{id}: the shell's painted-on light is off in the view`)

@@ -2034,6 +2034,28 @@ Tungsten Bright, Tungsten Low and Golden Bay are relit too but stay behind T: th
 
 **Narrowed to four (2026-12-06): Majlis Garage (main), Old Garage, Body Shop, Collector.** The owner, of the fourteen on the ROOM chip: "narrow down to 5 6 8 9". The rest are removed with what only they used (in git before this commit, as the drive feels were when narrowed): Service Bay, Tuning Shop and Drift Team with their pieces (the car lift, the rim wall, the tyre changer, the engine stand, the tyre wall, the banners, the bumpers, the banded columns); and the earlier interiors with their builders (Tungsten and its Bright and Low, After Hours, Golden Bay, Studio, Gallery, Workshop: `buildCozy`, `buildStudio`, `buildGallery`, the shop lights, the wall lamp, the dust). Detail Bay and Bay Lights are no longer looks either: their tables stay as `GarageThemes.base`, the light the four are built from (as Sundown's stays as `SUNDOWN`, their room). Then the owner's pick of the four ("lets go with room 3"): Majlis Garage is the main look and the ROOM chip is gone; Studio's T and the GarageTheme attribute reach the other three (`order`). `GarageThemes.spec` checks them (indoor, a sun from overhead, a dressing each, the light budget). The sections above describe how each was reached.
 
+**Majlis Garage Vivid (`majlisVivid`, 2026-12-27, the owner's `garage-feel-brief`).** The majlis room in a low warm sun with violet shade, to compare with Majlis Garage: T in Studio, or the LocalPlayer attribute `GarageTheme`. `MAIN` is unchanged. The brief's numbers were a start; from this eye its sun stood nearly behind the camera and lit a white car flat white, so these are what matched its picture (Kamri, turned 90 degrees, PAINT open, average RGB on the screen):
+
+| Region | Majlis Garage | Brief's first numbers | Now | Brief's target |
+|---|---|---|---|---|
+| White car, shaded flank | 156,150,149 | 200,195,205 | 157,152,169 | 122,118,130 |
+| Floor in front | 122,109,96 | 81,50,40 | 94,61,51 | 90,61,49 |
+| Back wall | 110,68,51 | 186,97,60 | 90,52,39 | 64,35,26 |
+
+(Majlis Garage's flank was read with the car a further 90 degrees round.) The white flank stays lighter than the target because darkening it took black and navy cars to nothing.
+
+| Field | Brief | Now | Why |
+|---|---|---|---|
+| `env.sun` | toM -0.28,0.576,0.768 at 2.0 | the dealership's, -0.647,0.588,0.485 (clock 9.388, latitude 64.15) at 1.7 | A lit and a shaded side from this eye. Lower brightness if white burns out. |
+| `ambient` | 66,58,80 | 84,74,104 | The shaded side of dark paint. Raise it, kept violet, if a side is too dark. |
+| `env.reflect.diffuse` | 1 (the world's) | 0.4 | At 1 the sky lit the shaded side as pale as the lit one. |
+| `env.grade` contrast / brightness | 0.16 / 0 | 0 / 0.02 | At 0.16 the shaded door read 0,0,1 on black and 0,1,21 on navy; now 6,7,12 on black. |
+| `env.grade` saturation | 0.10 | 0.04 | The brick went orange. |
+| `colors.brick` / `floor` | 146,92,66 / 96,82,76 | 72,53,44 / 102,89,84 | The wall and the floor against the target. |
+| pendants | 1.6 | 1.1 | The same wall. |
+| `sunThroughWall` | none | true | The left wall's shadow lay across the car's side. |
+| `ringLineM` | none | 0.04 | The thin gold line round the plate. |
+
 **Finding the hour and the latitude again** (they hold only while the garage faces the way it does in the world; in Studio the view warns if the sun stands more than about 5 degrees from `toM`): with the view open, in the Client datamodel, tick `SkyFree`, then sweep `Lighting.GeographicLatitude` over 60 to 90 and `Lighting.ClockTime` over 6 to 14 for the largest `Lighting:GetSunDirection():Dot(target)`, where `target` is `toM` taken through the garage's view frame (view-frame +x is world -z and +z is world +x as the garage stands now). A sun aimed further toward the eye than about half as far along the wall as into the room misses the near doorway. Not checked: the other looks under T (they have no `sun` and keep the player's sky), a PC window, Reduce Motion, the night sky option.
 | colors.ring / plate / foot | 96,92,90 / 70,66,64 / 44,41,40 | The turntable's three tones. |
 
