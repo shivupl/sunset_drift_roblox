@@ -49,6 +49,7 @@ local PearlChip = require(script.PearlChip)
 local AdminPanel = require(script.AdminPanel)
 local LightSlider = require(script.LightSlider)
 local SwaySwitch = require(script.SwaySwitch)
+local BusyPicker = require(script.BusyPicker)
 local PearlShell = require(script.PearlShell)
 local TireSmoke = require(script.TireSmoke)
 local GarageView = require(script.Garage.GarageView)
@@ -106,6 +107,8 @@ task.spawn(AdminPanel.start)
 task.spawn(LightSlider.start)
 -- And the two suspensions, while the owner chooses one.
 task.spawn(SwaySwitch.start)
+-- And the loading indicator's looks.
+task.spawn(BusyPicker.start)
 PearlShell.start()
 WheelVisuals.localCar = VehicleController.currentCar
 WheelVisuals.start()

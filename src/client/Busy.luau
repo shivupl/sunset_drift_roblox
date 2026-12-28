@@ -3,25 +3,25 @@
 -- spawned or swapped, a room behind its black, the next car for the turntable
 -- (the owner, 2026-12-28: "add a small tiny loading indicator between things
 -- like spawning cars, switching cars, etc wherever there is a bit of a
--- buffer"). One ring for the whole game: in the middle of a black screen, else
+-- buffer"). One for the whole game: in the middle of a black screen, else
 -- under the top row, where no page has anything. A wait shorter than `after`
 -- shows nothing, so a quick one never flickers.
+-- What it looks like is one of BusyLooks, by the LocalPlayer's attribute
+-- `BusyLook` (client BusyPicker), until the owner has picked: 1, the ring.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 
+local BusyLooks = require(script.Parent:WaitForChild("BusyLooks"))
+
 local Busy = {}
+Busy.ATTRIBUTE = "BusyLook"
 
 local LOOK = {
-	size = 22, -- the ring, and how thick
-	thick = 3,
-	disc = 40, -- the dark round behind it over the world, and its see-through
-	discAlpha = 0.35,
+	discAlpha = 0.35, -- how see-through the dark round behind it is
 	top = 92, -- its middle, from the screen's top
-	turn = 1.1, -- turns a second
 	after = 0.25, -- a wait this long before it shows
 	least = 0.35, -- once shown, at least this long
 	fade = 0.15,
@@ -31,59 +31,61 @@ local LOOK = {
 local SEAT_SECONDS = 8
 
 local waits: { [{}]: boolean } = {} -- each wait under way: whether behind a black
-local disc: Frame? = nil
-local ring: Frame? = nil
-local stroke: UIStroke? = nil
+local gui: ScreenGui? = nil
 local shownAt: number? = nil
 local running = false
 
-local function build(): (Frame, Frame, UIStroke)
-	local d, r, s = disc, ring, stroke
-	if d and r and s and d.Parent then
-		return d, r, s
+-- Which look is on.
+function Busy.look(): number
+	local n = Players.LocalPlayer:GetAttribute(Busy.ATTRIBUTE)
+	return if type(n) == "number" and BusyLooks.list[n] then n else 1
+end
+
+local function screen(): ScreenGui
+	local had = gui
+	if had and had.Parent then
+		return had
 	end
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "HajwalaBusy"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = LOOK.order
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local g = Instance.new("ScreenGui")
+	g.Name = "HajwalaBusy"
+	g.ResetOnSpawn = false
+	g.IgnoreGuiInset = true
+	g.DisplayOrder = LOOK.order
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	gui = g
+	return g
+end
+
+-- A look on its dark round, where it goes.
+local function put(n: number, covered: boolean): (Frame, BusyLooks.Drawn)
+	local look = BusyLooks.list[n]
 	local back = Instance.new("Frame")
 	back.Name = "Disc"
 	back.AnchorPoint = Vector2.new(0.5, 0.5)
-	back.Size = UDim2.fromOffset(LOOK.disc, LOOK.disc)
+	back.Position = if covered then UDim2.fromScale(0.5, 0.5) else UDim2.new(0.5, 0, 0, LOOK.top)
+	local size = look.back or Vector2.new(40, 40)
+	back.Size = UDim2.fromOffset(size.X, size.Y)
 	back.BackgroundColor3 = Theme.color.ground
 	back.BackgroundTransparency = 1
 	back.BorderSizePixel = 0
-	back.Visible = false
-	back.Parent = gui
 	local round = Instance.new("UICorner")
 	round.CornerRadius = UDim.new(1, 0)
 	round.Parent = back
-	local circle = Instance.new("Frame")
-	circle.Name = "Ring"
-	circle.AnchorPoint = Vector2.new(0.5, 0.5)
-	circle.Position = UDim2.fromScale(0.5, 0.5)
-	circle.Size = UDim2.fromOffset(LOOK.size, LOOK.size)
-	circle.BackgroundTransparency = 1
-	circle.Parent = back
-	round:Clone().Parent = circle
-	local line = Instance.new("UIStroke")
-	line.Thickness = LOOK.thick
-	line.Color = Theme.color.gold
-	line.Transparency = 1
-	line.Parent = circle
-	-- Bright on one side and gone on the other: the turn is seen.
-	local tail = Instance.new("UIGradient")
-	tail.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.45, 0.35),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	tail.Parent = line
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	disc, ring, stroke = back, circle, line
-	return back, circle, line
+	local drawn = look.build(back)
+	drawn.draw(0, 0)
+	back.Parent = screen()
+	return back, drawn
+end
+
+-- Whether any wait is behind a black screen.
+local function behindBlack(): boolean
+	for _, black in waits do
+		if black then
+			return true
+		end
+	end
+	return false
 end
 
 local function run()
@@ -94,28 +96,30 @@ local function run()
 	task.spawn(function()
 		task.wait(LOOK.after)
 		if next(waits) then
-			local back, circle, line = build()
-			local covered = false
-			for _, black in waits do
-				covered = covered or black
-			end
-			back.Position = if covered then UDim2.fromScale(0.5, 0.5) else UDim2.new(0.5, 0, 0, LOOK.top)
-			back.Visible = true
-			local ease = TweenInfo.new(LOOK.fade, Enum.EasingStyle.Quad)
-			TweenService:Create(line, ease, { Transparency = 0 }):Play()
-			TweenService:Create(back, ease, { BackgroundTransparency = if covered then 1 else LOOK.discAlpha }):Play()
+			local covered = behindBlack()
+			local n = Busy.look()
+			local back, drawn = put(n, covered)
 			local began = os.clock()
 			shownAt = began
-			while next(waits) or os.clock() - began < LOOK.least do
-				circle.Rotation = (circle.Rotation + RunService.RenderStepped:Wait() * 360 * LOOK.turn) % 360
+			local a = 0
+			while true do
+				local up = next(waits) ~= nil or os.clock() - began < LOOK.least
+				local dt = RunService.RenderStepped:Wait()
+				a = math.clamp(a + (if up then dt else -dt) / LOOK.fade, 0, 1)
+				if not up and a <= 0 then
+					break
+				end
+				-- Another look picked, or the screen gone black meanwhile.
+				local now = if next(waits) then behindBlack() else covered
+				if Busy.look() ~= n or now ~= covered then
+					n, covered = Busy.look(), now
+					back:Destroy()
+					back, drawn = put(n, covered)
+				end
+				drawn.draw(os.clock() - began, a)
+				back.BackgroundTransparency = if covered or not BusyLooks.list[n].back then 1 else 1 - (1 - LOOK.discAlpha) * a
 			end
-			TweenService:Create(line, ease, { Transparency = 1 }):Play()
-			TweenService:Create(back, ease, { BackgroundTransparency = 1 }):Play()
-			local gone = os.clock() + LOOK.fade
-			while os.clock() < gone do
-				circle.Rotation = (circle.Rotation + RunService.RenderStepped:Wait() * 360 * LOOK.turn) % 360
-			end
-			back.Visible = false
+			back:Destroy()
 			shownAt = nil
 		end
 		running = false

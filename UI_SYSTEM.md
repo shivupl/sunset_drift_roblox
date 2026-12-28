@@ -6209,3 +6209,16 @@ comes after 0.25 s, so a quick wait shows nothing, and stays 0.35 s at least.
 | Buying, renting, saving a look | `Busy.during` round the server call | only if slow |
 
 A new wait: `local done = Busy.start()` ... `done()`, or `Busy.during(fn)`.
+
+**Eight looks, until the owner picks** (the same day: "make some options for the
+loading indicator and a way for me to test them all"): `client/BusyLooks.luau`,
+by the LocalPlayer's attribute `BusyLook`: 1 RING (as above), 2 WHEEL (a
+five-spoke rim), 3 DONUT (a car circling ahead of its mark), 4 REVS, 5 LANES,
+6 SUNSET, 7 DOTS, 8 LINE. The first round had more in it (needle, tyre, twin
+marks, road edges); "make them simple and polished": one shape and one movement
+each, about 24 px, one gold. Plain frames, no pictures: nothing to load. The LOADING button beside SUSPENSION (Studio
+and Admin players; `client/BusyPicker.luau`) puts up all eight running; a tap picks
+one for every wait and plays it in its place for 3 s, ON BLACK as the garage has it.
+
+Trap: a UDim2's offset is a whole number of pixels. A look's pieces are placed by
+scale (`spot`), or a curve steps and a small movement jumps.
