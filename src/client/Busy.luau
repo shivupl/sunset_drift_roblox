@@ -1,5 +1,5 @@
 --!strict
--- The small turning ring that says something is on its way: a car being
+-- The small car on its donut that says something is on its way: a car being
 -- spawned or swapped, a room behind its black, the next car for the turntable
 -- (the owner, 2026-12-28: "add a small tiny loading indicator between things
 -- like spawning cars, switching cars, etc wherever there is a bit of a
@@ -9,19 +9,16 @@
 -- vertically centered"), and a thin dark edge round the shape itself keeps it off
 -- the sand, the sky and a white car. A wait shorter than `after` shows nothing, so a quick
 -- one never flickers.
--- What it looks like is one of BusyLooks, by the LocalPlayer's attribute
--- `BusyLook` (client BusyPicker), until the owner has picked: 1, the ring.
+-- What it looks like is BusyDonut.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local BusyLooks = require(script.Parent:WaitForChild("BusyLooks"))
+local BusyDonut = require(script.Parent:WaitForChild("BusyDonut"))
 
 local Busy = {}
-Busy.ATTRIBUTE = "BusyLook"
 
 local LOOK = {
 	down = 0.3, -- its middle, a share of the screen's height from the top
-	edge = 0.6, -- how dark its edge is
 	after = 0.25, -- a wait this long before it shows
 	least = 0.35, -- once shown, at least this long
 	fade = 0.15,
@@ -34,12 +31,6 @@ local waits: { [{}]: boolean } = {} -- each wait under way: whether behind a bla
 local gui: ScreenGui? = nil
 local shownAt: number? = nil
 local running = false
-
--- Which look is on.
-function Busy.look(): number
-	local n = Players.LocalPlayer:GetAttribute(Busy.ATTRIBUTE)
-	return if type(n) == "number" and BusyLooks.list[n] then n else 1
-end
 
 local function screen(): ScreenGui
 	local had = gui
@@ -57,26 +48,18 @@ local function screen(): ScreenGui
 	return g
 end
 
--- A look and its dark edge, where it goes, and what draws them.
-local function put(n: number, covered: boolean): (Frame, (t: number, a: number) -> ())
-	local look = BusyLooks.list[n]
-	local back = Instance.new("Frame")
-	back.Name = "Place"
-	back.AnchorPoint = Vector2.new(0.5, 0.5)
-	back.Position = if covered then UDim2.fromScale(0.5, 0.5) else UDim2.fromScale(0.5, LOOK.down)
-	back.Size = UDim2.fromOffset(40, 40)
-	back.BackgroundTransparency = 1
-	local under = if covered then nil else BusyLooks.shade(look, back) -- (black on black)
-	local drawn = look.build(back)
-	local function draw(t: number, a: number)
-		if under then
-			under.draw(t, a * LOOK.edge)
-		end
-		drawn.draw(t, a)
-	end
+-- The donut where it goes, and what draws it.
+local function put(covered: boolean): (Frame, (t: number, a: number) -> ())
+	local place = Instance.new("Frame")
+	place.Name = "Place"
+	place.AnchorPoint = Vector2.new(0.5, 0.5)
+	place.Position = UDim2.fromScale(0.5, if covered then 0.5 else LOOK.down)
+	place.Size = UDim2.fromOffset(40, 40)
+	place.BackgroundTransparency = 1
+	local draw = BusyDonut.build(place, not covered) -- (a dark edge is lost on black)
 	draw(0, 0)
-	back.Parent = screen()
-	return back, draw
+	place.Parent = screen()
+	return place, draw
 end
 
 -- Whether any wait is behind a black screen.
@@ -98,8 +81,7 @@ local function run()
 		task.wait(LOOK.after)
 		if next(waits) then
 			local covered = behindBlack()
-			local n = Busy.look()
-			local back, draw = put(n, covered)
+			local place, draw = put(covered)
 			local began = os.clock()
 			shownAt = began
 			local a = 0
@@ -110,16 +92,16 @@ local function run()
 				if not up and a <= 0 then
 					break
 				end
-				-- Another look picked, or the screen gone black meanwhile.
+				-- The screen gone black, or back, meanwhile.
 				local now = if next(waits) then behindBlack() else covered
-				if Busy.look() ~= n or now ~= covered then
-					n, covered = Busy.look(), now
-					back:Destroy()
-					back, draw = put(n, covered)
+				if now ~= covered then
+					covered = now
+					place:Destroy()
+					place, draw = put(covered)
 				end
 				draw(os.clock() - began, a)
 			end
-			back:Destroy()
+			place:Destroy()
 			shownAt = nil
 		end
 		running = false

@@ -6222,17 +6222,23 @@ for sale (the dealership) keep their paintings.
 
 ## The loading ring (2026-12-28)
 
-`client/Busy.luau`: one small white ring that turns while something is on its way
+`client/Busy.luau`: one small thing that turns while something is on its way
 (the owner: "add a small tiny loading indicator between things like spawning
 cars, switching cars, etc wherever there is a bit of a buffer"). In the middle of
-a black screen, else over the car, 0.3 of the way down. It stands on nothing: the
-dark disc behind it is gone and it sits lower than its first 92 px (the owner: "i dont
-really like the background blue thing", "slightly more vertically centered"); a
-thin dark edge round the shape itself (`LOOK.edge`) keeps it off sand, sky and a
-white car. It was the theme's gold until the owner said "color wise ... needs to
-stand out more"; beside each other on sand, road and near-white, gold was the
-weakest on sand and white the clearest on sand and road. It
-comes after 0.25 s, so a quick wait shows nothing, and stays 0.35 s at least.
+a black screen, else over the car, 0.3 of the way down, on no background ("i dont
+really like the background blue thing", "slightly more vertically centered").
+
+It is the DONUT (`client/BusyDonut.luau`; "go with the donut one but refine and
+polish it"): an orange car, 13 x 7 px from above with its two windows, sideways
+round a 22 px circle, laying a white tyre mark as it goes. The mark grows from
+nothing over the first 0.9 s, thins from 3 px to 1 and fades out over its last 45%.
+A thin dark edge keeps it off sand, sky and a white car (none on black). White
+because gold went under on sand ("color wise ... needs to stand out more"). Frames
+only, no pictures: nothing to load. 201 instances, 3.3 ms to build once, 0.0004 ms
+of script a frame while turning, 0.012 ms while the mark is being laid. The other
+seven looks and their picker are in git at 6bbe203.
+
+It comes after 0.25 s, so a quick wait shows nothing, and stays 0.35 s at least.
 
 | Wait | Where it is asked for | Measured in Studio |
 |---|---|---|
@@ -6244,15 +6250,5 @@ comes after 0.25 s, so a quick wait shows nothing, and stays 0.35 s at least.
 
 A new wait: `local done = Busy.start()` ... `done()`, or `Busy.during(fn)`.
 
-**Eight looks, until the owner picks** (the same day: "make some options for the
-loading indicator and a way for me to test them all"): `client/BusyLooks.luau`,
-by the LocalPlayer's attribute `BusyLook`: 1 RING (as above), 2 WHEEL (a
-five-spoke rim), 3 DONUT (a car circling ahead of its mark), 4 REVS, 5 LANES,
-6 SUNSET, 7 DOTS, 8 LINE. The first round had more in it (needle, tyre, twin
-marks, road edges); "make them simple and polished": one shape and one movement
-each, about 24 px, white, with orange on what moves (the sun is gold to orange). Plain frames, no pictures: nothing to load. The LOADING button beside LIGHT (Studio
-and Admin players; `client/BusyPicker.luau`) puts up all eight running; a tap picks
-one for every wait and plays it in its place for 3 s, ON BLACK as the garage has it.
-
-Trap: a UDim2's offset is a whole number of pixels. A look's pieces are placed by
-scale (`spot`), or a curve steps and a small movement jumps.
+Trap: a UDim2's offset is a whole number of pixels. Its pieces are placed by
+scale (`block`), or a curve steps and a small movement jumps.
