@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyBuilder = require(Shared:WaitForChild("BodyBuilder"))
+local CarLamps = require(Shared:WaitForChild("CarLamps"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
@@ -19,7 +20,8 @@ local CarCosmetics = require(script.Parent:WaitForChild("CarCosmetics"))
 local LateBody = {}
 
 -- Sees to `model`'s body until it is whole or the car is gone. Does not yield.
-function LateBody.follow(model: Model, carId: string?)
+-- `rebuilt`: told each time it has been built again (the garage measures it).
+function LateBody.follow(model: Model, carId: string?, rebuilt: (() -> ())?)
 	local first = model:FindFirstChild(VehicleRig.BODY)
 	if not first or not first:GetAttribute(BodyBuilder.SHORT) then
 		return
@@ -40,8 +42,17 @@ function LateBody.follow(model: Model, carId: string?)
 			if left < (body:GetAttribute(BodyBuilder.SHORT) :: number? or 0) then
 				local ok, err = pcall(function()
 					body:Destroy()
-					body = BodyBuilder.mount(model, ConfigLoader.forCar(carId), entry, PreloadConfig.viewMeshSeconds)
+					-- (No wait of its own: with some meshes still on their way the
+					-- car stood there without any body for it, up to 10 s.)
+					body = BodyBuilder.mount(model, ConfigLoader.forCar(carId), entry, 0)
+					-- (CarKit does this for a car with a street kit only: on the
+					-- others the lamps stayed with the old body's lenses, dark.)
+					CarLamps.refresh(model)
+					CarLamps.apply(model)
 					CarCosmetics.refit(model)
+					if rebuilt then
+						rebuilt()
+					end
 				end)
 				if not ok then
 					warn(`[LateBody] {model.Name} ({carId}): {err}`)

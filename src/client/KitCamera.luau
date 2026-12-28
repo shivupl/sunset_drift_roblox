@@ -293,7 +293,8 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		local lookYaw, lookPitch = FreeLook.step(dt)
 		cam.Focus = CFrame.new(seat.Position)
 
-		cockpit = cockpit or KitCockpit.of(car)
+		-- (Asked each frame: a copy taken again has a steering wheel of its own.)
+		cockpit = KitCockpit.of(car) or cockpit
 		CameraViews.kitDriver = cockpit ~= nil
 		local c = cockpit
 		if c then

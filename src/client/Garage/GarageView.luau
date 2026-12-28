@@ -128,7 +128,7 @@ type Preview = {
 	lo: Vector3, -- the body's box in car space (studs, from the body mount)
 	hi: Vector3,
 	-- The soft shadow under it (GarageInterior.shadow), moved with the spin.
-	shadow: BasePart,
+	shadow: BasePart?,
 }
 
 local state: "outside" | "entering" | "inside" | "leaving" = "outside"
@@ -318,6 +318,22 @@ local function destroyPreview()
 	end
 end
 
+-- How a car stands on the turntable, by the body it has now: the chassis
+-- relative to the turntable frame, turned so the nose faces the door (car -Z
+-- along the frame's +Z) with the body's middle on the axis, and the shadow.
+local function measure(p: Preview)
+	local centre, radius, lo, hi = bodyBox(p.model)
+	local mountM = VehicleRig.bodyMountM(ConfigLoader.forCar(p.carId))
+	p.pivot = CFrame.Angles(0, math.pi, 0) * CFrame.new(-centre.X, 0, -centre.Z) * CFrame.new(-mountM / mps())
+	p.centreY, p.radius, p.lo, p.hi = centre.Y, radius, lo, hi
+	p.handles = VehicleRig.handles(p.model)
+	local old = p.shadow
+	p.shadow = GarageInterior.shadow(p.model, Vector2.new(hi.X - lo.X, hi.Z - lo.Z) * mps())
+	if old then
+		old:Destroy()
+	end
+end
+
 -- `covered`: nobody sees the turntable (under a visit's black), so there is
 -- nothing to keep up meanwhile.
 local function buildPreview(g: Garage, carId: string, covered: boolean?): Preview?
@@ -359,7 +375,13 @@ local function buildPreview(g: Garage, carId: string, covered: boolean?): Previe
 			m:SetAttribute("Plate", plateFor(carId))
 			CarPlates.place(m, mounts)
 		end
-		LateBody.follow(m, carId)
+		LateBody.follow(m, carId, function()
+			-- (Measured short of a bumper, it would turn off its middle.)
+			local now = preview
+			if now and now.model == m then
+				measure(now)
+			end
+		end)
 	end)
 	local m = model
 	if build ~= previewBuild then
@@ -376,23 +398,18 @@ local function buildPreview(g: Garage, carId: string, covered: boolean?): Previe
 		end
 		return nil
 	end
-	local centre, radius, lo, hi = bodyBox(m)
-	-- The chassis relative to the turntable frame: turned so the nose faces
-	-- the door (car -Z along the frame's +Z), the body's middle on the axis.
-	local mountM = VehicleRig.bodyMountM(ConfigLoader.forCar(carId))
-	local pivot = CFrame.Angles(0, math.pi, 0) * CFrame.new(-centre.X, 0, -centre.Z) * CFrame.new(-mountM / mps())
-	local footprint = Vector2.new(hi.X - lo.X, hi.Z - lo.Z) * mps()
 	local p: Preview = {
 		model = m,
 		carId = carId,
-		pivot = pivot,
-		centreY = centre.Y,
-		radius = radius,
+		pivot = CFrame.identity,
+		centreY = 0,
+		radius = 0,
 		handles = VehicleRig.handles(m),
-		lo = lo,
-		hi = hi,
-		shadow = GarageInterior.shadow(m, footprint),
+		lo = Vector3.zero,
+		hi = Vector3.zero,
+		shadow = nil,
 	}
+	measure(p)
 	preview = p
 	-- The shot's lamps on the new car (the tail shot's brake lights).
 	local sh = GarageConfig.shots[shot]
@@ -1041,8 +1058,11 @@ local function step(dt: number)
 	if p and p.model.Parent then
 		p.model:PivotTo(g.viewFrame * spin * p.pivot)
 		-- Flat on the plate, a hair above it, centred on the axis (the body's
-		-- middle is on it, buildPreview).
-		p.shadow.CFrame = g.viewFrame * spin * CFrame.new(0, p.shadow.Size.Y / 2 + 0.01, 0)
+		-- middle is on it, `measure`).
+		local shadow = p.shadow
+		if shadow then
+			shadow.CFrame = g.viewFrame * spin * CFrame.new(0, shadow.Size.Y / 2 + 0.01, 0)
+		end
 		DealerLight.follow(p.model)
 	end
 	local cam = Workspace.CurrentCamera

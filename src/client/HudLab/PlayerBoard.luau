@@ -86,16 +86,20 @@ local function row(parent: Instance, who: Player, order: number)
 	end
 end
 
-local function clear()
+-- Takes the list down. Returns how far down it was scrolled.
+local function clear(): Vector2
 	for _, c in built do
 		c:Disconnect()
 	end
 	table.clear(built)
 	local g = gui
 	local old = g and g:FindFirstChild("Board")
+	local rows = old and old:FindFirstChild("Rows")
+	local at = if rows and rows:IsA("ScrollingFrame") then rows.CanvasPosition else Vector2.zero
 	if old then
 		old:Destroy()
 	end
+	return at
 end
 
 local build: (arrive: boolean) -> ()
@@ -112,7 +116,7 @@ local function redraw()
 end
 
 function build(arrive: boolean)
-	clear()
+	local at = clear()
 	local g = gui
 	if not g or not open or not allowed then
 		return
@@ -159,6 +163,7 @@ function build(arrive: boolean)
 	scroll.ClipsDescendants = rows > rowsShown
 	scroll.Parent = board
 	Make.list(scroll, true, K.gap)
+	scroll.CanvasPosition = at -- (somebody's new plate must not throw it back to the top)
 	for i, who in list do
 		row(scroll, who, i)
 		table.insert(built, who:GetAttributeChangedSignal(SHOWN):Connect(redraw))

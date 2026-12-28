@@ -390,6 +390,7 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 			floor.AnchorPoint = Vector2.new(0.5, 0.5)
 			floor.Position = UDim2.fromScale(0.5, OWN.floorY)
 			floor.Size = UDim2.fromScale(OWN.floorW, OWN.floorH)
+			floor.Visible = false -- your own car's: the painting has its own shadow
 			local own = Make.frame(roll, "Own")
 			own.AnchorPoint = Vector2.new(0.5, 1)
 			own.Position = UDim2.fromScale(0.5, OWN.foot)

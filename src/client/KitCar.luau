@@ -320,8 +320,12 @@ local function dress(car: Model)
 		end
 		local character = Players.LocalPlayer.Character
 		local hum = character and character:FindFirstChildOfClass("Humanoid")
-		if not done and hum and hum.SeatPart == seat then
+		local sits = hum ~= nil and hum.SeatPart == seat
+		if sits and not done then
 			done = Busy.start()
+		elseif done and not sits then -- (got out before it came)
+			done()
+			done = nil
 		end
 		task.wait(0.05)
 		if drawnWheels then
@@ -567,20 +571,33 @@ local function dress(car: Model)
 		end
 	end)
 	shell.Parent = into
-	if next(corners) ~= nil then
-		drawnCars[car] = { seat = seat, corners = corners, sway = sway }
+	-- The wheels drawn from here on, each once. After every copy: a body can
+	-- come without its wheels' meshes and get them later (client LateBody), and
+	-- those stood still in their arches.
+	local begun: { [Corner]: boolean } = {}
+	local function drawCorners()
+		for wheel in dressed do
+			wheel.Transparency = 1
+		end
+		if next(corners) == nil then
+			return
+		end
+		if not drawnCars[car] then
+			drawnCars[car] = { seat = seat, corners = corners, sway = sway }
+		end
 		for _, c in corners do
-			task.spawn(moveEffects, shell, seat, c)
+			if not begun[c] then
+				begun[c] = true
+				task.spawn(moveEffects, shell, seat, c)
+			end
 		end
 		if not drawing then
 			drawing = RunService.RenderStepped:Connect(drawWheels)
 		end
 	end
+	drawCorners()
 	-- The driver's seat of the car it wears, for first person.
 	KitCockpit.fit(car, shell, seat, ours, onKit, 1)
-	for wheel in dressed do
-		wheel.Transparency = 1
-	end
 	local lampWatch: { RBXScriptConnection } = {}
 	for _, name in { CarLamps.HEAD, CarLamps.BRAKE, CarLamps.REVERSE } do
 		-- After CarLights has lit the car of ours on the same change.
@@ -595,6 +612,7 @@ local function dress(car: Model)
 				return
 			end
 			fill()
+			drawCorners()
 			wearPlates()
 			KitCockpit.fit(car, shell, seat, ours, onKit, 1)
 			showLamps()
