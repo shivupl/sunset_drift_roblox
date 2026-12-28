@@ -9,14 +9,26 @@
 -- the arches move over them; one with no weight on it hangs down, and the
 -- front ones lean into the way they are turned.
 -- Nothing here has mass or touches anything, and nothing of the drive reads it.
+--
+-- The first try at it is still here to compare (KitSwayFirst): the
+-- LocalPlayer's attribute `BodySway` 1 is that one, anything else this.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodySprings = require(Shared:WaitForChild("BodySprings"))
 local KitTune = require(Shared:WaitForChild("KitTune"))
+local CameraViews = require(script.Parent.CameraViews)
+local KitSwayFirst = require(script.Parent.KitSwayFirst)
 
 local KitSway = {}
+KitSway.ATTRIBUTE = "BodySway"
+
+-- Which suspension is on: 1 the first, 2 this one.
+function KitSway.pick(): number
+	return if Players.LocalPlayer:GetAttribute(KitSway.ATTRIBUTE) == 1 then 1 else 2
+end
 
 local ORDER = { "FL", "FR", "RL", "RR" }
 local STUD_M = 0.28
@@ -42,6 +54,8 @@ export type Sway = {
 	pivot: Vector3, -- what the body turns about, in the seat's space
 	body: BodySprings.Body?,
 	state: BodySprings.State,
+	first: KitSwayFirst.State,
+	picked: number, -- which one it last moved on
 	wheels: { Wheel },
 	last: Vector3?, -- the car's velocity a frame ago
 	age: number,
@@ -83,6 +97,8 @@ function KitSway.new(seat: BasePart, shell: Instance): (BasePart, Sway)
 		pivot = Vector3.zero,
 		body = nil,
 		state = BodySprings.state(),
+		first = KitSwayFirst.state(),
+		picked = 2,
 		wheels = {},
 		last = nil,
 		age = 0,
@@ -152,20 +168,30 @@ local function leanDriver(s: Sway)
 	end
 end
 
-local function put(s: Sway, offset: CFrame)
-	if s.offset ~= offset then
-		s.offset = offset
-		s.weld.C0 = offset
+-- `body`: where the body goes; `offset`: where the driver and the eye do.
+local function put(s: Sway, body: CFrame, offset: CFrame)
+	if s.weld.C0 ~= body then
+		s.weld.C0 = body
 	end
+	s.offset = offset
 	leanDriver(s)
 end
 
 local function rest(s: Sway)
 	s.state = BodySprings.state()
+	KitSwayFirst.rest(s.first)
 	for _, w in s.wheels do
 		w.hang, w.hangV, w.speed = 0, 0, 0
 	end
-	put(s, CFrame.identity)
+	put(s, CFrame.identity, CFrame.identity)
+end
+
+-- In first person the first springs keep the body still: its eye is fixed to
+-- the seat, and a cabin rocking round it would swim.
+local function inside(seat: BasePart): boolean
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.SeatPart == seat and CameraViews.kitFirstPerson()
 end
 
 function KitSway.step(s: Sway, dt: number)
@@ -182,6 +208,19 @@ function KitSway.step(s: Sway, dt: number)
 	local far = camera ~= nil and (camera.CFrame.Position - seat.Position).Magnitude > SEEN_STUDS
 	if not cfg or not body or not last or dt <= 0 or far or seat.Anchored then
 		rest(s)
+		return
+	end
+	local picked = KitSway.pick()
+	if picked ~= s.picked then
+		s.picked = picked
+		rest(s)
+	end
+	if picked == 1 then
+		if inside(seat) then
+			rest(s)
+		else
+			put(s, KitSwayFirst.step(s.first, seat, last, dt), CFrame.identity)
+		end
 		return
 	end
 	s.age += dt
@@ -236,7 +275,8 @@ function KitSway.step(s: Sway, dt: number)
 	end
 	BodySprings.step(cfg.springs, body, s.state, { push = push, wheel = heights, wheelV = speeds }, dt)
 	local st = s.state
-	put(s, CFrame.new(s.pivot + Vector3.yAxis * (st.heave / STUD_M)) * CFrame.Angles(st.pitch, 0, st.roll) * CFrame.new(-s.pivot))
+	local offset = CFrame.new(s.pivot + Vector3.yAxis * (st.heave / STUD_M)) * CFrame.Angles(st.pitch, 0, st.roll) * CFrame.new(-s.pivot)
+	put(s, offset, offset)
 end
 
 -- Where the body is from where the seat has it, this frame (first person's
@@ -256,7 +296,7 @@ end
 function KitSway.wheel(s: Sway, corner: string, turned: number): (number, number)
 	local cfg = KitTune.sway
 	local w = s.wheels[table.find(ORDER, corner) or 0]
-	if not cfg or not s.body or not w then
+	if not cfg or not s.body or not w or s.picked == 1 then
 		return 0, 0
 	end
 	return math.max(w.hang, -0.01) / STUD_M, s.state.roll * cfg.camberShare - math.sin(math.rad(cfg.casterDeg)) * math.sin(turned)

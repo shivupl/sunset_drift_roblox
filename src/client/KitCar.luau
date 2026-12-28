@@ -46,6 +46,7 @@ local KitLimiter = require(script.Parent.KitLimiter)
 local KitNatl = require(script.Parent.KitNatl)
 local KitSliders = require(script.Parent.KitSliders)
 local KitSway = require(script.Parent.KitSway)
+local KitSwayFirst = require(script.Parent.KitSwayFirst)
 
 local KitCar = {}
 
@@ -71,6 +72,7 @@ local ASK_GAP = 1.5
 -- How long after an ask a seat in our own car does not yet mean the kit car
 -- was lost (the server builds a kit car in about 3 s, measured 2026-12-15).
 local ASK_SETTLE_S = 6
+local STUD_M = 0.28
 -- The row of car buttons, drawn or removed (defined with KitCar.pick).
 
 -- A copied piece is for looking at only.
@@ -319,11 +321,16 @@ local function dress(car: Model)
 	local function settle()
 		local hubs: { [string]: { kit: BasePart, at: Vector3 } } = {}
 		local road, low, roof = math.huge, math.huge, -math.huge
+		-- (The first suspension's own reading: every piece, the body's mounts.)
+		local firstRoad, firstLow, middle, n = math.huge, math.huge, Vector3.zero, 0
 		for name, c in corners do
 			hubs[name] = { kit = c.kit, at = c.hubInSeat.Position }
 			-- (The road is under the kit's own wheels: the body's mounts say
 			-- where a lowered body has them, not where they stand.)
 			road = math.min(road, seat.CFrame:PointToObjectSpace(c.kit.Position).Y - c.kit.Size.Y / 2)
+			firstRoad = math.min(firstRoad, c.hubInSeat.Y - c.radius)
+			middle += c.hubInSeat.Position
+			n += 1
 		end
 		for _, piece in shell:GetChildren() do
 			local weld = piece:FindFirstChild("BodyWeld")
@@ -331,6 +338,7 @@ local function dress(car: Model)
 				local at, half = weld.C0, piece.Size / 2
 				local reach = math.abs(at.XVector.Y) * half.X + math.abs(at.YVector.Y) * half.Y + math.abs(at.ZVector.Y) * half.Z
 				roof = math.max(roof, at.Y + reach)
+				firstLow = math.min(firstLow, at.Y - reach)
 				-- The bumpers, sills and floor say how low it sits; a pipe's
 				-- slanted box hangs far under the pipe (the Karolla's read
 				-- 0.7 cm off the road and it hardly leaned).
@@ -341,6 +349,9 @@ local function dress(car: Model)
 		end
 		if low < roof then
 			KitSway.fit(sway, hubs, road, low, roof)
+		end
+		if n > 0 then
+			KitSwayFirst.fit(sway.first, middle / n, (firstLow - firstRoad) * STUD_M)
 		end
 	end
 	-- Every piece of the body as it is now. Run again when the look of the

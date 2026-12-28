@@ -4705,3 +4705,11 @@ Looks only: no mass, nothing of the drive reads it. Everyone near sees it on eve
 From 120 km/h the Kamri leans 4.1 to 4.3. The first try gave 5.1, 2 and 3.2 without weight, stops or wheels of its own. The drive is the same: the 1.1 s swing 100 to 103 deg in eight runs of nine (one 89), against 100 to 103 before. The eye keeps to 0.02 cm of its place in the cabin. The springs cost 0.003 ms a frame a car.
 
 **Two traps.** The room under a car is measured from the kit's own wheels: the body's wheel mounts move with a lowered stance, and the car then stood on its rubber and hardly leaned. And only pieces 1.6 m or longer count for it: a slanted exhaust's box hangs far under the pipe.
+
+**Both are in the game** (the owner, 2026-12-28: "put a toggle so i can switch between the 2 itterations"). The SUSPENSION button beside LIGHT (Studio and Admin players; client `SwaySwitch`, the LocalPlayer's attribute `BodySway`) switches at once, also while driving: 1 is the first springs (`KitTune.swayFirst`, client `KitSwayFirst`), 2 this suspension, which the game starts on. On 1 the wheels, the driver and the first-person eye stay out of it, as they did.
+
+| Kamri, the same 0.8 s swing from about 70 km/h | 1, first springs | 2, suspension |
+|---|---|---|
+| Lean | 4.4 deg | 3.4 |
+| Nose up / dive | +2.3 / -3.1 | +1.5 / -1.6 |
+| Driver leans with it | no | yes |

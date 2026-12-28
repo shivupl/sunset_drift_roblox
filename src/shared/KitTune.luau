@@ -539,6 +539,35 @@ KitTune.sway = {
 	jumpMs = 12,
 } :: Sway?
 
+-- The first try at it, kept to compare (the owner, 2026-12-28: "put a toggle
+-- so i can switch between the 2 itterations"): SUSPENSION 1 on client
+-- SwaySwitch's button, moved by KitSwayFirst. Its numbers as they were.
+--   rollPerG, rollMax    degrees of lean for each g sideways, and the most
+--   pitchPerG, pitchMax  the same nose up on the gas, down on the brakes
+--   heavePerG, heaveMax  metres down for each g of landing
+--   ...Hz, damping       how quick the springs are; 1 settles without a sway
+--   roadM, roadHz        the road felt through them at speed, metres
+--   smooth, jumpG        1/s over the pull; more g than this is a car moved
+--   clearM, giveLeast    a car with less than this under it leans less
+KitTune.swayFirst = {
+	rollPerG = 6,
+	rollMax = 5,
+	pitchPerG = 3.5,
+	pitchMax = 2.6,
+	heavePerG = 0.05,
+	heaveMax = 0.06,
+	rollHz = 1.3,
+	pitchHz = 1.5,
+	heaveHz = 1.9,
+	damping = 0.32,
+	roadM = 0.006,
+	roadHz = 5,
+	smooth = 14,
+	jumpG = 12,
+	clearM = 0.2,
+	giveLeast = 0.25,
+}
+
 -- The game's own HUD and engine sound on the kit cars (client `KitHud`),
 -- fed by a pretend gearbox (Shared.KitGearbox, which says why); nil gives
 -- the kit's dial and sounds back. A stock car keeps the kit's.
