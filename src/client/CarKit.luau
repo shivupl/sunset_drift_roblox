@@ -228,7 +228,14 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 			states[model] = nil
 		end)
 	end
-	local s: State = if had and had.body == body then had else { body = body, built = nil, parts = {}, was = {} }
+	local s: State = if had and had.body == body then had else {
+		body = body,
+		built = nil,
+		parts = {},
+		was = {},
+		-- (The same rig under a body built again: its hubs may be leaned already.)
+		hubs = if had then had.hubs else nil,
+	}
 	states[model] = s
 	local built = plan(s, model, carId, look, again)
 	s.built = built

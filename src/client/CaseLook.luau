@@ -108,7 +108,9 @@ end)
 -- its four lights burned all day. It is out of sight except while a case is
 -- opened (`enter`), or while the camera is up there (the owner's O test).
 -- LocalTransparencyModifier, so nothing the scene or a copy of it holds
--- changes.
+-- changes. A hidden part's own pictures stay drawn: the three plastered walls
+-- hung in the sky (the owner, 2026-12-28: "some floating objects setting in
+-- sky"), so those are hidden each.
 local NEAR_STUDS = 400
 local shown = true
 local entered = 0
@@ -119,6 +121,8 @@ local function show(scene: Instance, on: boolean)
 	shown = on
 	for _, d in scene:GetDescendants() do
 		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = if on then 0 else 1
+		elseif d:IsA("Decal") then -- (Texture is a Decal)
 			d.LocalTransparencyModifier = if on then 0 else 1
 		elseif d:IsA("Light") then
 			if not on then

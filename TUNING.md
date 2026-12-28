@@ -4141,6 +4141,19 @@ drawn, no copy) until a visit built a new car. Client `KitCar` `dress`
 now waits for that body (`KitTune.dressWaitS`, 10 s). Checked on one
 fresh start after it: 292 pieces, none of the kit's own drawn.
 
+It gave up after those 10 s, for good (2026-12-28, the owner: "sometimes when i
+click drive on a car after loading in, only the chasis loads not the car... if i
+click respawn then the car actually loads in"). On a slow load the body came
+later than that. The copy now waits for the body as long as the car exists, with
+the kit's own wheels and springs hidden and the loading indicator up; the 10 s is
+only for the look. With every body held back 14 s on purpose:
+
+| | Before | After |
+|---|---|---|
+| While the body is missing | bare wheels, springs and a box | nothing but the driver, and the loading indicator |
+| Once it comes | still bare until a respawn | the car, 0.4 s later |
+| A normal spawn | | unchanged: dressed at once |
+
 #### Lamps and the look on the kit car (2026-12-15)
 
 The owner: "make sure the lights work like they did before. also make sure
@@ -4610,8 +4623,11 @@ measured):
 
 - `settleSeconds` (2.5): the longest the black waits for the last pieces. Lower
   opens sooner on a slow phone, with things still coming in.
-- `viewMeshSeconds` (10): the longest it waits for a car's meshes; boxes stand
-  in for the rest, and the next build after 20 s asks for them again.
+- `viewMeshSeconds` (10): the longest a view, or a car in the world, waits for its
+  meshes. The rest are left off (grey boxes stood in for them until 2026-12-28).
+- `lateSeconds` (1): how soon the missing ones are asked for again; the body is
+  built whole when they come. `pictureAgainSeconds` (4): the same for a picture of
+  a car, which is not taken while a mesh is missing.
 - `meshesAtOnce` (6), `picturesAtOnce` (4), `gapSeconds` (0.4): lower is
   gentler and slower.
 - `slowFrame` (0.045 s), `queue` (30): when it steps aside. `waitSeconds` (3),

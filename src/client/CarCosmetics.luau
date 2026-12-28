@@ -1204,6 +1204,21 @@ function CarCosmetics.ready(model: Model): boolean
 	return applied[model] == true
 end
 
+-- The look it wears, on a body built again (client LateBody). A car with none
+-- on yet gets it as it would have.
+function CarCosmetics.refit(model: Model)
+	local s = states[model]
+	local look = s and s.look
+	if not s or not look then
+		return
+	end
+	CarCosmetics.apply(model, look, s.carId)
+	local cb = CarCosmetics.onApplied
+	if cb and watching[model] then
+		task.spawn(cb, model)
+	end
+end
+
 -- Applies the model's Look attribute now and whenever it changes.
 function CarCosmetics.watch(model: Model)
 	if watching[model] then

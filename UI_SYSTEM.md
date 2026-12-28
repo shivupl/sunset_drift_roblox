@@ -6183,6 +6183,11 @@ for sale (the dealership) keep their paintings.
   beyond, one at a time, about a second a car the first time; after that the
   copy is kept until that car's look changes (the player's `Looks` attribute),
   which redraws what is on the screen.
+- **No picture of half a car** (2026-12-28, the owner: "sometimes when the vehicle
+  previews load for some of the cars ther are these blocks"). A mesh that had not
+  come yet was drawn as a plain box, and the picture was kept. While one is missing
+  the painting stays, and the car is asked for again after
+  `PreloadConfig.pictureAgainSeconds`.
 - **It stands as the paintings do** (the same day: "make the car preview on thr
   right side look better like it did before like positioned better"). The eye is
   lower and nearer (0.3 up, a 20 degree lens; was 0.34 and 16), with a low warm sun
@@ -6255,6 +6260,7 @@ It comes after 0.25 s, so a quick wait shows nothing, and stays 0.35 s at least.
 | Spawning, respawning, DRIVE THIS, a test drive | `SpawnMenu.requestSpawn`, `KitCar.pick` (until you sit in the new car) | 2.8 to 3.0 s |
 | Into and out of the garage, the dealership, a pack's room | `GarageView`'s black | 0.7 to 0.9 s |
 | Another car on the turntable | `GarageView.buildPreview` | 0.6 s |
+| Your car's body still on its way | `KitCar` `dress`, if you sit in it | nothing normally; as long as the body takes |
 | A mod whose mesh is not here yet | `CarKit` | not timed |
 | Buying, renting, saving a look | `Busy.during` round the server call | only if slow |
 

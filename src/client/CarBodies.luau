@@ -13,7 +13,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local BodyBuilder = require(Shared:WaitForChild("BodyBuilder"))
+local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
 local CarCosmetics = require(script.Parent:WaitForChild("CarCosmetics"))
+local LateBody = require(script.Parent:WaitForChild("LateBody"))
 
 local CarBodies = {}
 
@@ -42,7 +44,7 @@ local function mount(model: Model)
 	end
 	local carId = carIdOf(model)
 	local ok, err = pcall(function()
-		BodyBuilder.mount(model, ConfigLoader.forCar(carId), ConfigLoader.entry(carId))
+		BodyBuilder.mount(model, ConfigLoader.forCar(carId), ConfigLoader.entry(carId), PreloadConfig.viewMeshSeconds)
 	end)
 	if not ok then
 		warn(`[CarBodies] body for {model.Name} ({carId}) failed: {err}`)
@@ -50,6 +52,7 @@ local function mount(model: Model)
 	end
 	-- The garage look (paint, rims, lamps, strip, tips), now and on change.
 	CarCosmetics.watch(model)
+	LateBody.follow(model, carId)
 end
 
 function CarBodies.start()

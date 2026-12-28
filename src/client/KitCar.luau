@@ -239,6 +239,8 @@ local function lampPiece(name: string): boolean
 	return false
 end
 
+local SHELL = "KitShell" -- the folder of copies
+
 local function dress(car: Model)
 	local fromName = car:GetAttribute("DressFrom")
 	local frameInSeat = car:GetAttribute("FrameInSeat")
@@ -252,55 +254,98 @@ local function dress(car: Model)
 	-- wait it was left bare, the kit's own grey body showing (found
 	-- 2026-12-15: no copy on the first car of a session; one built later,
 	-- on the way out of the garage, had hidden it).
-	local ours: Instance? = nil
-	local waited = false
-	local by = os.clock() + KitTune.dressWaitS
-	while car.Parent do
-		local folder = workspace:FindFirstChild("Cars")
-		ours = folder and folder:FindFirstChild(fromName)
-		if (ours and ours:FindFirstChild("Body")) or os.clock() > by then
-			break
-		end
-		waited = true
-		task.wait(0.1)
-	end
-	if waited then
-		-- Its look (paint, rims) goes on in the same step as the body.
-		task.wait()
-	end
+	-- It waits for as long as the car is there. (Until 2026-12-28 it gave up
+	-- after 10 s, and a body whose meshes took longer never came: the owner,
+	-- "only the chasis loads not the car... but if i click respawn then the car
+	-- actually loads in".) The kit's own wheels and springs are out of sight
+	-- meanwhile, and the donut is up for whoever sits in it.
+	--
+	-- Its garage look goes on after the body, and a part of it can take a
+	-- moment (an exhaust tip's mesh): the copy waits for it too, `dressWaitS`
+	-- at the most, so it is not of the car as it left the factory (the owner,
+	-- 2026-12-15: "make sure the customizations are always applied"). One that
+	-- comes later still is copied then (`refill`).
 	local seat = car:WaitForChild("DriveSeat", 10)
 	local wheels = car:WaitForChild("Wheels", 10)
 	local into = car:WaitForChild("Body", 10)
-	if not car.Parent or not ours or not ours:IsA("Model") or not seat or not seat:IsA("BasePart") or not wheels or not into then
+	if not car.Parent or not seat or not seat:IsA("BasePart") or not wheels or not into then
 		return
 	end
-	local body = ours:FindFirstChild("Body")
-	local rig = ours:FindFirstChild("Rig")
-	local chassis = ours.PrimaryPart
-	if not body or not rig or not chassis then
-		return
+	local mode = KitTune.modes[car:GetAttribute("KitMode") :: any]
+	-- Nothing of the kit is to be seen: its wheels are hidden, and whatever
+	-- else it shows or makes later (its arms and springs, a wheel's smoke
+	-- block) here, on this client.
+	local function unseen(d: Instance)
+		if d:FindFirstAncestor(SHELL) then
+			return
+		end
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 1
+		elseif d:IsA("Constraint") then
+			-- Its hinges, springs and sway bars are drawn (yellow and
+			-- red), and showed where the kit's wheels are.
+			d.Visible = false
+		end
 	end
-	-- Its garage look goes on after the body, and a part of it can take a
-	-- moment (an exhaust tip's mesh): the copy waits for it, so it is never
-	-- of the car as it left the factory (the owner, 2026-12-15: "make sure
-	-- the customizations are always applied").
-	local lookBy = os.clock() + KitTune.dressWaitS
-	while car.Parent and ours.Parent and not CarCosmetics.ready(ours) and os.clock() < lookBy do
+	local function hideKit()
+		for _, d in car:GetDescendants() do
+			unseen(d)
+		end
+	end
+	local drawnWheels = mode ~= nil and mode.drawnWheels == true
+	if drawnWheels then
+		hideKit()
+		car.DescendantAdded:Connect(unseen)
+		-- Again a little later: the kit switches its hinges and springs
+		-- to drawn after it has built them (34 were back; 2026-12-13).
+		for _, after in { 1, 3, 6 } do
+			task.delay(after, hideKit)
+		end
+	end
+	local found: Model? = nil
+	local bodyAt: number? = nil
+	local done: (() -> ())? = nil
+	while car.Parent and seat.Parent do
+		local folder = workspace:FindFirstChild("Cars")
+		local there = folder and folder:FindFirstChild(fromName)
+		if there and there:IsA("Model") and there:FindFirstChild("Body") and there:FindFirstChild("Rig") and there.PrimaryPart then
+			local since = bodyAt or os.clock()
+			bodyAt = since
+			if CarCosmetics.ready(there) or os.clock() - since > KitTune.dressWaitS then
+				found = there
+				break
+			end
+		else
+			bodyAt = nil
+		end
+		local character = Players.LocalPlayer.Character
+		local hum = character and character:FindFirstChildOfClass("Humanoid")
+		if not done and hum and hum.SeatPart == seat then
+			done = Busy.start()
+		end
 		task.wait(0.05)
+		if drawnWheels then
+			hideKit() -- (Its springs are drawn again as it builds itself.)
+		end
 	end
-	if not car.Parent or not ours.Parent or not seat.Parent then
+	if done then
+		done()
+	end
+	local ours = found
+	local rig = ours and ours:FindFirstChild("Rig")
+	local chassis = ours and ours.PrimaryPart
+	if not car.Parent or not seat.Parent or not ours or not rig or not chassis then
 		return
 	end
 	-- Both cars' frames on the road, now: a piece keeps its place in ours.
 	local oursFrame = chassis.CFrame * oursInChassis
 	local testFrame = seat.CFrame * frameInSeat
-	local mode = KitTune.modes[car:GetAttribute("KitMode") :: any]
 	-- Where a place on our car is on the kit car.
 	local function onKit(at: CFrame): CFrame
 		return testFrame * oursFrame:ToObjectSpace(at)
 	end
 	local shell = Instance.new("Folder")
-	shell.Name = "KitShell"
+	shell.Name = SHELL
 	-- What the body hangs from: the seat, through the springs of KitSway.
 	local swayRoot, sway = KitSway.new(seat, shell)
 	local corners: { [string]: Corner } = {}
@@ -346,6 +391,11 @@ local function dress(car: Model)
 	-- car of ours changes: the old copies go and new ones are made in the
 	-- same step (the kit's tyre smoke blocks and the plates stay).
 	local function fill()
+		-- (Another than last time if it was built again, client LateBody.)
+		local body = ours:FindFirstChild("Body")
+		if not body then
+			return
+		end
 		oursFrame = chassis.CFrame * oursInChassis
 		testFrame = seat.CFrame * frameInSeat
 		for _, old in shell:GetChildren() do
@@ -519,36 +569,6 @@ local function dress(car: Model)
 	shell.Parent = into
 	if next(corners) ~= nil then
 		drawnCars[car] = { seat = seat, corners = corners, sway = sway }
-		-- Nothing of the kit is to be seen: its wheels are hidden below,
-		-- and whatever else it shows or makes later (its arms and springs,
-		-- a wheel's smoke block) here, on this client.
-		local function unseen(d: Instance)
-			if d:IsDescendantOf(shell) then
-				return
-			end
-			if d:IsA("BasePart") then
-				d.LocalTransparencyModifier = 1
-			elseif d:IsA("Constraint") then
-				-- Its hinges, springs and sway bars are drawn (yellow and
-				-- red), and showed where the kit's wheels are.
-				d.Visible = false
-			end
-		end
-		for _, d in car:GetDescendants() do
-			unseen(d)
-		end
-		car.DescendantAdded:Connect(unseen)
-		-- Again a little later: the kit switches its hinges and springs
-		-- to drawn after it has built them (34 were back; 2026-12-13).
-		for _, after in { 1, 3, 6 } do
-			task.delay(after, function()
-				if car.Parent then
-					for _, d in car:GetDescendants() do
-						unseen(d)
-					end
-				end
-			end)
-		end
 		for _, c in corners do
 			task.spawn(moveEffects, shell, seat, c)
 		end
@@ -571,7 +591,7 @@ local function dress(car: Model)
 	shells[car] = {
 		ours = ours,
 		refill = function()
-			if not car.Parent or not shell.Parent or not body.Parent or not chassis.Parent or not seat.Parent then
+			if not car.Parent or not shell.Parent or not chassis.Parent or not seat.Parent then
 				return
 			end
 			fill()

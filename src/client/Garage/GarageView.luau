@@ -69,6 +69,7 @@ local SkyConfig = require(Shared:WaitForChild("SkyConfig"))
 local Client = script.Parent.Parent
 local Ahead = require(Client:WaitForChild("Ahead"))
 local Busy = require(Client:WaitForChild("Busy"))
+local LateBody = require(Client:WaitForChild("LateBody"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local CarKit = require(Client:WaitForChild("CarKit"))
 local CarPlates = require(Client:WaitForChild("CarPlates"))
@@ -358,6 +359,7 @@ local function buildPreview(g: Garage, carId: string, covered: boolean?): Previe
 			m:SetAttribute("Plate", plateFor(carId))
 			CarPlates.place(m, mounts)
 		end
+		LateBody.follow(m, carId)
 	end)
 	local m = model
 	if build ~= previewBuild then
@@ -1884,6 +1886,7 @@ local function buildLiftCar(g: Garage)
 	local ok, err = pcall(function()
 		local m = staticCar(carId, LIFT_CAR_NAME, spot.CFrame, g.folder)
 		CarLamps.build(m) -- stock, lamps off
+		LateBody.follow(m, carId)
 	end)
 	if not ok then
 		warn(`[GarageView] lift car {carId} failed: {err}`)

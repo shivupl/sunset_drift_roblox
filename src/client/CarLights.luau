@@ -11,15 +11,10 @@ local CarLamps = require(Shared:WaitForChild("CarLamps"))
 
 local CarLights = {}
 
-local WAIT_SECONDS = 15
-
 local function watch(model: Model)
-	-- The body arrives a moment after the car (CarBodies builds it).
-	local deadline = os.clock() + WAIT_SECONDS
+	-- The body arrives a moment after the car (CarBodies builds it), however
+	-- long its meshes take.
 	while model.Parent and not model:FindFirstChild(VehicleRig.BODY) do
-		if os.clock() > deadline then
-			return
-		end
 		task.wait(0.2)
 	end
 	if not model.Parent then

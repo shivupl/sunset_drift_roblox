@@ -12,9 +12,10 @@
 -- A piece's mesh is an uploaded asset (meshId, loaded once per id with
 -- CreateMeshPartAsync) or generated data (mesh, decoded once by MeshData);
 -- the asset wins when a piece has both.
--- A mesh that fails to load gets a plain box of the same size in its place
--- and a warning, so a bad piece shows as a grey block instead of an
--- invisible car.
+-- A piece whose mesh is not here is left off, with a warning if it failed, and
+-- the body says how many are missing (BodyBuilder.SHORT); client LateBody
+-- builds it again when they have come. (Until 2026-12-28 a plain box stood in
+-- for each, and pictures of cars were kept with their boxes.)
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = script.Parent
@@ -27,9 +28,13 @@ type BodyPiece = VehicleRig.BodyPiece
 
 local BodyBuilder = {}
 
+-- On a body folder: how many of the car's uploaded meshes it was built without
+-- (nil: none).
+BodyBuilder.SHORT = "ShortOf"
+
 local assetTemplates: { [number]: MeshPart } = {}
 local LOAD_ATTEMPTS = 3
--- How long a car waits for its meshes before building with boxes for the rest.
+-- How long a car waits for its meshes before it is built without the rest.
 local PRELOAD_TIMEOUT = 30
 -- A mesh that would not load is asked for again by the next car built after
 -- this long. (Until 2026-12-23 it stayed a grey box for the whole session.)
@@ -80,7 +85,7 @@ local function assetTemplate(meshId: number): MeshPart?
 	end
 	missedAt[meshId] = os.clock()
 	loading[meshId] = nil
-	warn(`[BodyBuilder] mesh {meshId} failed to load ({result}); a box stands in for it`)
+	warn(`[BodyBuilder] mesh {meshId} failed to load ({result}); its piece is left off`)
 	return nil
 end
 
@@ -166,6 +171,24 @@ local function lacking(entry: VehicleRig.CarEntry): { number }
 		end
 	end
 	return out
+end
+
+-- How many of them are not here, tried or not.
+function BodyBuilder.missing(entry: VehicleRig.CarEntry): number
+	local n = 0
+	local seen: { [number]: boolean } = {}
+	for _, list in { entry.body.pieces, entry.body.wheelPieces } do
+		for _, piece in list do
+			local id = piece.meshId
+			if id and not seen[id] then
+				seen[id] = true
+				if not assetTemplates[id] then
+					n += 1
+				end
+			end
+		end
+	end
+	return n
 end
 
 -- The meshes of a car's kit (client CarKit), by id: whether one is here, which
@@ -374,6 +397,8 @@ function BodyBuilder.mount(model: Model, cfg: Config, entry: VehicleRig.CarEntry
 	local k = VehicleRig.scaleOf(entry)
 	local folder = Instance.new("Folder")
 	folder.Name = VehicleRig.BODY
+	local short = BodyBuilder.missing(entry)
+	folder:SetAttribute(BodyBuilder.SHORT, if short > 0 then short else nil)
 	-- The generated pieces this car holds (MeshData.acquire), one hold per
 	-- path, given back when the car goes so its EditableMesh slots come free.
 	local held: { [string]: MeshPart } = {}
@@ -395,12 +420,12 @@ function BodyBuilder.mount(model: Model, cfg: Config, entry: VehicleRig.CarEntry
 		return held[path]
 	end
 	for _, piece in entry.body.pieces do
-		-- A generated piece that cannot load (EditableMesh off or out of
-		-- slots, no uploaded meshId yet) is left off: a stand-in box the size
-		-- of a whole-car chrome piece covered the Batrol (the owner,
-		-- 2026-09-25: no chrome until the upload rather than a box).
+		-- A piece whose mesh is not here (still on its way, failed, or a
+		-- generated one with EditableMesh off or out of slots) is left off: a
+		-- stand-in box the size of a whole-car chrome piece covered the Batrol
+		-- (the owner, 2026-09-25: no chrome until the upload rather than a box).
 		local t = templateFor(piece)
-		if not piece.meshId and piece.mesh and not t then
+		if (piece.meshId or piece.mesh) and not t then
 			continue
 		end
 		local part = makePiece(piece, t, entry.body, mps, k, piece.name)
@@ -410,7 +435,7 @@ function BodyBuilder.mount(model: Model, cfg: Config, entry: VehicleRig.CarEntry
 		local hub = handles.hubs[w.name]
 		for _, piece in entry.body.wheelPieces do
 			local t = templateFor(piece)
-			if not piece.meshId and piece.mesh and not t then
+			if (piece.meshId or piece.mesh) and not t then
 				continue
 			end
 			local part = makePiece(piece, t, entry.body, mps, k, `{piece.name}_{w.name}`)

@@ -58,10 +58,11 @@ KitTune.swap = { underM = 12, keepSpeed = true, clearS = 0.5, sitAgainS = 0.3, k
 -- own cars use on their brake pedal (CarControls).
 KitTune.lamps = { brakeOver = 0.05 }
 
--- How long a client waits for the body of the car of ours before it copies
--- it onto the kit car (client KitCar `dress`): that body is mounted on each
--- client a moment after the car arrives, and at a spawn the kit car can
--- be there first.
+-- The kit car wears a copy of the body of the car of ours, which each client
+-- builds a moment after that car arrives. The copy waits for the body however
+-- long it takes, and then this long at the most for its look to be on (client
+-- KitCar `dress`; until 2026-12-28 it waited this long for the body too, then
+-- left the bare chassis for good).
 KitTune.dressWaitS = 10
 
 -- The driver is seated where our car's driver's seat is in the body drawn

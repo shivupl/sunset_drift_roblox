@@ -17,7 +17,10 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BodyBuilder = require(Shared:WaitForChild("BodyBuilder"))
 local CarLamps = require(Shared:WaitForChild("CarLamps"))
+local CarMods = require(Shared:WaitForChild("CarMods"))
+local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
 local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
 local RealSky = require(Shared:WaitForChild("RealSky"))
@@ -118,6 +121,7 @@ local kept: { [string]: Shot } = {} -- by car
 local views: { [GuiObject]: View } = {}
 local queue: { string } = {}
 local running = false
+local later: { [string]: boolean } = {} -- cars short of a mesh, asked for again
 
 local function keyOf(carId: string): string
 	local out: { string } = {}
@@ -163,6 +167,28 @@ local function skyOf(): Sky
 	sky.SkyboxBk, sky.SkyboxDn, sky.SkyboxFt = box.bk, box.dn, box.ft
 	sky.SkyboxLf, sky.SkyboxRt, sky.SkyboxUp = box.lf, box.rt, box.up
 	return sky
+end
+
+-- Whether all of the car is here to be drawn, once its meshes (and its mods')
+-- have been waited for. A picture is kept, so none is taken of a car short of a
+-- piece (the owner, 2026-12-28: "there are these blocks that sometimes show up").
+local function whole(carId: string): boolean
+	local entry = ConfigLoader.entry(carId)
+	BodyBuilder.preload(entry, PreloadConfig.viewMeshSeconds)
+	if BodyBuilder.missing(entry) > 0 then
+		return false
+	end
+	local look = StandingCar.savedLook(carId)
+	if look.mods then
+		local need = CarMods.needed(carId, look.mods, look)
+		BodyBuilder.fetchIds(need)
+		for _, id in need do
+			if not BodyBuilder.has(id) then
+				return false
+			end
+		end
+	end
+	return true
 end
 
 local function take(carId: string, key: string): Shot?
@@ -376,6 +402,8 @@ local function wanted(carId: string): boolean
 	return false
 end
 
+local ask: (carId: string, first: boolean?) -> ()
+
 local function work()
 	if running then
 		return
@@ -387,7 +415,16 @@ local function work()
 			if wanted(carId) then
 				local key = keyOf(carId)
 				local have = kept[carId]
-				if not have or have.key ~= key then
+				if (not have or have.key ~= key) and not whole(carId) then
+					-- (The painting stays up; the others need not wait for it.)
+					if not later[carId] then
+						later[carId] = true
+						task.delay(PreloadConfig.pictureAgainSeconds, function()
+							later[carId] = nil
+							ask(carId)
+						end)
+					end
+				elseif not have or have.key ~= key then
 					local shot = take(carId, key)
 					if shot then
 						if have then
@@ -416,7 +453,7 @@ local function work()
 end
 
 -- `first`: before the others (the car picked, shown large).
-local function ask(carId: string, first: boolean?)
+function ask(carId: string, first: boolean?)
 	local at = table.find(queue, carId)
 	if at and first then
 		table.remove(queue, at)

@@ -43,9 +43,15 @@ PreloadConfig.touchMemoryMb = 1500
 -- wait for (a picture the camera cannot see is never fetched).
 PreloadConfig.settleSeconds = 2.5
 PreloadConfig.stallSeconds = 0.4
--- How long a view waits for a car's meshes before boxes stand in for the
--- ones that will not come (30 until 2026-12-23: half a minute of black).
+-- How long a view, or a car out in the world, waits for a car's meshes before
+-- it is built without the ones that will not come (30 until 2026-12-23: half a
+-- minute of black).
 PreloadConfig.viewMeshSeconds = 10
+-- Those are asked for again after this long, and the body built whole when they
+-- come (client LateBody). A picture of a car short of one is not taken, and
+-- tried again after `pictureAgainSeconds` (client UI/OwnCar).
+PreloadConfig.lateSeconds = 1
+PreloadConfig.pictureAgainSeconds = 4
 -- A new car on a lit turntable is drawn out of sight first, at the most
 -- this long, so it stands there whole while the old one is still up.
 PreloadConfig.warmSeconds = 1.5

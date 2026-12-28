@@ -36,6 +36,8 @@ Add to them whenever the engine surprises you, and correct them when one turns o
   - The server owns spawning and anything competitive.
   - The client owns input, and the physics of the assembly it has network ownership of (its own car).
 - **Local changes do not replicate.** A Weld C0 set on one client, an EditableMesh, or a SurfaceAppearance built at runtime exists only for that client. Anything visual that must match for everyone either comes from the server or is rebuilt by every client from replicated state (for example, run the suspension maths on each client for other players' wheels).
+- **`LocalTransparencyModifier` on a part does not hide its Decals and Textures.** They have their own (2026-12-28: the daily case's workshop, hidden 1,400 studs up, left its three textured walls hanging in the sky as a panel with two fins). Set it on both.
+- **A wait for a mesh needs an answer for the mesh that comes late.** A time limit alone leaves the player with half a car for good. Build without the missing pieces, never with boxes for them, keep asking, and build again when they come (client `LateBody`, `BodyBuilder.SHORT`; 2026-12-28).
 - **A mesh made at run time does not replicate either.** What `GeometryService:SweepPartAsync` returns on the server reaches a client as a MeshPart with nothing in it. Send the recipe and build it on the client. Its Position is the sweep path's origin, not the middle of its box, and with the default RenderFidelity it is drawn coarser from afar (ask for Precise).
 - **`IntersectAsync(a, {b, c})` keeps what a shares with b OR c, not with both.** For the part all three share, intersect one at a time.
 - **Seats and characters have race conditions.** When swapping a player between seats:
