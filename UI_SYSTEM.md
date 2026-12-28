@@ -6183,12 +6183,24 @@ for sale (the dealership) keep their paintings.
   beyond, one at a time, about a second a car the first time; after that the
   copy is kept until that car's look changes (the player's `Looks` attribute),
   which redraws what is on the screen.
+- **It stands as the paintings do** (the same day: "make the car preview on thr
+  right side look better like it did before like positioned better"). `EYE` is
+  lower and nearer (0.3 up, a 20 degree lens; was 0.34 and 16), with a low warm sun
+  on the nose and the side in cool shade; glass is less see-through (`GLASS`), or
+  the picture's sky shows through the cabin. The car is fitted by its pieces'
+  faces, not their boxes' corners (`FACE`), so it fills the box as a painting
+  does; what still stands past it is drawn in a picture 1.15 times the box
+  (`ROOM`). `SHADOW` is two rounds lying on the ground along the car.
 - Until it is ready the painting shows (`Make.painted` is still needed for a new
   car), and for good on a phone short of memory (`Ahead.short`).
 - **Edges:** the engine draws a ViewportFrame with no smoothing, which at a
   card's 65 pixels is most of the picture. It is drawn four times, each half a
   pixel aside and laid over at 1, 1/2, 1/3 and 1/4 (`LAYERS`). Pieces under
   1.2 pixels are left out.
+- **Generated meshes** (the Hailuks' cabin and grille, the Altema's and the
+  Kabris's grilles, until they are uploaded) turn into plain boxes when the car
+  they were made for goes. The picture leaves the cabin's out and stands a thin
+  dark block for a grille (`pictured`).
 - Plates are blank in them: a SurfaceGui is not drawn in a ViewportFrame.
 - `PreloadConfig.pictureSeconds`: how long one waits for its meshes.
 - **What it costs** (Studio on the owner's Mac, 16 cars owned, 2026-12-28; never
@@ -6210,13 +6222,16 @@ for sale (the dealership) keep their paintings.
 
 ## The loading ring (2026-12-28)
 
-`client/Busy.luau`: one small gold ring that turns while something is on its way
+`client/Busy.luau`: one small white ring that turns while something is on its way
 (the owner: "add a small tiny loading indicator between things like spawning
 cars, switching cars, etc wherever there is a bit of a buffer"). In the middle of
 a black screen, else over the car, 0.3 of the way down. It stands on nothing: the
 dark disc behind it is gone and it sits lower than its first 92 px (the owner: "i dont
 really like the background blue thing", "slightly more vertically centered"); a
-one-pixel shadow of the shape itself keeps the gold off sand and sky. It
+thin dark edge round the shape itself (`LOOK.edge`) keeps it off sand, sky and a
+white car. It was the theme's gold until the owner said "color wise ... needs to
+stand out more"; beside each other on sand, road and near-white, gold was the
+weakest on sand and white the clearest on sand and road. It
 comes after 0.25 s, so a quick wait shows nothing, and stays 0.35 s at least.
 
 | Wait | Where it is asked for | Measured in Studio |
@@ -6235,7 +6250,7 @@ by the LocalPlayer's attribute `BusyLook`: 1 RING (as above), 2 WHEEL (a
 five-spoke rim), 3 DONUT (a car circling ahead of its mark), 4 REVS, 5 LANES,
 6 SUNSET, 7 DOTS, 8 LINE. The first round had more in it (needle, tyre, twin
 marks, road edges); "make them simple and polished": one shape and one movement
-each, about 24 px, one gold. Plain frames, no pictures: nothing to load. The LOADING button beside LIGHT (Studio
+each, about 24 px, white, with orange on what moves (the sun is gold to orange). Plain frames, no pictures: nothing to load. The LOADING button beside LIGHT (Studio
 and Admin players; `client/BusyPicker.luau`) puts up all eight running; a tap picks
 one for every wait and plays it in its place for 3 s, ON BLACK as the garage has it.
 

@@ -6,8 +6,8 @@
 -- buffer"). One for the whole game: in the middle of a black screen, else over
 -- the car, a third of the way down. It stands on nothing: its dark disc is gone
 -- (the owner: "i dont really like the background blue thing", "slightly more
--- vertically centered"), and a shadow under the shape itself keeps the gold off
--- the sand and the sky. A wait shorter than `after` shows nothing, so a quick
+-- vertically centered"), and a thin dark edge round the shape itself keeps it off
+-- the sand, the sky and a white car. A wait shorter than `after` shows nothing, so a quick
 -- one never flickers.
 -- What it looks like is one of BusyLooks, by the LocalPlayer's attribute
 -- `BusyLook` (client BusyPicker), until the owner has picked: 1, the ring.
@@ -21,8 +21,7 @@ Busy.ATTRIBUTE = "BusyLook"
 
 local LOOK = {
 	down = 0.3, -- its middle, a share of the screen's height from the top
-	shadow = 0.7, -- how dark the shadow is
-	drop = 1, -- how far under the shape it lies, pixels
+	edge = 0.6, -- how dark its edge is
 	after = 0.25, -- a wait this long before it shows
 	least = 0.35, -- once shown, at least this long
 	fade = 0.15,
@@ -58,7 +57,7 @@ local function screen(): ScreenGui
 	return g
 end
 
--- A look and its shadow, where it goes, and what draws them.
+-- A look and its dark edge, where it goes, and what draws them.
 local function put(n: number, covered: boolean): (Frame, (t: number, a: number) -> ())
 	local look = BusyLooks.list[n]
 	local back = Instance.new("Frame")
@@ -68,13 +67,10 @@ local function put(n: number, covered: boolean): (Frame, (t: number, a: number) 
 	back.Size = UDim2.fromOffset(40, 40)
 	back.BackgroundTransparency = 1
 	local under = if covered then nil else BusyLooks.shade(look, back) -- (black on black)
-	if under then
-		under.root.Position += UDim2.fromOffset(0, LOOK.drop)
-	end
 	local drawn = look.build(back)
 	local function draw(t: number, a: number)
 		if under then
-			under.draw(t, a * LOOK.shadow)
+			under.draw(t, a * LOOK.edge)
 		end
 		drawn.draw(t, a)
 	end

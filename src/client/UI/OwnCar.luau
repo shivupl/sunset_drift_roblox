@@ -34,15 +34,32 @@ local OwnCar = {}
 
 local player = Players.LocalPlayer
 
--- The eye: a long lens from the paintings' side of the car (its nose to the
--- left), and the paintings' warm light from over the eye's shoulder.
+-- The eye: as the paintings have the car (its nose to the left, low enough to
+-- stand over you, a lens short enough that the near wheel is the big one), and
+-- their light: a low warm sun on the nose, the side in cool shade. The first
+-- one lit it flat from over the eye's shoulder, a third of a metre higher (the
+-- owner, 2026-12-28: "make the car preview on thr right side look better like it
+-- did before like positioned better").
 local EYE = {
-	fov = 16,
-	from = Vector3.new(-1, 0.34, -0.92).Unit,
-	ambient = Color3.fromRGB(116, 111, 124),
-	light = Color3.fromRGB(190, 172, 152),
-	lightFrom = Vector3.new(0.35, -0.85, 0.4),
+	fov = 20,
+	from = Vector3.new(-1, 0.3, -1).Unit,
+	ambient = Color3.fromRGB(114, 110, 133),
+	light = Color3.fromRGB(246, 217, 183),
+	lightFrom = Vector3.new(0.14, -0.75, 0.64),
 }
+-- Glass is this much less see-through than on the car, or the picture's sky
+-- shows through the cabin.
+local GLASS = 0.7
+-- A piece's box is bigger than the piece, which is round at its corners: the
+-- car is fitted by its boxes' faces, each this share as wide. What still
+-- stands past the box has this much more picture to stand in.
+local FACE, ROOM = 0.6, 1.15
+-- A piece smaller than this (studs) is measured as a point.
+local SMALL = 1.5
+-- What stands for a generated grille (`pictured`): a share of its size, and how
+-- far towards the car it is moved, a share of its depth. (A grille bows back at
+-- its ends: a block as deep as it is stuck out at the corner.)
+local GRILLE = { size = Vector3.new(0.92, 0.95, 0.3), back = 0.35, color = Color3.fromRGB(22, 21, 24) }
 -- The engine draws a ViewportFrame with hard, stepped edges, and at a card's
 -- size they are most of the picture. So it is drawn four times, each a part of
 -- a pixel aside, and laid over one another in equal shares: across, up (in
@@ -50,10 +67,9 @@ local EYE = {
 local LAYERS = { { 0, 0, 0 }, { 0.5, 0, 1 / 2 }, { 0, 0.5, 2 / 3 }, { 0.5, 0.5, 3 / 4 } }
 -- A piece smaller than this many pixels in its box is left out.
 local LEAST = 1.2
--- The pool of shadow under it: how dark (its transparency), how wide and how
--- tall as shares of the car as drawn, its middle this far up from the lowest
--- tyre, a share of that height.
-local SHADOW = { alpha = 0.15, wide = 1.12, tall = 0.34, up = 0.1 }
+-- Its shadow, lying on the ground along the car: a wide soft one and a dark one
+-- under the floor. Shares of the car's width and length, and how see-through.
+local SHADOW = { { 1.75, 1.25, 0.05 }, { 1.3, 1.1, 0 } }
 -- Built this far under the camera, where nothing is seen.
 local UNDER = 160
 -- How long after a look is saved its picture is taken again: the car's own
@@ -61,7 +77,7 @@ local UNDER = 160
 local SETTLE = 0.25
 
 type Shot = { key: string, port: ViewportFrame, points: { Vector3 } }
-type View = { carId: string, box: GuiObject, list: ScrollingFrame?, key: string, ports: { ViewportFrame }, shadow: ImageLabel?, shown: (on: boolean) -> () }
+type View = { carId: string, box: GuiObject, list: ScrollingFrame?, key: string, ports: { ViewportFrame }, shadows: { ImageLabel }, shown: (on: boolean) -> () }
 
 local kept: { [string]: Shot } = {} -- by car
 local views: { [GuiObject]: View } = {}
@@ -80,6 +96,32 @@ local function keyOf(carId: string): string
 end
 
 -- The car, copied in its own space (its nose along -Z).
+-- A piece for the picture. A generated mesh (three cars still have some,
+-- tools/carbody/README.md) turns into a plain box once the car it was made for
+-- goes, and the picture outlives its car: the Hailuks stood there with a box for
+-- a cabin. So of those, what is in the cabin is left out, and a piece of the
+-- outside (they are grilles) is a thin dark block at the back of its room.
+local function pictured(part: BasePart): BasePart?
+	if part:IsA("MeshPart") and part.MeshContent.SourceType == Enum.ContentSourceType.Object then
+		if string.find(part.Name, "Interior") or string.find(part.Name, "SteeringWheel") then
+			return nil
+		end
+		local block = Instance.new("Part")
+		block.Name = part.Name
+		block.Size = part.Size * GRILLE.size
+		block.Color = GRILLE.color
+		block.Material = Enum.Material.SmoothPlastic
+		return block
+	end
+	local copy = part:Clone()
+	for _, d in copy:GetDescendants() do
+		if not d:IsA("SurfaceAppearance") and not d:IsA("DataModelMesh") and not d:IsA("Decal") then
+			d:Destroy()
+		end
+	end
+	return copy
+end
+
 local function take(carId: string, key: string): Shot?
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -122,19 +164,29 @@ local function take(carId: string, key: string): Shot?
 			if i % PreloadConfig.warmPieces == 0 then
 				RunService.Heartbeat:Wait()
 			end
-			if part.Parent and part.Transparency < 0.95 then
-				local copy = part:Clone()
-				for _, d in copy:GetDescendants() do
-					if not d:IsA("SurfaceAppearance") and not d:IsA("DataModelMesh") and not d:IsA("Decal") then
-						d:Destroy()
-					end
-				end
+			local copy = if part.Parent and part.Transparency < 0.95 then pictured(part) else nil
+			if copy then
 				copy.Anchored = true
 				copy.CFrame = base:ToObjectSpace(part.CFrame)
+				if copy.ClassName ~= part.ClassName then -- a grille's block
+					copy.Position -= Vector3.zAxis * math.sign(copy.Position.Z) * part.Size.Z * GRILLE.back
+				end
+				if part.Transparency > 0.3 and part.Transparency < 0.8 and not string.find(part.Name, "Lamp") then
+					copy.Transparency = part.Transparency * GLASS
+				end
 				copy.Parent = p
 				local h = part.Size / 2
+				if part.Size.Magnitude < SMALL then
+					table.insert(points, copy.CFrame.Position)
+					continue
+				end
 				for corner = 0, 7 do
-					table.insert(points, copy.CFrame * Vector3.new(if corner % 2 == 0 then -h.X else h.X, if corner // 2 % 2 == 0 then -h.Y else h.Y, if corner // 4 == 0 then -h.Z else h.Z))
+					local x = if corner % 2 == 0 then -h.X else h.X
+					local y = if corner // 2 % 2 == 0 then -h.Y else h.Y
+					local z = if corner // 4 == 0 then -h.Z else h.Z
+					table.insert(points, copy.CFrame * Vector3.new(x, y * FACE, z * FACE))
+					table.insert(points, copy.CFrame * Vector3.new(x * FACE, y, z * FACE))
+					table.insert(points, copy.CFrame * Vector3.new(x * FACE, y * FACE, z))
 				end
 			end
 		end
@@ -196,32 +248,53 @@ local function lay(v: View, shot: Shot)
 		end
 	end
 	local ports: { ViewportFrame } = {}
+	local fov = 2 * math.deg(math.atan(tall / 2 * ROOM))
 	for i, layer in LAYERS do
 		local port = if i == 1 then first else first:Clone()
 		local cam = Instance.new("Camera")
-		cam.FieldOfView = EYE.fov
+		cam.FieldOfView = fov
 		cam.CFrame = at * CFrame.Angles(layer[2] * pixel, layer[1] * pixel, 0)
 		cam.Parent = port
 		port.CurrentCamera = cam
 		port.ImageTransparency = layer[3]
+		port.AnchorPoint = Vector2.new(0.5, 0.5)
+		port.Position = UDim2.fromScale(0.5, 0.5)
+		port.Size = UDim2.fromScale(ROOM, ROOM)
 		port.ZIndex = 2 + i
 		ports[i] = port
 	end
-	local old, oldShadow = v.ports, v.shadow
-	local w, h = (right - left) / (tall * aspect), (high - low) / tall
-	local shadow = Make.image(box, "OwnShadow", Make.art.spot, Color3.new(0, 0, 0), SHADOW.alpha)
-	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
-	shadow.Position = UDim2.fromScale(0.5, 1 - h * SHADOW.up)
-	shadow.Size = UDim2.fromScale(w * SHADOW.wide, h * SHADOW.tall)
+	local old, oldShadows = v.ports, v.shadows
+	-- Where a point falls in the box, in box heights from its middle.
+	local function seen(p: Vector3): Vector2
+		local q = at:PointToObjectSpace(p)
+		return Vector2.new(q.X, -q.Y) / -q.Z / tall
+	end
+	-- A round lying on the ground is an ellipse from here: its long and short
+	-- way, from what the car's width and length become.
+	local ground = Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
+	local shadows: { ImageLabel } = {}
+	for _, s in SHADOW do
+		local x, z = Vector3.xAxis * (hi.X - lo.X) / 2 * s[1], Vector3.zAxis * (hi.Z - lo.Z) / 2 * s[2]
+		local x1, x2, z1, z2 = seen(ground - x), seen(ground + x), seen(ground - z), seen(ground + z)
+		local a, b, middle = (x2 - x1) / 2, (z2 - z1) / 2, (x1 + x2 + z1 + z2) / 4
+		local t = 0.5 * math.atan2(2 * a:Dot(b), a:Dot(a) - b:Dot(b))
+		local long, short = a * math.cos(t) + b * math.sin(t), b * math.cos(t) - a * math.sin(t)
+		local shadow = Make.image(box, "OwnShadow", Make.art.spot, Color3.new(0, 0, 0), s[3])
+		shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+		shadow.Position = UDim2.fromScale(0.5 + middle.X / aspect, 0.5 + middle.Y)
+		shadow.Size = UDim2.fromScale(2 * long.Magnitude / aspect, 2 * short.Magnitude)
+		shadow.Rotation = math.deg(math.atan2(long.Y, long.X))
+		table.insert(shadows, shadow)
+	end
 	for _, port in ports do
 		port.Parent = box
 	end
-	v.ports, v.shadow, v.key = ports, shadow, shot.key
+	v.ports, v.shadows, v.key = ports, shadows, shot.key
 	for _, port in old do
 		port:Destroy()
 	end
-	if oldShadow then
-		oldShadow:Destroy()
+	for _, shadow in oldShadows do
+		shadow:Destroy()
 	end
 	v.shown(true)
 end
@@ -313,7 +386,7 @@ function OwnCar.draw(box: GuiObject, carId: string, shown: (on: boolean) -> ())
 		return
 	end
 	local list = box:FindFirstAncestorOfClass("ScrollingFrame")
-	local v: View = { carId = carId, box = box, list = list, key = "?", ports = {}, shown = shown }
+	local v: View = { carId = carId, box = box, list = list, key = "?", ports = {}, shadows = {}, shown = shown }
 	views[box] = v
 	local moved: RBXScriptConnection? = nil
 	if list then
@@ -351,8 +424,8 @@ function OwnCar.clear(box: GuiObject)
 	for _, port in v.ports do
 		port:Destroy()
 	end
-	if v.shadow then
-		v.shadow:Destroy()
+	for _, shadow in v.shadows do
+		shadow:Destroy()
 	end
 	v.shown(false)
 end
