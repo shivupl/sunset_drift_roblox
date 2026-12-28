@@ -6191,6 +6191,22 @@ for sale (the dealership) keep their paintings.
   1.2 pixels are left out.
 - Plates are blank in them: a SurfaceGui is not drawn in a ViewportFrame.
 - `PreloadConfig.pictureSeconds`: how long one waits for its meshes.
+- **What it costs** (Studio on the owner's Mac, 16 cars owned, 2026-12-28; never
+  measured on a phone):
+
+| | Frames a second | Frames over 34 ms, worst | Memory |
+|---|---|---|---|
+| Driving, before | 60 | 0, 32 ms | 9,657 MB |
+| MY CARS, first open, first 20 s | 54 | 47, 262 ms | |
+| MY CARS, drawn (64 ViewportFrames, 6,208 pieces) | 60 | 0, 32 ms | 10,035 (+378) |
+| Closed again | 60 | 0, 34 ms | 9,807 (+150) |
+| MY CARS, second open | 55 | 11, 175 ms | |
+| MODS, first open | 35 | 37, 219 ms | |
+| MODS, second open | 57 | 2, 112 ms | |
+| MODS, drawn; the pictures hidden | 60; 59 | no difference | 9,977; 9,811 (-166) |
+
+  So a still picture costs no frames, drawing it does, and the memory is the
+  thing to watch on a phone: first to go would be `LAYERS`, four views a car.
 
 ## The loading ring (2026-12-28)
 

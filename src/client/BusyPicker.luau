@@ -15,6 +15,7 @@ local Make = require(script.Parent:WaitForChild("UI"):WaitForChild("Make"))
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local Busy = require(script.Parent:WaitForChild("Busy"))
 local BusyLooks = require(script.Parent:WaitForChild("BusyLooks"))
+local SpawnMenu = require(script.Parent:WaitForChild("SpawnMenu"))
 
 local BusyPicker = {}
 
@@ -181,10 +182,10 @@ function BusyPicker.start()
 		show(false)
 	end)
 
-	-- Away in the rooms, as SUSPENSION is; what is picked plays there.
+	-- Away in the rooms and under a menu, as SUSPENSION is; what is picked plays there.
 	local rooms = { "GarageOpen", "PackShowOpen", "CameraHeld" }
 	local function allowed()
-		local room = false
+		local room = SpawnMenu.isOpen()
 		for _, name in rooms do
 			room = room or player:GetAttribute(name) == true
 		end
@@ -200,6 +201,7 @@ function BusyPicker.start()
 		player:GetAttributeChangedSignal(name):Connect(allowed)
 	end
 	player:GetAttributeChangedSignal("Admin"):Connect(allowed)
+	SpawnMenu.watch(allowed)
 	allowed()
 	local pg = player:WaitForChild("PlayerGui")
 	dark.Parent = pg

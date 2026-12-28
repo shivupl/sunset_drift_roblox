@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local Make = require(script.Parent:WaitForChild("UI"):WaitForChild("Make"))
 local KitSway = require(script.Parent:WaitForChild("KitSway"))
+local SpawnMenu = require(script.Parent:WaitForChild("SpawnMenu"))
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
 
 local SwaySwitch = {}
@@ -53,10 +54,10 @@ function SwaySwitch.start()
 	player:GetAttributeChangedSignal(KitSway.ATTRIBUTE):Connect(draw)
 	draw()
 
-	-- Away in the rooms: nothing drives there.
+	-- Away in the rooms and under a menu (it lay on MY CARS' cards).
 	local rooms = { "GarageOpen", "PackShowOpen", "CameraHeld" }
 	local function allowed()
-		local room = false
+		local room = SpawnMenu.isOpen()
 		for _, name in rooms do
 			room = room or player:GetAttribute(name) == true
 		end
@@ -66,6 +67,7 @@ function SwaySwitch.start()
 		player:GetAttributeChangedSignal(name):Connect(allowed)
 	end
 	player:GetAttributeChangedSignal("Admin"):Connect(allowed)
+	SpawnMenu.watch(allowed)
 	allowed()
 	screen.Parent = player:WaitForChild("PlayerGui")
 end
