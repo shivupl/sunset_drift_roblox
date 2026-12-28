@@ -6197,7 +6197,8 @@ for sale (the dealership) keep their paintings.
   garage one"). `page`, the MY CARS page off the HUD's CARS, has a brighter warm sun
   on the bonnet and nose, the sunset sky mirrored in paint and glass (`SHINE`; a
   `Sky` in the ViewportFrame), a darker shadow close under the tyres, a soft light on
-  the ground and a bigger car (`OWN` in `Menu/Cars`, `K.own*` in `CarCard`). An angle
+  the ground (`OWN` in `Menu/Cars`, `K.own*` in `CarCard`; first drawn bigger, then
+  "make them a bit smaller and move them down a tiny bit": 0.88 of that, a little lower). An angle
   turned further to you was tried there and turned down ("keep the angle as it was
   before just improve it visually").
 - Until it is ready the painting shows (`Make.painted` is still needed for a new

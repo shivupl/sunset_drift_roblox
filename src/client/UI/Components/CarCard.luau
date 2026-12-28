@@ -92,8 +92,11 @@ local K = {
 	photoW = 0.6, -- of the card's width
 	-- Your own car's box, of the card's width: it stands on `ownFoot` of the
 	-- card's height, where the paintings' tyres are.
-	ownW = 0.66,
-	ownH = 0.41,
+	-- (0.66 and 0.41 until "make them a bit smaller and move them down a tiny
+	-- bit", 2026-12-28: on the same foot the car's middle is lower; a lower
+	-- foot puts its tyres on the name.)
+	ownW = 0.58,
+	ownH = 0.36,
 	ownFoot = 0.67,
 	pad = 9 / 150, -- from the slanted side to the words
 }

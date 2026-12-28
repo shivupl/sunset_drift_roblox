@@ -68,8 +68,10 @@ type Car = {
 local PHOTO = { wide = 1.1, aspect = 400 / 720, foot = 0.9 }
 -- Your own car there (UI/OwnCar; the owner, 2026-12-28: "for the right side
 -- pannel for my cars try to visually imrpove the car previews there"): its box,
--- of the room's width, and the light on the ground it stands on, of the room.
-local OWN = { wide = 1.12, floor = Color3.fromRGB(196, 104, 116), floorW = 1.3, floorH = 0.42, floorY = 0.92, sheer = 0.35 }
+-- of the room's width and height, how far down the room its foot is, and the
+-- light on the ground it stands on, of the room. ("make them a bit smaller and
+-- move them down a tiny bit", the same day: 0.88 of the size, 0.05 lower.)
+local OWN = { wide = 0.985, high = 0.88, foot = 1.05, floor = Color3.fromRGB(196, 104, 116), floorW = 1.14, floorH = 0.37, floorY = 0.98, sheer = 0.35 }
 -- A new pick rolls onto the turntable from this far along it, reference
 -- pixels (Theme.motion.panel; nothing fades: the welcome's lesson, a car
 -- that arrives drives).
@@ -381,7 +383,7 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 			-- lies under it, placed by the painting's own measure.
 			local home = UDim2.fromScale(0.5, 1)
 			-- (Both roll in with `roll`: the painting's box and, in its
-			-- place once drawn, your own car's, which is the whole room.)
+			-- place once drawn, your own car's.)
 			local roll = Make.frame(frame, "Roll")
 			roll.Size = UDim2.fromScale(1, 1)
 			local floor = Make.image(roll, "Floor", Make.art.spot, OWN.floor, OWN.sheer)
@@ -390,8 +392,8 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 			floor.Size = UDim2.fromScale(OWN.floorW, OWN.floorH)
 			local own = Make.frame(roll, "Own")
 			own.AnchorPoint = Vector2.new(0.5, 1)
-			own.Position = home
-			own.Size = UDim2.fromScale(OWN.wide, 1)
+			own.Position = UDim2.fromScale(0.5, OWN.foot)
+			own.Size = UDim2.fromScale(OWN.wide, OWN.high)
 			local box = Make.frame(roll, "Car")
 			box.Position = home
 			box.SizeConstraint = Enum.SizeConstraint.RelativeXX
