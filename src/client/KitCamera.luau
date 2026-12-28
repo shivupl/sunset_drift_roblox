@@ -44,7 +44,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local KitTune = require(Shared:WaitForChild("KitTune"))
 local FreeLook = require(script.Parent.FreeLook)
-local KitSway = require(script.Parent.KitSway)
 local CameraViews = require(script.Parent.CameraViews)
 local CameraRig = require(script.Parent.CameraRig)
 local KitCockpit = require(script.Parent.KitCockpit)
@@ -303,12 +302,8 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 				-- CameraRig's first person, on the kit seat.
 				local camCfg = ConfigLoader.current().camera
 				local fp = camCfg.firstPerson
-				-- The eye rides in the body, which leans on its springs (KitSway).
-				local body = seat.CFrame * KitSway.offset(seat, dt)
-				local mount = body * c.mountInSeat
+				local mount = seat.CFrame * c.mountInSeat
 				local cabin = (seat.CFrame * c.cabinInSeat).Rotation
-				-- The head holds itself a little more level than the car.
-				local head = (body * c.cabinInSeat).Rotation:Lerp(cabin, if KitTune.sway then KitTune.sway.headLevel else 0)
 				local e = c.cockpit.eyeM
 				local eyePos = mount * Vector3.new(e[1] * c.f, e[2] * c.f, e[3] * c.f)
 				local localVel = cabin:VectorToObjectSpace(velocity)
@@ -321,7 +316,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 				slideLook += (wantLook - slideLook) * (1 - math.exp(-fp.lookIntoSlideRate * dt))
 				local headYaw = math.clamp(slideLook + lookYaw, -fp.maxLookYawDeg, fp.maxLookYawDeg)
 				local headPitch = math.clamp(-lookPitch, -fp.maxLookPitchDeg, fp.maxLookPitchDeg)
-				local eyeBase = CFrame.new(eyePos) * head
+				local eyeBase = CFrame.new(eyePos) * cabin
 				local camCf = eyeBase * CFrame.Angles(0, -math.rad(headYaw), 0) * CFrame.Angles(math.rad(headPitch), 0, 0)
 				local kmh = SpeedFeel.kmh(kmhNow)
 				local sh = camCfg.shake

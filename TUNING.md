@@ -4669,47 +4669,40 @@ It also has our own cars' speed lines, wind and shake now (`speedFeel`, `camera.
 
 The first try let it run on under an arrow until the slide opened: a half-second tap went 6 degrees deeper. Hence `arrow`.
 
-## The body on its suspension (`KitTune.sway`, `Shared.BodySprings`, 2026-12-28)
-The owner: "make real physics with how the body appears to interact with the chasis not anythinge effecting gameplay just visual. swaying and suspension moving", and of the first try (three springs under one lump): "it should be really realistic and be extremely well done, satisfyingand detailed".
-
-The worn body is now a weight with inertia on four springs of its own, each with a damper, a share of an anti-roll bar and rubber at both ends of its travel, worked out 240 times a second (`Shared.BodySprings`). Client `KitSway` feeds it what the car feels each frame: its change of speed, the slope, how high each of the kit's wheels is, and the road's own waves under each wheel, front then rear. So it leans out of a slide on its outer wheels, squats on the gas, dives on the brakes and rocks back up when it stops. A wheel with no weight on it (two wheels, in the air) hangs down out of its arch; the front ones lean the way they are turned. The driver leans with the cabin, and in first person the eye rides in it.
-
-Looks only: no mass, nothing of the drive reads it. Everyone near sees it on every kit car.
+## The body on its springs (`KitTune.sway`, 2026-12-28)
+The owner: "make real physics with how the body appears to interact with the chasis not anythinge effecting gameplay just visual. swaying and suspension moving". HAJWALA's body and wheels had moved as one lump. Now the worn body hangs from a joint of its own (client `KitSway`) on three damped springs, pulled by the car's measured acceleration: it leans out of a slide, runs past and settles, lifts its nose on the gas, dives on the brakes, dips on a landing. The wheels stay on the road, so the arches move over them. Looks only: no mass, nothing of the drive reads it. Everyone near sees it on every kit car.
 
 | Field | What it does |
 |---|---|
-| springs.frontHz, rearHz | THE KNOB: how fast the body rides (1.12, 1.24). Lower is softer: more lean, longer rocking |
-| springs.bump, rebound | the dampers down and back up (0.13, 0.22 of what would stop it dead). Lower rocks longer |
-| springs.antiRollFront, antiRollRear | the bars across (0.08, 0.03 of the springs). Up leans less without riding harder |
-| springs.antiPitch | how much of the dive and squat is held back (0) |
-| springs.stopM, stopPush | the rubber stops: 3 cm, 45 m/s2 at the bottom |
-| springs.rollGyrationM, pitchGyrationM | how spread the weight is. Up is lazier |
-| cgShare, rollAxisM | the weight's height, of the car's (0.42), and the height it leans about: a tall car leans more by itself |
-| travelShare, travelM, stiffMost | a wheel comes up by 0.52 of the room under the car, 2.5 to 12 cm; a lowered car's springs are as much stiffer, 1.9 times at most |
-| droopM, droopHz | how far a loose wheel hangs (8 cm) and how fast it drops |
-| road | the waves under each wheel at speed: { length, height } in metres |
-| casterDeg, camberShare | the front wheels' lean when turned, and the share of the body's lean the wheels take |
-| headLevel | first person: how much of the lean the head holds level (0.35) |
+| rollPerG, rollMax | THE KNOB: degrees of lean for each g sideways (6), 5 at most. Up is softer, more of a boat |
+| pitchPerG, pitchMax | the same nose up and down (3.5, 2.6) |
+| heavePerG, heaveMax | metres down for each g of landing (0.05, 0.06) |
+| rollHz, pitchHz, heaveHz | how quick the springs are. Down is lazier |
+| damping | 0.32; 1 settles without a sway, lower rocks longer |
+| roadM, roadHz | the road felt at speed: 6 mm |
+| clearM, giveLeast | a car with less than 0.2 m under it leans less, down to a quarter |
 
 `KitTune.sway = nil` fixes the body again.
 
-| Harness, a 0.8 s swing from about 80 km/h | Room under it | Lean | Gas | Brakes | Rocks back | Least room |
-|---|---|---|---|---|---|---|
-| Kamri | 19 cm | 3.4 to 3.9 deg | +1.4 | -2.0 | +0.4 | 9.3 cm |
-| Kamri lowered all the way | 14 cm | 2.4 | +0.8 | -1.3 | +0.3 | 6.0 cm |
-| Karolla | 13 cm | 2.3 | +0.9 | -1.4 | +0.3 | 6.8 cm |
-| Krown Vik | 18 cm | 3.1 | +1.2 | -1.9 | +0.4 | 7.1 cm |
-| Kruzer 300 | 25 cm | 3.7 | +1.7 | -2.3 | +0.6 | 12.8 cm |
-| Hailuks | 49 cm | 4.0 | +1.4 | -1.8 | +0.2 | 39.0 cm |
+| Harness (Kamri) | |
+|---|---|
+| Slide opened at 110 km/h | 5.1 deg of lean, 4 to 5 through the first second |
+| Gas, brakes | 2 deg nose up, 3.2 down |
+| Straight, parked, in first person, on two wheels | none sideways; none at all in the last three (the eye rides on the seat, and a cabin rocking round it would swim) |
+| Lowered on MODS (17 cm under it) | never nearer the road than 8.7 cm |
+| The same swings as before it, 1.1 s (4 runs) | 100 to 103 deg against 103 |
+| Cost | 0.06 ms a frame for each car within 350 studs |
 
-From 120 km/h the Kamri leans 4.1 to 4.3. The first try gave 5.1, 2 and 3.2 without weight, stops or wheels of its own. The drive is the same: the 1.1 s swing 100 to 103 deg in eight runs of nine (one 89), against 100 to 103 before. The eye keeps to 0.02 cm of its place in the cabin. The springs cost 0.003 ms a frame a car.
+**Picked** (the owner, 2026-12-28: "for now finalize to suspension 1"). A four-corner suspension with a leaning driver was built after it and compared on a SUSPENSION button; it and the button are out, in git at fd36e30 (`Shared.BodySprings`, client `SwaySwitch`).
 
-**Two traps.** The room under a car is measured from the kit's own wheels: the body's wheel mounts move with a lowered stance, and the car then stood on its rubber and hardly leaned. And only pieces 1.6 m or longer count for it: a slanted exhaust's box hangs far under the pipe.
+**Trap: measure the room under a car from the kit's own wheels.** It was read from our car's hubs, which are copied hanging on a fresh spawn and 20 cm higher on a respawn from MY CARS, so the same car leaned 4.4 or 2.5 deg by chance. And only pieces 1.6 m or longer count: a slanted pipe's box hangs far under the pipe.
 
-**Both are in the game** (the owner, 2026-12-28: "put a toggle so i can switch between the 2 itterations"). The SUSPENSION button beside LIGHT (Studio and Admin players; client `SwaySwitch`, the LocalPlayer's attribute `BodySway`) switches at once, also while driving: 1 is the first springs (`KitTune.swayFirst`, client `KitSwayFirst`), 2 this suspension, which the game starts on. On 1 the wheels, the driver and the first-person eye stay out of it, as they did.
+| 0.8 s swing from 71 km/h | Room under it | Lean | Nose up / dive | Least room |
+|---|---|---|---|---|
+| Kamri, spawned | 21 cm | 4.4 deg | +2.0 / -3.2 | 3.5 cm |
+| Kamri, respawned in MY CARS (before: 2.5 deg) | 21 cm | 4.4 | +2.0 / -3.1 | 4.3 cm |
+| Karolla | 13 cm | 2.6 | +1.2 / -1.8 | 3.9 cm |
+| Krown Vik | 20 cm | 3.8 | +1.9 / -3.0 | -0.3 cm |
+| Hailuks | 50 cm | 4.4 | +2.0 / -3.0 | 35.7 cm |
 
-| Kamri, the same 0.8 s swing from about 70 km/h | 1, first springs | 2, suspension |
-|---|---|---|
-| Lean | 4.4 deg | 3.4 |
-| Nose up / dive | +2.3 / -3.1 | +1.5 / -1.6 |
-| Driver leans with it | no | yes |
+Least room is by the corners of each piece's box, a little lower than the bumper itself.

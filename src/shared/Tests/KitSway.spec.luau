@@ -1,10 +1,14 @@
 --!strict
--- The numbers of the first springs under the kit car's body
--- (KitTune.swayFirst; client KitSwayFirst moves it).
+-- The numbers of the kit car's body on its springs (KitTune.sway; client
+-- KitSway draws it).
 local KitTune = require(script.Parent.Parent.KitTune)
 
 return function(t: any)
-	local s = KitTune.swayFirst
+	local s = KitTune.sway
+	t.ok(s ~= nil, "the body sways")
+	if not s then
+		return
+	end
 	t.ok(s.damping > 0 and s.damping < 1, "a sway settles, and is one")
 	t.ok(s.giveLeast > 0 and s.giveLeast < 1, "a slammed car still moves")
 	-- The outer sill, 0.9 m from the middle, at the most lean a car with

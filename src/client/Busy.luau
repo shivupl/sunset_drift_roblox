@@ -3,16 +3,16 @@
 -- spawned or swapped, a room behind its black, the next car for the turntable
 -- (the owner, 2026-12-28: "add a small tiny loading indicator between things
 -- like spawning cars, switching cars, etc wherever there is a bit of a
--- buffer"). One for the whole game: in the middle of a black screen, else
--- under the top row, where no page has anything. A wait shorter than `after`
--- shows nothing, so a quick one never flickers.
+-- buffer"). One for the whole game: in the middle of a black screen, else over
+-- the car, a third of the way down. It stands on nothing: its dark disc is gone
+-- (the owner: "i dont really like the background blue thing", "slightly more
+-- vertically centered"), and a shadow under the shape itself keeps the gold off
+-- the sand and the sky. A wait shorter than `after` shows nothing, so a quick
+-- one never flickers.
 -- What it looks like is one of BusyLooks, by the LocalPlayer's attribute
 -- `BusyLook` (client BusyPicker), until the owner has picked: 1, the ring.
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-
-local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 
 local BusyLooks = require(script.Parent:WaitForChild("BusyLooks"))
 
@@ -20,8 +20,9 @@ local Busy = {}
 Busy.ATTRIBUTE = "BusyLook"
 
 local LOOK = {
-	discAlpha = 0.35, -- how see-through the dark round behind it is
-	top = 92, -- its middle, from the screen's top
+	down = 0.3, -- its middle, a share of the screen's height from the top
+	shadow = 0.7, -- how dark the shadow is
+	drop = 1, -- how far under the shape it lies, pixels
 	after = 0.25, -- a wait this long before it shows
 	least = 0.35, -- once shown, at least this long
 	fade = 0.15,
@@ -57,25 +58,29 @@ local function screen(): ScreenGui
 	return g
 end
 
--- A look on its dark round, where it goes.
-local function put(n: number, covered: boolean): (Frame, BusyLooks.Drawn)
+-- A look and its shadow, where it goes, and what draws them.
+local function put(n: number, covered: boolean): (Frame, (t: number, a: number) -> ())
 	local look = BusyLooks.list[n]
 	local back = Instance.new("Frame")
-	back.Name = "Disc"
+	back.Name = "Place"
 	back.AnchorPoint = Vector2.new(0.5, 0.5)
-	back.Position = if covered then UDim2.fromScale(0.5, 0.5) else UDim2.new(0.5, 0, 0, LOOK.top)
-	local size = look.back or Vector2.new(40, 40)
-	back.Size = UDim2.fromOffset(size.X, size.Y)
-	back.BackgroundColor3 = Theme.color.ground
+	back.Position = if covered then UDim2.fromScale(0.5, 0.5) else UDim2.fromScale(0.5, LOOK.down)
+	back.Size = UDim2.fromOffset(40, 40)
 	back.BackgroundTransparency = 1
-	back.BorderSizePixel = 0
-	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(1, 0)
-	round.Parent = back
+	local under = if covered then nil else BusyLooks.shade(look, back) -- (black on black)
+	if under then
+		under.root.Position += UDim2.fromOffset(0, LOOK.drop)
+	end
 	local drawn = look.build(back)
-	drawn.draw(0, 0)
+	local function draw(t: number, a: number)
+		if under then
+			under.draw(t, a * LOOK.shadow)
+		end
+		drawn.draw(t, a)
+	end
+	draw(0, 0)
 	back.Parent = screen()
-	return back, drawn
+	return back, draw
 end
 
 -- Whether any wait is behind a black screen.
@@ -98,7 +103,7 @@ local function run()
 		if next(waits) then
 			local covered = behindBlack()
 			local n = Busy.look()
-			local back, drawn = put(n, covered)
+			local back, draw = put(n, covered)
 			local began = os.clock()
 			shownAt = began
 			local a = 0
@@ -114,10 +119,9 @@ local function run()
 				if Busy.look() ~= n or now ~= covered then
 					n, covered = Busy.look(), now
 					back:Destroy()
-					back, drawn = put(n, covered)
+					back, draw = put(n, covered)
 				end
-				drawn.draw(os.clock() - began, a)
-				back.BackgroundTransparency = if covered or not BusyLooks.list[n].back then 1 else 1 - (1 - LOOK.discAlpha) * a
+				draw(os.clock() - began, a)
 			end
 			back:Destroy()
 			shownAt = nil

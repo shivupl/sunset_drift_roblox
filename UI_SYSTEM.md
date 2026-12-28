@@ -6213,7 +6213,10 @@ for sale (the dealership) keep their paintings.
 `client/Busy.luau`: one small gold ring that turns while something is on its way
 (the owner: "add a small tiny loading indicator between things like spawning
 cars, switching cars, etc wherever there is a bit of a buffer"). In the middle of
-a black screen, else 92 px down in the middle, where no page has anything. It
+a black screen, else over the car, 0.3 of the way down. It stands on nothing: the
+dark disc behind it is gone and it sits lower than its first 92 px (the owner: "i dont
+really like the background blue thing", "slightly more vertically centered"); a
+one-pixel shadow of the shape itself keeps the gold off sand and sky. It
 comes after 0.25 s, so a quick wait shows nothing, and stays 0.35 s at least.
 
 | Wait | Where it is asked for | Measured in Studio |
@@ -6232,7 +6235,7 @@ by the LocalPlayer's attribute `BusyLook`: 1 RING (as above), 2 WHEEL (a
 five-spoke rim), 3 DONUT (a car circling ahead of its mark), 4 REVS, 5 LANES,
 6 SUNSET, 7 DOTS, 8 LINE. The first round had more in it (needle, tyre, twin
 marks, road edges); "make them simple and polished": one shape and one movement
-each, about 24 px, one gold. Plain frames, no pictures: nothing to load. The LOADING button beside SUSPENSION (Studio
+each, about 24 px, one gold. Plain frames, no pictures: nothing to load. The LOADING button beside LIGHT (Studio
 and Admin players; `client/BusyPicker.luau`) puts up all eight running; a tap picks
 one for every wait and plays it in its place for 3 s, ON BLACK as the garage has it.
 

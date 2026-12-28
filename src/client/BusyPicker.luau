@@ -1,10 +1,10 @@
 --!strict
 -- LOADING: the loading indicator's looks, to try and to pick from (the owner,
 -- 2026-12-28: "make some options for the loading indicator and a way for me to
--- test them all"). A button beside SUSPENSION, for the same players and in
+-- test them all"). A button beside LIGHT, for the same players and in
 -- Studio, puts up a panel with every look (BusyLooks) running in it. A tap on
 -- one picks it, for every wait in the game, and plays it in its real place
--- under the top row; ON BLACK plays it as the garage's black screen has it.
+-- over the car; ON BLACK plays it as the garage's black screen has it.
 -- It goes when a look is picked.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,11 +19,11 @@ local SpawnMenu = require(script.Parent:WaitForChild("SpawnMenu"))
 
 local BusyPicker = {}
 
--- Pixels. The button on SUSPENSION's right (it ends at 286), as high as it
--- (SwaySwitch). The panel stands at the screen's foot, clear of the look
--- playing under the top row, on a phone's 354 too.
+-- Pixels. The button on LIGHT's right (LightSlider's ends at 160). On a phone
+-- the right NATL button is there, from 0.51 of the height down, so it stands
+-- above it. The panel stands at the screen's foot, clear of the look playing.
 local S = {
-	left = 294, down = 0.62, downTouch = 0.38, wide = 88,
+	left = 168, down = 0.62, downTouch = 0.38, wide = 88,
 	tileX = 104, tileY = 74, across = 4, gap = 8, pad = 10, word = 22, foot = 12,
 	play = 3, -- seconds a look plays for
 }
@@ -49,7 +49,7 @@ function BusyPicker.start()
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "BusyPicker"
 	screen.ResetOnSpawn = false
-	screen.DisplayOrder = 89 -- LIGHT's and SUSPENSION's
+	screen.DisplayOrder = 89 -- LIGHT's
 	screen.IgnoreGuiInset = true
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local open = press(screen, "Open", "LOADING")
@@ -182,7 +182,7 @@ function BusyPicker.start()
 		show(false)
 	end)
 
-	-- Away in the rooms and under a menu, as SUSPENSION is; what is picked plays there.
+	-- Away in the rooms and under a menu (it lay on MY CARS' cards); what is picked plays there.
 	local rooms = { "GarageOpen", "PackShowOpen", "CameraHeld" }
 	local function allowed()
 		local room = SpawnMenu.isOpen()

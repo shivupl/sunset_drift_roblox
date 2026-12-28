@@ -46,7 +46,6 @@ local KitLimiter = require(script.Parent.KitLimiter)
 local KitNatl = require(script.Parent.KitNatl)
 local KitSliders = require(script.Parent.KitSliders)
 local KitSway = require(script.Parent.KitSway)
-local KitSwayFirst = require(script.Parent.KitSwayFirst)
 
 local KitCar = {}
 
@@ -109,7 +108,8 @@ type Corner = {
 	smoke: { { kit: ParticleEmitter, ours: ParticleEmitter } },
 	marks: { { kit: Attachment, ours: Attachment } },
 }
--- A piece at least this long counts for how low a car sits (1.6 m).
+-- A piece at least this long counts for how low a car sits (1.6 m): the
+-- bumpers, sills and floor. A slanted pipe's box hangs far under the pipe.
 local LOW_PIECE_STUDS = 1.6 / 0.28
 local drawnCars: { [Model]: { seat: BasePart, corners: { [string]: Corner }, sway: KitSway.Sway } } = {}
 local drawing: RBXScriptConnection? = nil
@@ -122,7 +122,7 @@ local function drawWheels(dt: number)
 			continue
 		end
 		KitSway.step(drawn.sway, dt)
-		for corner, c in drawn.corners do
+		for _, c in drawn.corners do
 			local kit = c.kit
 			if not kit.Parent then
 				continue
@@ -136,9 +136,8 @@ local function drawWheels(dt: number)
 			local kitRadius = kit.Size.Y / 2
 			local turning = (kit.AssemblyAngularVelocity - seat.AssemblyAngularVelocity):Dot(kit.CFrame.XVector * c.sign)
 			c.spin = (c.spin + turning * dt * kitRadius / c.radius) % (2 * math.pi)
-			local hang, tilt = KitSway.wheel(drawn.sway, corner, math.asin(math.clamp(axle.Z, -1, 1)))
-			local at = Vector3.new(c.hubInSeat.X, rel.Y - kitRadius + c.radius - hang, c.hubInSeat.Z)
-			local frame = CFrame.fromMatrix(at, axle, up.Unit) * CFrame.Angles(0, 0, tilt) * c.lean * CFrame.Angles(c.spin, 0, 0)
+			local at = Vector3.new(c.hubInSeat.X, rel.Y - kitRadius + c.radius, c.hubInSeat.Z)
+			local frame = CFrame.fromMatrix(at, axle, up.Unit) * c.lean * CFrame.Angles(c.spin, 0, 0)
 			for _, piece in c.pieces do
 				piece.weld.C0 = frame * piece.inHub
 			end
@@ -316,43 +315,32 @@ local function dress(car: Model)
 		weld.C0 = seat.CFrame:ToObjectSpace(at)
 		weld.Parent = piece
 	end
-	-- The body's suspension, from its wheels, its roof and the room under it:
-	-- again with every change of stance.
+	-- Where the body turns (the middle of its wheels, at their hubs' height)
+	-- and how much, by the room under it: again with every change of stance.
+	-- Both by the kit's own wheels, which stand on the road. By our car's hubs
+	-- it was chance: copied as they hung on a fresh spawn, or 20 cm higher on a
+	-- respawn from MY CARS, and the same Kamri leaned 4.4 or 2.5 degrees.
 	local function settle()
-		local hubs: { [string]: { kit: BasePart, at: Vector3 } } = {}
-		local road, low, roof = math.huge, math.huge, -math.huge
-		-- (The first suspension's own reading: every piece, the body's mounts.)
-		local firstRoad, firstLow, middle, n = math.huge, math.huge, Vector3.zero, 0
-		for name, c in corners do
-			hubs[name] = { kit = c.kit, at = c.hubInSeat.Position }
-			-- (The road is under the kit's own wheels: the body's mounts say
-			-- where a lowered body has them, not where they stand.)
-			road = math.min(road, seat.CFrame:PointToObjectSpace(c.kit.Position).Y - c.kit.Size.Y / 2)
-			firstRoad = math.min(firstRoad, c.hubInSeat.Y - c.radius)
-			middle += c.hubInSeat.Position
+		local middle, n, road = Vector3.zero, 0, math.huge
+		for _, c in corners do
+			local y = seat.CFrame:PointToObjectSpace(c.kit.Position).Y
+			middle += Vector3.new(c.hubInSeat.X, y, c.hubInSeat.Z)
 			n += 1
+			road = math.min(road, y - c.kit.Size.Y / 2)
 		end
+		if n == 0 or not KitTune.sway then
+			return
+		end
+		sway.pivot = middle / n
+		local low = math.huge
 		for _, piece in shell:GetChildren() do
 			local weld = piece:FindFirstChild("BodyWeld")
-			if weld and weld:IsA("Weld") and piece:IsA("BasePart") and piece.Transparency < 1 and piece.Name ~= "ExhaustOutlets" then
+			if weld and weld:IsA("Weld") and piece:IsA("BasePart") and piece.Transparency < 1 and math.max(piece.Size.X, piece.Size.Z) >= LOW_PIECE_STUDS then
 				local at, half = weld.C0, piece.Size / 2
-				local reach = math.abs(at.XVector.Y) * half.X + math.abs(at.YVector.Y) * half.Y + math.abs(at.ZVector.Y) * half.Z
-				roof = math.max(roof, at.Y + reach)
-				firstLow = math.min(firstLow, at.Y - reach)
-				-- The bumpers, sills and floor say how low it sits; a pipe's
-				-- slanted box hangs far under the pipe (the Karolla's read
-				-- 0.7 cm off the road and it hardly leaned).
-				if math.max(piece.Size.X, piece.Size.Z) >= LOW_PIECE_STUDS then
-					low = math.min(low, at.Y - reach)
-				end
+				low = math.min(low, at.Y - math.abs(at.XVector.Y) * half.X - math.abs(at.YVector.Y) * half.Y - math.abs(at.ZVector.Y) * half.Z)
 			end
 		end
-		if low < roof then
-			KitSway.fit(sway, hubs, road, low, roof)
-		end
-		if n > 0 then
-			KitSwayFirst.fit(sway.first, middle / n, (firstLow - firstRoad) * STUD_M)
-		end
+		sway.give = KitSway.giveOf(KitTune.sway, (low - road) * STUD_M)
 	end
 	-- Every piece of the body as it is now. Run again when the look of the
 	-- car of ours changes: the old copies go and new ones are made in the

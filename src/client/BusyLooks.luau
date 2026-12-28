@@ -17,8 +17,6 @@ local BusyLooks = {}
 export type Drawn = { root: Frame, draw: (t: number, a: number) -> () }
 export type Look = {
 	name: string,
-	-- The dark round behind it over the world, pixels (nil: none).
-	back: Vector2?,
 	build: (parent: GuiObject) -> Drawn,
 }
 
@@ -219,16 +217,28 @@ local function line(parent: GuiObject): Drawn
 	end }
 end
 
-local ROUND = Vector2.new(42, 42)
+-- The same look in black, to lie under another as its shadow.
+function BusyLooks.shade(look: Look, parent: GuiObject): Drawn
+	local drawn = look.build(parent)
+	for _, d in drawn.root:GetDescendants() do
+		if d:IsA("Frame") then
+			d.BackgroundColor3 = Color3.new(0, 0, 0)
+		elseif d:IsA("UIStroke") then
+			d.Color = Color3.new(0, 0, 0)
+		end
+	end
+	return drawn
+end
+
 BusyLooks.list = {
-	{ name = "RING", back = ROUND, build = ring },
-	{ name = "WHEEL", back = ROUND, build = wheel },
-	{ name = "DONUT", back = ROUND, build = donut },
-	{ name = "REVS", back = ROUND, build = revs },
-	{ name = "LANES", back = ROUND, build = lanes },
-	{ name = "SUNSET", back = ROUND, build = sunset },
-	{ name = "DOTS", back = ROUND, build = dots },
-	{ name = "LINE", back = Vector2.new(84, 22), build = line },
+	{ name = "RING", build = ring },
+	{ name = "WHEEL", build = wheel },
+	{ name = "DONUT", build = donut },
+	{ name = "REVS", build = revs },
+	{ name = "LANES", build = lanes },
+	{ name = "SUNSET", build = sunset },
+	{ name = "DOTS", build = dots },
+	{ name = "LINE", build = line },
 } :: { Look }
 
 return BusyLooks
