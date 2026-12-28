@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarLamps = require(Shared:WaitForChild("CarLamps"))
 local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
 local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
+local RealSky = require(Shared:WaitForChild("RealSky"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 
 local Client = script.Parent.Parent
@@ -34,19 +35,56 @@ local OwnCar = {}
 
 local player = Players.LocalPlayer
 
--- The eye: as the paintings have the car (its nose to the left, low enough to
--- stand over you, a lens short enough that the near wheel is the big one), and
--- their light: a low warm sun on the nose, the side in cool shade. The first
--- one lit it flat from over the eye's shoulder, a third of a metre higher (the
--- owner, 2026-12-28: "make the car preview on thr right side look better like it
--- did before like positioned better").
-local EYE = {
-	fov = 20,
-	from = Vector3.new(-1, 0.3, -1).Unit,
-	ambient = Color3.fromRGB(114, 110, 133),
-	light = Color3.fromRGB(246, 217, 183),
-	lightFrom = Vector3.new(0.14, -0.75, 0.64),
+-- How a picture is taken: its eye (`fov`, `from`), its light, its shadow (two or
+-- three rounds lying on the ground along the car: shares of the car's width and
+-- length, and how see-through), and whether paint and glass mirror a sky.
+export type Look = {
+	fov: number,
+	from: Vector3,
+	ambient: Color3,
+	light: Color3,
+	lightFrom: Vector3,
+	shine: boolean,
+	shadow: { { number } },
 }
+local LOOKS: { [string]: Look } = {
+	-- The garage's cards and its MY CARS button: as the paintings have the car
+	-- (its nose to the left, low enough to stand over you, a lens short enough
+	-- that the near wheel is the big one), a low warm sun on the nose, the side
+	-- in cool shade. (The owner, 2026-12-28, of the look below there: "undo the
+	-- changes you just made to the garage one".)
+	garage = {
+		fov = 20,
+		from = Vector3.new(-1, 0.3, -1).Unit,
+		ambient = Color3.fromRGB(114, 110, 133),
+		light = Color3.fromRGB(246, 217, 183),
+		lightFrom = Vector3.new(0.14, -0.75, 0.64),
+		shine = false,
+		shadow = { { 1.75, 1.25, 0.05 }, { 1.3, 1.1, 0 } },
+	},
+	-- The MY CARS page, off the HUD's CARS (the owner, 2026-12-28: "for the right
+	-- side pannel for my cars try to visually imrpove the car previews there",
+	-- "the cars game panel ... in the main hud"): a warm sun on the bonnet and the
+	-- nose, the side a step darker, the sky in the paint, and a dark shadow close
+	-- under the floor (laid twice), which stands its tyres on the ground; under
+	-- the garage's grey light a white car was a flat shape. The angle is the
+	-- garage's: one turned further to you was tried ("keep the angle as it was
+	-- before just improve it visually").
+	page = {
+		fov = 20,
+		from = Vector3.new(-1, 0.3, -1).Unit,
+		ambient = Color3.fromRGB(84, 80, 108),
+		light = Color3.fromRGB(238, 210, 178),
+		lightFrom = Vector3.new(0.12, -0.8, 0.6),
+		shine = true,
+		shadow = { { 1.5, 1.25, 0.1 }, { 1.12, 1.04, 0 }, { 1.12, 1.04, 0.2 } },
+	},
+}
+-- What a shining look's paint and glass mirror: the game's sunset sky, in the
+-- picture with the car. `dark`, `pale`: how much of it black and white paint
+-- show (at a white car's share a black one went grey); a paint with more shine
+-- of its own keeps that, and a matte one has none.
+local SHINE = { box = "sunset", dark = 0.02, pale = 0.12, glass = 0.18, matte = "finish_matte" }
 -- Glass is this much less see-through than on the car, or the picture's sky
 -- shows through the cabin.
 local GLASS = 0.7
@@ -67,9 +105,6 @@ local GRILLE = { size = Vector3.new(0.92, 0.95, 0.3), back = 0.35, color = Color
 local LAYERS = { { 0, 0, 0 }, { 0.5, 0, 1 / 2 }, { 0, 0.5, 2 / 3 }, { 0.5, 0.5, 3 / 4 } }
 -- A piece smaller than this many pixels in its box is left out.
 local LEAST = 1.2
--- Its shadow, lying on the ground along the car: a wide soft one and a dark one
--- under the floor. Shares of the car's width and length, and how see-through.
-local SHADOW = { { 1.75, 1.25, 0.05 }, { 1.3, 1.1, 0 } }
 -- Built this far under the camera, where nothing is seen.
 local UNDER = 160
 -- How long after a look is saved its picture is taken again: the car's own
@@ -77,7 +112,7 @@ local UNDER = 160
 local SETTLE = 0.25
 
 type Shot = { key: string, port: ViewportFrame, points: { Vector3 } }
-type View = { carId: string, box: GuiObject, list: ScrollingFrame?, key: string, ports: { ViewportFrame }, shadows: { ImageLabel }, shown: (on: boolean) -> () }
+type View = { carId: string, look: Look, box: GuiObject, list: ScrollingFrame?, key: string, ports: { ViewportFrame }, shadows: { ImageLabel }, shown: (on: boolean) -> () }
 
 local kept: { [string]: Shot } = {} -- by car
 local views: { [GuiObject]: View } = {}
@@ -122,6 +157,14 @@ local function pictured(part: BasePart): BasePart?
 	return copy
 end
 
+local function skyOf(): Sky
+	local box = RealSky.boxes[SHINE.box]
+	local sky = Instance.new("Sky")
+	sky.SkyboxBk, sky.SkyboxDn, sky.SkyboxFt = box.bk, box.dn, box.ft
+	sky.SkyboxLf, sky.SkyboxRt, sky.SkyboxUp = box.lf, box.rt, box.up
+	return sky
+end
+
 local function take(carId: string, key: string): Shot?
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -159,7 +202,7 @@ local function take(carId: string, key: string): Shot?
 		p.Name = "OwnCar"
 		p.BackgroundTransparency = 1
 		p.Size = UDim2.fromScale(1, 1)
-		p.Ambient, p.LightColor, p.LightDirection = EYE.ambient, EYE.light, EYE.lightFrom
+		local matte = (look :: { [string]: any }).finish == SHINE.matte
 		for i, part in parts do
 			if i % PreloadConfig.warmPieces == 0 then
 				RunService.Heartbeat:Wait()
@@ -173,6 +216,10 @@ local function take(carId: string, key: string): Shot?
 				end
 				if part.Transparency > 0.3 and part.Transparency < 0.8 and not string.find(part.Name, "Lamp") then
 					copy.Transparency = part.Transparency * GLASS
+					copy:SetAttribute("Shine", math.max(copy.Reflectance, SHINE.glass))
+				elseif part:GetAttribute("Painted") and not matte then
+					local _, _, pale = part.Color:ToHSV()
+					copy:SetAttribute("Shine", math.max(copy.Reflectance, SHINE.dark + (SHINE.pale - SHINE.dark) * pale))
 				end
 				copy.Parent = p
 				local h = part.Size / 2
@@ -210,21 +257,21 @@ end
 -- Lays a shot in its box: the car as large as the box holds, standing on the
 -- box's foot in the middle.
 local function lay(v: View, shot: Shot)
-	local box = v.box
+	local box, look = v.box, v.look
 	local size = box.AbsoluteSize
 	local aspect = math.max(size.X, 1) / math.max(size.Y, 1)
 	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
 	for _, p in shot.points do
 		lo, hi = lo:Min(p), hi:Max(p)
 	end
-	local tall = 2 * math.tan(math.rad(EYE.fov) / 2) -- the view's height a stud away
+	local tall = 2 * math.tan(math.rad(look.fov) / 2) -- the view's height a stud away
 	local aim = (lo + hi) / 2
 	local distance = (hi - lo).Magnitude / tall
 	local at = CFrame.identity
 	local left, right, low, high = 0, 0, 0, 0
 	-- Where the car falls in the picture; then closer and across until it fits.
 	for _ = 1, 4 do
-		at = CFrame.lookAt(aim + EYE.from * distance, aim)
+		at = CFrame.lookAt(aim + look.from * distance, aim)
 		left, right, low, high = math.huge, -math.huge, math.huge, -math.huge
 		for _, p in shot.points do
 			local q = at:PointToObjectSpace(p)
@@ -237,15 +284,24 @@ local function lay(v: View, shot: Shot)
 		distance *= grow
 	end
 	-- (A car wider than the box is tall stands on its foot, not in its middle.)
-	at = CFrame.lookAt(aim + EYE.from * distance, aim)
+	at = CFrame.lookAt(aim + look.from * distance, aim)
 	local spare = (tall - (high - low)) / 2
 	at += at.UpVector * spare * distance
 	local pixel = tall / math.max(size.Y, 1)
 	local first = shot.port:Clone()
+	first.Ambient, first.LightColor, first.LightDirection = look.ambient, look.light, look.lightFrom
 	for _, part in first:GetChildren() do
-		if part:IsA("BasePart") and part.Size.Magnitude < LEAST * pixel * distance then
-			part:Destroy()
+		if not part:IsA("BasePart") then
+			continue
 		end
+		if part.Size.Magnitude < LEAST * pixel * distance then
+			part:Destroy()
+		elseif look.shine then
+			part.Reflectance = part:GetAttribute("Shine") :: number? or part.Reflectance
+		end
+	end
+	if look.shine then
+		skyOf().Parent = first
 	end
 	local ports: { ViewportFrame } = {}
 	local fov = 2 * math.deg(math.atan(tall / 2 * ROOM))
@@ -273,7 +329,7 @@ local function lay(v: View, shot: Shot)
 	-- way, from what the car's width and length become.
 	local ground = Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
 	local shadows: { ImageLabel } = {}
-	for _, s in SHADOW do
+	for _, s in look.shadow do
 		local x, z = Vector3.xAxis * (hi.X - lo.X) / 2 * s[1], Vector3.zAxis * (hi.Z - lo.Z) / 2 * s[2]
 		local x1, x2, z1, z2 = seen(ground - x), seen(ground + x), seen(ground - z), seen(ground + z)
 		local a, b, middle = (x2 - x1) / 2, (z2 - z1) / 2, (x1 + x2 + z1 + z2) / 4
@@ -373,8 +429,9 @@ local function ask(carId: string, first: boolean?)
 end
 
 -- Draws `carId` in `box` and keeps it as the car is until the box goes.
--- `shown` is told once the car stands there: take the painting away.
-function OwnCar.draw(box: GuiObject, carId: string, shown: (on: boolean) -> ())
+-- `shown` is told once the car stands there: take the painting away. `look`: of
+-- LOOKS (nil: the garage's).
+function OwnCar.draw(box: GuiObject, carId: string, shown: (on: boolean) -> (), look: string?)
 	local up = views[box]
 	if up and up.carId == carId then
 		up.shown = shown
@@ -386,7 +443,7 @@ function OwnCar.draw(box: GuiObject, carId: string, shown: (on: boolean) -> ())
 		return
 	end
 	local list = box:FindFirstAncestorOfClass("ScrollingFrame")
-	local v: View = { carId = carId, box = box, list = list, key = "?", ports = {}, shadows = {}, shown = shown }
+	local v: View = { carId = carId, look = LOOKS[look or "garage"], box = box, list = list, key = "?", ports = {}, shadows = {}, shown = shown }
 	views[box] = v
 	local moved: RBXScriptConnection? = nil
 	if list then

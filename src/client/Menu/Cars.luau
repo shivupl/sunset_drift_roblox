@@ -66,6 +66,10 @@ type Car = {
 -- far down it, so it is drawn this much wider than a painting's room and
 -- hung from that line.
 local PHOTO = { wide = 1.1, aspect = 400 / 720, foot = 0.9 }
+-- Your own car there (UI/OwnCar; the owner, 2026-12-28: "for the right side
+-- pannel for my cars try to visually imrpove the car previews there"): its box,
+-- of the room's width, and the light on the ground it stands on, of the room.
+local OWN = { wide = 1.12, floor = Color3.fromRGB(196, 104, 116), floorW = 1.3, floorH = 0.42, floorY = 0.92, sheer = 0.35 }
 -- A new pick rolls onto the turntable from this far along it, reference
 -- pixels (Theme.motion.panel; nothing fades: the welcome's lesson, a car
 -- that arrives drives).
@@ -376,9 +380,21 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 			-- top). The car's box hangs from that line; its painted shadow
 			-- lies under it, placed by the painting's own measure.
 			local home = UDim2.fromScale(0.5, 1)
-			local box = Make.frame(frame, "Car")
-			box.SizeConstraint = Enum.SizeConstraint.RelativeXX
+			-- (Both roll in with `roll`: the painting's box and, in its
+			-- place once drawn, your own car's, which is the whole room.)
+			local roll = Make.frame(frame, "Roll")
+			roll.Size = UDim2.fromScale(1, 1)
+			local floor = Make.image(roll, "Floor", Make.art.spot, OWN.floor, OWN.sheer)
+			floor.AnchorPoint = Vector2.new(0.5, 0.5)
+			floor.Position = UDim2.fromScale(0.5, OWN.floorY)
+			floor.Size = UDim2.fromScale(OWN.floorW, OWN.floorH)
+			local own = Make.frame(roll, "Own")
+			own.AnchorPoint = Vector2.new(0.5, 1)
+			own.Position = home
+			own.Size = UDim2.fromScale(OWN.wide, 1)
+			local box = Make.frame(roll, "Car")
 			box.Position = home
+			box.SizeConstraint = Enum.SizeConstraint.RelativeXX
 			local shadow = Make.image(box, "Shadow", "")
 			local photo = Make.image(box, "Photo", "")
 			photo.ScaleType = Enum.ScaleType.Fit
@@ -388,7 +404,7 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 			return {
 				refresh = function()
 					local c = picked()
-					box.Visible = c ~= nil
+					roll.Visible = c ~= nil
 					if not c then
 						return
 					end
@@ -409,18 +425,18 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 						shadow.Visible = false
 					end
 					if shownId ~= nil and shownId ~= c.id and not Motion.calm() then
-						box.Position = home + UDim2.fromOffset(if touch then ROLL_IN.touch else ROLL_IN.pc, 0)
-						Motion.play(box, Theme.motion.panel, { Position = home })
+						roll.Position = UDim2.fromOffset(if touch then ROLL_IN.touch else ROLL_IN.pc, 0)
+						Motion.play(roll, Theme.motion.panel, { Position = UDim2.new() })
 					else
-						box.Position = home
+						roll.Position = UDim2.new()
 					end
 					shownId = c.id
-					OwnCar.draw(box, c.id, function(on: boolean)
-						photo.Visible, shadow.Visible = not on, not on and Make.painted[c.id] ~= nil
-					end)
+					OwnCar.draw(own, c.id, function(on: boolean)
+						box.Visible, floor.Visible = not on, on
+					end, "page")
 				end,
 				destroy = function()
-					box:Destroy()
+					roll:Destroy()
 				end,
 			}
 		end,

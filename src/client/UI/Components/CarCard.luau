@@ -90,7 +90,11 @@ local K = {
 	photoY = 0.44, -- the picture's middle
 	photoH = 0.6,
 	photoW = 0.6, -- of the card's width
-	ownH = 0.54, -- your own car's box, of its width (a painting is about 0.47)
+	-- Your own car's box, of the card's width: it stands on `ownFoot` of the
+	-- card's height, where the paintings' tyres are.
+	ownW = 0.66,
+	ownH = 0.41,
+	ownFoot = 0.67,
 	pad = 9 / 150, -- from the slanted side to the words
 }
 -- A PC's name (the owner, 2026-12-17, of MY CARS on a PC: "review every
@@ -249,13 +253,13 @@ function CarCard.new(parent: Instance?, props: Props): Card
 		photo.ZIndex = 2
 		if props.ownCar then
 			local own = Make.frame(root, "Own")
-			own.AnchorPoint, own.Position = photo.AnchorPoint, photo.Position
-			-- (It stands on the box's foot, so the box is a painting's shape.)
-			own.Size = UDim2.fromOffset(math.floor(w * K.photoW), math.min(photoH, math.floor(w * K.photoW * K.ownH)))
+			own.AnchorPoint = Vector2.new(0.5, 1)
+			own.Position = UDim2.fromOffset(math.floor(w / 2), px(K.ownFoot))
+			own.Size = UDim2.fromOffset(math.floor(w * K.ownW), math.min(photoH, math.floor(w * K.ownH)))
 			own.ZIndex = 2
 			OwnCar.draw(own, props.ownCar, function(on: boolean)
 				photo.Visible = not on
-			end)
+			end, "page")
 		end
 	elseif props.plus then
 		-- The +, in the card's middle (it has no words to leave room for).

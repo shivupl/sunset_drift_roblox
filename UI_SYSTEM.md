@@ -6184,13 +6184,22 @@ for sale (the dealership) keep their paintings.
   copy is kept until that car's look changes (the player's `Looks` attribute),
   which redraws what is on the screen.
 - **It stands as the paintings do** (the same day: "make the car preview on thr
-  right side look better like it did before like positioned better"). `EYE` is
+  right side look better like it did before like positioned better"). The eye is
   lower and nearer (0.3 up, a 20 degree lens; was 0.34 and 16), with a low warm sun
   on the nose and the side in cool shade; glass is less see-through (`GLASS`), or
   the picture's sky shows through the cabin. The car is fitted by its pieces'
   faces, not their boxes' corners (`FACE`), so it fills the box as a painting
   does; what still stands past it is drawn in a picture 1.15 times the box
-  (`ROOM`). `SHADOW` is two rounds lying on the ground along the car.
+  (`ROOM`). Its shadow is two rounds lying on the ground along the car.
+- **Two looks, one angle** (`LOOKS`, the last argument of `draw`; the same day:
+  "visually imrpove the car previews there"). `garage`, the garage's cards and its
+  button, is the look above, unchanged ("undo the changes you just made to the
+  garage one"). `page`, the MY CARS page off the HUD's CARS, has a brighter warm sun
+  on the bonnet and nose, the sunset sky mirrored in paint and glass (`SHINE`; a
+  `Sky` in the ViewportFrame), a darker shadow close under the tyres, a soft light on
+  the ground and a bigger car (`OWN` in `Menu/Cars`, `K.own*` in `CarCard`). An angle
+  turned further to you was tried there and turned down ("keep the angle as it was
+  before just improve it visually").
 - Until it is ready the painting shows (`Make.painted` is still needed for a new
   car), and for good on a phone short of memory (`Ahead.short`).
 - **Edges:** the engine draws a ViewportFrame with no smoothing, which at a
