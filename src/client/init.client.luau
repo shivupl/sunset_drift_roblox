@@ -39,6 +39,7 @@ local LoadCover = require(script.LoadCover)
 local Sky = require(script.Sky)
 local EngineAudio = require(script.EngineAudio)
 local ExhaustPops = require(script.ExhaustPops)
+local NearbyCars = require(script.NearbyCars)
 local DriftStyle = require(script.DriftStyle)
 local KitCar = require(script.KitCar)
 local KitPad = require(script.KitPad)
@@ -93,6 +94,7 @@ EngineAudio.onFlutter = function(model: Model)
 	ExhaustPops.flutter(model)
 end
 ExhaustPops.start(remotes)
+NearbyCars.start()
 -- Drift styles: the Settings tab picks one per drivetrain; in Studio O and
 -- Shift+O cycle them.
 DriftStyle.start()

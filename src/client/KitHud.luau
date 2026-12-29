@@ -9,8 +9,11 @@
 -- throttle, brake and R), runs the pretend gearbox (Shared.KitGearbox) and
 -- hands the HUD and EngineAudio the state our own cars' sim would.
 --
--- The drift score runs here too since hajwala-main (2026-12-15). Not here
--- yet: anything for other players (they still hear the kit's own sounds).
+-- The drift score runs here too since hajwala-main (2026-12-15). Since
+-- temp-sound (2026-12-29) the car sounds as the car of ours it wears (its
+-- engine, its exhaust's pops), its revs climb with the gas in a slide
+-- (Shared.KitRevs) and its tyres are TyreVoice's; other players hear it
+-- through their own NearbyCars.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -19,18 +22,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitTune = require(Shared.KitTune)
 local KitGearbox = require(Shared.KitGearbox)
+local KitRevs = require(Shared.KitRevs)
 local Scoring = require(Shared.Scoring)
 local ConfigLoader = require(Shared.ConfigLoader)
 local Capsize = require(Shared.Capsize)
 local Hud = require(script.Parent.Hud)
 local ScoreController = require(script.Parent.ScoreController)
 local EngineAudio = require(script.Parent.EngineAudio)
+local TyreVoice = require(script.Parent.TyreVoice)
 
 local KitNatl = require(script.Parent.KitNatl)
 
 local KitHud = {}
 
 local KMH_PER_STUD_S = 0.9144
+-- At rest the kit's own throttle flickers between 0 and 0.05. Each flick read
+-- as the gas going on, and the engine idled at 1,400 for 900 (2026-12-29).
+local THROTTLE_REST = 0.06
 -- The part the drift score is read from, as the server reads it (server
 -- KitCar.SCORE_PART); a kit car without one: its seat.
 local SCORE_PART = "TestBox"
@@ -65,26 +73,38 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		end
 	end
 	local group = quiet()
-	-- Every sound of the kit's, wherever it sits; ours are named "Own_"
-	-- and "Engine_" (EngineAudio's).
+	-- Every sound of the kit's, wherever it sits; ours are named "Own_",
+	-- "Engine_" (EngineVoice's) and "ExhaustPop" (ExhaustPops').
 	local function hush(d: Instance)
-		if d:IsA("Sound") and string.sub(d.Name, 1, 7) ~= "Engine_" and string.sub(d.Name, 1, 4) ~= "Own_" then
-			d.SoundGroup = group
+		if not d:IsA("Sound") then
+			return
 		end
+		for _, ours in { "Engine_", "Own_", "ExhaustPop" } do
+			if string.sub(d.Name, 1, #ours) == ours then
+				return
+			end
+		end
+		d.SoundGroup = group
 	end
 	for _, d in car:GetDescendants() do
 		hush(d)
 	end
 	local added = car.DescendantAdded:Connect(hush)
 
-	EngineAudio.attach(car :: Model, seat)
-	-- Our own cars' tyre screech and wind, from their config: the screech
-	-- by how far sideways the car is (our sim uses the rear tyres' slip
-	-- angle, which in a slide is about that), the wind by speed.
+	-- The car of ours it wears says which engine and exhaust this is. (Until
+	-- 2026-12-29 the kit car itself was asked, which has neither: every car
+	-- in this drive had the default engine and none ever popped.)
+	local fromName = car:GetAttribute("DressFrom")
+	local cars = workspace:FindFirstChild("Cars")
+	local wears = if cars and type(fromName) == "string" then cars:FindFirstChild(fromName) else nil
+	EngineAudio.attach(if wears and wears:IsA("Model") then wears else car :: Model, seat)
+	local tyres = TyreVoice.new(seat, car)
+	local revs = KitRevs.new()
+	-- Our own cars' wind, from their config, by speed.
 	local game_ = ConfigLoader.current()
 	local scored = car:FindFirstChild(SCORE_PART, true)
 	local scorePart: BasePart = if scored and scored:IsA("BasePart") then scored else seat
-	local fx, windCfg = game_.effects, game_.speedFeel.wind
+	local windCfg = game_.speedFeel.wind
 	local function loop(name: string, id: string): Sound?
 		if id == "" then
 			return nil
@@ -99,14 +119,7 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		snd:Play()
 		return snd
 	end
-	local screech = loop("Own_Screech", fx.screechSoundId)
-	if screech then
-		local eq = Instance.new("EqualizerSoundEffect")
-		eq.LowGain, eq.MidGain, eq.HighGain = fx.screechEq[1], fx.screechEq[2], fx.screechEq[3]
-		eq.Parent = screech
-	end
 	local wind = loop("Own_Wind", windCfg.soundId)
-	local screechLevel = 0
 	local box = KitGearbox.new(cfg)
 	local values: Instance? = nil
 	local sinceHide = 1
@@ -123,11 +136,9 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 			for _, c in held do
 				c:Disconnect()
 			end
-			EngineAudio.detach()
+			EngineAudio.detach(seat)
 			ScoreController.clear()
-			if screech then
-				screech:Destroy()
-			end
+			tyres:destroy()
 			if wind then
 				wind:Destroy()
 			end
@@ -172,13 +183,18 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		KitGearbox.step(box, cfg, road, wheel, reverse, dt)
 		local throttle, brake = read("Throttle"), read("Brake")
 		local frame = seat.CFrame
+		local gas = if type(throttle) == "number" then math.clamp((throttle - THROTTLE_REST) / (1 - THROTTLE_REST), 0, 1) else 0
+		local angle = if road > 5 then math.deg(math.atan2(velocity:Dot(frame.RightVector), velocity:Dot(frame.LookVector))) else 0
+		-- The revs heard and shown: the road's, and what the gas adds to them
+		-- pulling away and in a slide.
+		local rpm = KitRevs.step(revs, KitRevs.config, box.rpm, gas, if reverse then 0 else angle, road, cfg.redlineRpm, dt)
 		local state: any = {
 			speedKmh = road,
 			gear = box.gear,
-			rpm = box.rpm,
-			throttle = if type(throttle) == "number" then math.clamp(throttle, 0, 1) else 0,
+			rpm = rpm,
+			throttle = gas,
 			brake = if type(brake) == "number" then math.clamp(brake, 0, 1) else 0,
-			driftAngleDeg = if road > 5 then math.deg(math.atan2(velocity:Dot(frame.RightVector), velocity:Dot(frame.LookVector))) else 0,
+			driftAngleDeg = angle,
 			-- Client KitNatl's, while it runs on this car; without it a kit
 			-- car cannot go up on two wheels: no NATL buttons.
 			twoWheelMode = if KitNatl.state.on then KitNatl.state.mode else "off",
@@ -193,14 +209,8 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		end
 		local sfxPref = Players.LocalPlayer:GetAttribute("AudioSfx")
 		local sfx = if type(sfxPref) == "number" then math.clamp(sfxPref, 0, 1) else 1
-		if screech then
-			local target = if velocity.Magnitude * game_.units.metersPerStud >= fx.smokeMinSpeedMps
-				then math.clamp((math.abs(state.driftAngleDeg) - fx.screechSlipStartDeg) / (fx.screechSlipFullDeg - fx.screechSlipStartDeg), 0, 1)
-				else 0
-			screechLevel += (target - screechLevel) * math.min(1, dt * 15)
-			screech.Volume = fx.screechMaxVolume * screechLevel * sfx
-			screech.PlaybackSpeed = fx.screechMinPitch + (fx.screechMaxPitch - fx.screechMinPitch) * screechLevel
-		end
+		-- Reversing is not sliding.
+		tyres:play(if reverse then 0 else angle, road, math.max(0, wheel - road), true, 1, dt)
 		if wind then
 			local k = math.clamp((road - windCfg.fromKmh) / math.max(windCfg.fullKmh - windCfg.fromKmh, 1), 0, 1)
 			wind.Volume = windCfg.volume * k * sfx
@@ -217,7 +227,7 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 			Capsize.lying(scorePart, sg.capsizeTiltDeg, sg.capsizeGroundM / game_.units.metersPerStud, Players.LocalPlayer.Character)
 		)
 		Hud.update(state, ScoreController.state)
-		EngineAudio.update(state, dt)
+		EngineAudio.update(state, dt, revs.slide)
 	end)
 end
 

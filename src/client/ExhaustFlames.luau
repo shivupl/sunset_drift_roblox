@@ -37,6 +37,7 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local ExhaustStyles = require(Shared:WaitForChild("ExhaustStyles"))
 local ExhaustSputter = require(Shared:WaitForChild("ExhaustSputter"))
 local CarCosmetics = require(script.Parent:WaitForChild("CarCosmetics"))
+local KitWorn = require(script.Parent:WaitForChild("KitWorn"))
 
 local ExhaustFlames = {}
 
@@ -351,7 +352,9 @@ local function trailOf(model: Model): number
 	end
 	local id = model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
 	local mps = ConfigLoader.forCar(if type(id) == "string" then id else nil).units.metersPerStud
-	local kmh = handles.chassis.AssemblyLinearVelocity.Magnitude * mps * 3.6
+	local worn = KitWorn.of(model)
+	local moving: BasePart = if worn then worn.seat else handles.chassis
+	local kmh = moving.AssemblyLinearVelocity.Magnitude * mps * 3.6
 	return math.clamp(kmh / F.trailFullKmh, 0, 1)
 end
 

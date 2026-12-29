@@ -1976,44 +1976,15 @@ local config = {
 		skidLifetime = 8, -- seconds a mark stays on the road
 		skidTransparency = 0.45,
 		wheelSpinUpRate = 6, -- 1/s, how quickly a spinning wheel model winds up to engine speed
-		-- Audio. Free Creator Store loops, checked to load and play in this
-		-- place: the screech is zdjack's "skid_loop_01" (4842084452, 1.7 s)
-		-- and follows rear slip. Empty ids play nothing.
-		screechSoundId = "rbxassetid://4842084452",
-		-- Mellowed a lot at the owner's request (2026-09-22, "remove the
-		-- screechy tire noise or mellow it out a lot more"): a third of the
-		-- old 0.6 volume, pitched down (was 0.9 to 1.3), highs cut, and it
-		-- starts at 18 degrees of rear slip instead of smoke's 10, so a
-		-- brisk corner is quiet and only a real slide is heard. Wheelspin
-		-- alone holds it at screechSpinLevel (was 0.7).
-		screechMaxVolume = 0.2,
-		screechSlipStartDeg = 18,
-		screechSlipFullDeg = 45,
+		-- Audio. The tyres' loops, levels and tone are in Shared.TyreSounds since
+		-- 2026-12-29; here only how much wheelspin alone counts on our own cars.
 		screechSpinLevel = 0.3,
-		screechMinPitch = 0.8,
-		screechMaxPitch = 0.95,
-		screechEq = { 0, -3, -12 }, -- dB low, mid, high
-		-- The engine: four layers crossfaded by rpm and throttle (client
-		-- EngineAudio). Idle fades out just above idle rpm; low load hands
-		-- to high load across loadBlendStartRpm..EndRpm; off throttle the
-		-- two load layers hand to overrun. Each layer plays at
-		-- (rpm / refRpm) ^ pitchExponent, so a real recorded loop wants its
-		-- recorded rpm as refRpm and an exponent of 1.
-		--
-		-- The owner picked the SR20 set (2026-09-23): RedfieldBSAA's free
-		-- "240sx" loops, a petrol four-cylinder recorded on and off throttle
-		-- at fixed rpms, each checked to load in this place. refRpm is the
-		-- rpm in each file's name. Other sets considered are listed on the
-		-- engine-loops page; any of them swaps in by id and refRpm alone.
-		-- Before this, all four layers were one free loop told apart by EQ
-		-- ("Car-Engine-Loop", 80317022777602) at exponent 0.55. Layers that
-		-- share an id still share one Sound and blend its EQ.
+		-- The engine. Which recordings a car plays, their levels and tone are
+		-- in Shared.EngineSounds since 2026-12-29 (ladders of up to nine
+		-- recordings; the owner's SR20 pick of 2026-09-23 is its `four`). Here is
+		-- how the engine answers the pedal, the box and the key. A car's own
+		-- `engineAudio.layers` in CarCatalog is no longer read; its starter is.
 		engineAudio = {
-			masterVolume = 0.5, -- the old single loop peaked at 0.5
-			pitchExponent = 1, -- 1 = pitch exactly proportional to rpm
-			idleFadeRpm = 700, -- idle is gone this far above idleRpm
-			loadBlendStartRpm = 2500, -- low load starts handing to high load
-			loadBlendEndRpm = 5000, -- and is gone by here
 			gainSmoothSeconds = 0.05, -- de-click only; longer lags throttle
 			-- The throttle the layers hear. Pressing blends to the on-load
 			-- layers over loadAttackSeconds; lifting hands to overrun over
@@ -2024,25 +1995,15 @@ local config = {
 			-- blips still read the pedal itself.
 			loadAttackSeconds = 0.08,
 			loadReleaseSeconds = 0.4,
-			-- volume is relative to masterVolume; eq is dB {low, mid, high}.
-			layers = {
-				idle = { soundId = "rbxassetid://18964098649", refRpm = 1000, volume = 0.45, eq = { 0, 0, 0 } },
-				lowLoad = { soundId = "rbxassetid://18964097758", refRpm = 2000, volume = 0.8, eq = { 0, 0, 0 } },
-				highLoad = { soundId = "rbxassetid://18964096622", refRpm = 5000, volume = 1, eq = { 0, 0, 0 } },
-				overrun = { soundId = "rbxassetid://18964097591", refRpm = 4000, volume = 0.5, eq = { 0, 0, 0 } },
-			},
-			-- One-shot events on top of the layers, each set off by the sim's
+			-- One-shot events on top of the note, each set off by the sim's
 			-- own gear, rpm and throttle (the owner picked these four,
-			-- 2026-09-22). Multipliers apply to every layer at once.
+			-- 2026-09-22).
 			--
 			-- Upshift: the engine drops to shiftDipGain for shiftDipSeconds,
-			-- the torque cut you hear on a real automatic. shiftSoundId adds
-			-- a mechanical thunk; empty for now, the store had nothing that
-			-- was not a metal crash.
+			-- the torque cut you hear on a real automatic. (The knock that goes
+			-- with it is EngineSounds.acts.)
 			shiftDipGain = 0.55,
 			shiftDipSeconds = 0.12,
-			shiftSoundId = "",
-			shiftSoundVolume = 0.4,
 			-- Downshift off throttle: a rev-match blip, pitch up by blipPitch
 			-- (a fraction) over blipRiseSeconds, back down over
 			-- blipFallSeconds, a little louder while it lasts.
@@ -2130,8 +2091,10 @@ local config = {
 			startDelaySeconds = 0.35,
 			crankSeconds = 0.9,
 			fadeSeconds = 0.5,
-			offSoundId = "rbxassetid://203785492",
-			offVolume = 0.5,
+			-- (Until 2026-12-29 this was 203785492, a 0.4 s click; this is an
+			-- engine being switched off, 5.3 s with its tail.)
+			offSoundId = "rbxassetid://126535878351141",
+			offVolume = 0.7,
 		},
 		-- The horn: H held (ButtonL3 on a pad). Played on the server so every
 		-- player hears it, looped while held. From the store Camry's scripts;

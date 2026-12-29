@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local ConfigLoader = require(Shared.ConfigLoader)
+local KitRevs = require(Shared.KitRevs)
 local VehicleSim = require(Shared.VehicleSim)
 local VehicleRig = require(Shared.VehicleRig)
 local TouchControls = require(script.Parent.TouchControls)
@@ -150,6 +151,7 @@ function VehicleController.start(model: Model, remotes: Folder)
 	DriftEffects.attach(model)
 	TireSmoke.attach(model)
 	EngineAudio.attach(model)
+	local revs = KitRevs.new()
 	CarControls.start(model, remotes)
 	conn = RunService.PreSimulation:Connect(function(dt: number)
 		local cfg = ConfigLoader.current()
@@ -189,10 +191,23 @@ function VehicleController.start(model: Model, remotes: Folder)
 			VehicleController.onReload()
 		end
 		local state = s:step(input, dt)
+		-- The revs the ear and the dial get, as in the kit car (KitRevs). The
+		-- sim's follow the wheels' rolling, so sideways on the gas it said
+		-- 900 rpm at 180 km/h (2026-12-29). The sim never reads this back.
+		state.rpm = KitRevs.step(
+			revs,
+			KitRevs.config,
+			state.rpm,
+			if state.gear == -1 then 0 else math.clamp(state.throttle, 0, 1),
+			if state.gear == -1 then 0 else state.driftAngleDeg,
+			math.abs(state.speedKmh),
+			ConfigLoader.forCar(carId).drivetrain.redlineRpm,
+			dt
+		)
 		VehicleController.lastState = state
 		DriftEffects.update(state)
 		TireSmoke.update(state, dt)
-		EngineAudio.update(state, dt)
+		EngineAudio.update(state, dt, revs.slide)
 		CarControls.update(state)
 		CameraRig.setState(state)
 		Players.LocalPlayer:SetAttribute("DbgCamera", CameraRig.currentProfile())

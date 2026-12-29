@@ -1,35 +1,31 @@
 --!strict
--- The engine you hear, on the driver's client. Four layers (idle, low load,
--- high load, overrun) crossfaded by the rpm and throttle the sim already
--- reports; nothing here computes engine state of its own. Pitch follows
--- rpm, so the gearbox is heard as the rpm drop at each shift.
+-- The engine you hear, on the driver's client. The note itself is
+-- EngineVoice's (a ladder of recordings per car, Shared.EngineSounds); this
+-- decides what the engine does with the revs, throttle and gear the sim (or
+-- the kit car's KitHud) reports, and when the exhaust pops.
 --
--- Weights are equal-power: idle against the rest by rpm just above idle,
--- low against high load by rpm, and on-load against overrun by throttle.
--- The squares sum to one, so the level never dips between layers.
+-- Getting in starts the engine: a chime, the starter, the note catching with a
+-- small flare; getting out plays the engine stopping (CarConfig.effects
+-- .engineAudio).
 --
--- Getting in starts the engine: a chime, the starter, and the layers fading
--- in once it has cranked; getting out plays the engine stopping (the store
--- Camry's own ignition sounds, CarConfig.effects.engineAudio).
+-- What it does, all read off the same state:
+--   * back on the gas the note kicks up over the revs and falls back;
+--   * an upshift on the gas: the torque cut, a quiet knock, and the revs
+--     shiver as the clutch bites (not in a slide, where the revs are loose);
+--   * a downshift off the gas blips, and at speed may pop once;
+--   * on the redline it cuts in and out, softly;
+--   * a turbo car whistles as it fills and blows off when it is let go;
+--   * a cammed engine's idle lopes;
+--   * lifting off fast fires a crackle of exhaust pops, in a slide the
+--     style's quicker flutter. Held long at high revs first, the exhaust is
+--     hot and the crackle is longer.
+-- This module only decides when: the pops themselves, their sound, flames and
+-- relay are ExhaustPops' (the exhaust styles, 2026-10-04), wired through
+-- onLift, onCut, onSingle and onFlutter in init.client.
 --
--- On top of the layers, four events read off the same state: an upshift
--- dips the engine (the torque cut), an off-throttle downshift blips the
--- pitch, lifting fast fires a crackle of exhaust pops (in a slide, the
--- style's quicker flutter, so feathering flutters the flames), and sitting on the
--- redline cuts the engine in and out like a limiter. Pops also come singly
--- on an upshift from high rpm and now and then on the limiter (garage round
--- 2 §2; off by default, CarConfig). This module only decides when: the
--- pops themselves, their sound, flames and relay are ExhaustPops' (the
--- exhaust styles, 2026-10-04), wired through onLift, onCut, onSingle and
--- onFlutter in init.client. The note also kicks
--- up when the throttle goes back on: an rpm offset for the audio only,
--- since the sim's rpm follows the wheels. Lifting off has no offset; the
--- note falls as the sim's rpm does.
---
--- Layers that share a sound id share one Sound, whose volume and EQ blend
--- from those layers. Several copies of one loop playing together would
--- drift out of phase and comb; this way a placeholder set built from one
--- loop is a tone blend, and a real four-loop pack is four Sounds.
+-- History: until 2026-12-29 the note was four layers here, often one loop
+-- stretched over all four, and in a kit car always the default car's, with no
+-- pops (TUNING.md "Engines, exhaust and tyres").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -38,30 +34,18 @@ local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleRig = require(Shared.VehicleRig)
 local CarLook = require(Shared.CarLook)
 local ExhaustStyles = require(Shared.ExhaustStyles)
+local EngineSounds = require(Shared.EngineSounds)
 local DriftControl = require(Shared.VehicleSim.DriftControl)
+local EngineVoice = require(script.Parent.EngineVoice)
 
 type VehicleState = Types.VehicleState
-
-type Layer = {
-	soundId: string,
-	refRpm: number,
-	volume: number,
-	eq: { number },
-}
-
-type Voice = {
-	sound: Sound,
-	eq: EqualizerSoundEffect,
-	refRpm: number,
-	members: { string }, -- layer names this Sound plays
-}
 
 local EngineAudio = {}
 
 -- The exhaust pop hooks (init.client wires them to ExhaustPops): a fast
 -- lift starts a burst, rev 0..1 by how high the revs were
--- (ExhaustStyles.revFactor); the throttle going back on cuts what is left
--- of it; an upshift or limiter pop is a single.
+-- (ExhaustStyles.revFactor), over 1 with the exhaust hot; the throttle going
+-- back on cuts what is left of it; a single pop on a shift or the limiter.
 EngineAudio.onLift = nil :: ((model: Model, rev: number) -> ())?
 EngineAudio.onCut = nil :: ((model: Model) -> ())?
 EngineAudio.onSingle = nil :: ((model: Model) -> ())?
@@ -69,11 +53,7 @@ EngineAudio.onSingle = nil :: ((model: Model) -> ())?
 -- of onLift's burst (cut by onCut the same way).
 EngineAudio.onFlutter = nil :: ((model: Model) -> ())?
 
-local LAYER_NAMES = { "idle", "lowLoad", "highLoad", "overrun" }
-local HALF_PI = math.pi / 2
-
-local voices: { Voice } = {}
-local gains: { [string]: number } = {}
+local voice: EngineVoice.Voice? = nil
 local carId: string? = nil
 
 -- Event state.
@@ -84,30 +64,55 @@ local lastLoad = 0
 -- When the throttle was last up: a lift is read the way the sim reads one
 -- (DriftControl.liftStep), so a gamepad trigger's lift counts too.
 local liftState = DriftControl.newLift()
-local dipUntil = -1
+local shiftAt = -math.huge
 local blipAt = -math.huge
-local shiftSound: Sound? = nil
 local punch = 0 -- rpm the note sits over it after the throttle goes on
-local heardLoad = 0 -- the throttle the layers hear, eased (lift tapers off)
+local heardLoad = 0 -- the throttle the engine hears, eased (lift tapers off)
+local heardGain = 0
 local ignition = 0 -- 0 before the engine has started, 1 once it runs (fades in)
+local caughtAt: number? = nil
+local boost = 0
+local valveAt = -math.huge
+local heat = 0 -- how hot the exhaust is, 0 to 1
+local knock: Sound? = nil
+local valve: Sound? = nil
+local stopping: Sound? = nil -- the engine stopping, loaded while it still runs
 local chassisPart: BasePart? = nil
 local attached: Model? = nil
 local lastSimRpm = 0
 -- The garage exhaust's sound profile (CosmeticsConfig: engineVolume scales
--- the engine layers, crackleChance the single pops' chances), read
--- from the driven car's Look and kept current while driving.
+-- the engine, crackleChance the single pops' chances), read from the driven
+-- car's Look and kept current while driving.
 local exhaustVolume = 1
 local exhaustCrackle = 1
 local lookConn: RBXScriptConnection? = nil
 
-local function layersOf(cfg: ConfigLoader.Config): { [string]: Layer }
-	local layers = (cfg.effects.engineAudio.layers :: any) :: { [string]: Layer }
-	return layers
+local function enginePref(): number
+	local pref = Players.LocalPlayer:GetAttribute("AudioEngine")
+	return if type(pref) == "number" then math.clamp(pref, 0, 1) else 1
 end
 
--- `onPart`: a car that is not one of our rigs (a kit car, client KitHud).
--- The sounds go on that part, the default car's engine is used, and the
--- exhaust pop hooks stay quiet (they look for our rig's exhausts).
+local function oneShot(part: BasePart, name: string, id: string): Sound
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = id
+	s.RollOffMaxDistance = 120
+	s.Parent = part
+	return s
+end
+
+local function strike(s: Sound?, volume: number, pitch: number)
+	if s then
+		s.Volume = volume * enginePref()
+		s.PlaybackSpeed = pitch
+		s.TimePosition = 0
+		s:Play()
+	end
+end
+
+-- `model` is a car of ours: its CarId picks the engine and its Look the
+-- exhaust. `onPart`: that car is worn by a kit car (client KitHud), whose part
+-- the sounds go on.
 function EngineAudio.attach(model: Model, onPart: BasePart?)
 	EngineAudio.detach()
 	local id = model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
@@ -118,7 +123,7 @@ function EngineAudio.attach(model: Model, onPart: BasePart?)
 	end
 	local chassis = onPart or VehicleRig.handles(model).chassis
 	chassisPart = chassis
-	attached = if onPart then nil else model
+	attached = model
 	local function readLook()
 		local item = CarLook.item(CarLook.decode(model:GetAttribute(CarLook.ATTRIBUTE)), "exhaust")
 		exhaustVolume = item.engineVolume or 1
@@ -126,51 +131,17 @@ function EngineAudio.attach(model: Model, onPart: BasePart?)
 	end
 	readLook()
 	lookConn = model:GetAttributeChangedSignal(CarLook.ATTRIBUTE):Connect(readLook)
-	local layers = layersOf(cfg)
-	local byId: { [string]: Voice } = {}
-	for _, name in LAYER_NAMES do
-		local layer = layers[name]
-		gains[name] = 0
-		if layer and layer.soundId ~= "" then
-			local voice = byId[layer.soundId]
-			if not voice then
-				local s = Instance.new("Sound")
-				s.Name = "Engine_" .. name
-				s.SoundId = layer.soundId
-				s.Looped = true
-				s.Volume = 0
-				s.RollOffMaxDistance = 120
-				local eq = Instance.new("EqualizerSoundEffect")
-				eq.Parent = s
-				s.Parent = chassis
-				s:Play()
-				local v: Voice = { sound = s, eq = eq, refRpm = layer.refRpm, members = {} }
-				byId[layer.soundId] = v
-				table.insert(voices, v)
-				voice = v
-			end
-			table.insert(voice.members, name)
-		end
-	end
+	voice = EngineVoice.new(chassis, carId)
+	local set = EngineSounds.forCar(carId)
+	knock = oneShot(chassis, "Engine_knock", EngineSounds.acts.knock)
+	valve = if set.turbo then oneShot(chassis, "Engine_valve", set.turbo.valve) else nil
 
+	-- Ignition: the chime now, the starter a moment later; the engine stays
+	-- silent until it has cranked (update brings it in).
 	local audio = cfg.effects.engineAudio
-	local function oneShot(name: string, id: string): Sound
-		local s = Instance.new("Sound")
-		s.Name = name
-		s.SoundId = id
-		s.RollOffMaxDistance = 120
-		s.Parent = chassis
-		return s
-	end
-	if audio.shiftSoundId ~= "" then
-		shiftSound = oneShot("Engine_shift", audio.shiftSoundId)
-	end
-
-	-- Ignition: the chime now, the starter a moment later; the layers stay
-	-- silent until it has cranked (update fades them in).
-	ignition = 0
+	stopping = if audio.offSoundId ~= "" then oneShot(chassis, "Engine_off", audio.offSoundId) else nil
 	if audio.chimeSoundId ~= "" then
-		local chime = oneShot("Engine_chime", audio.chimeSoundId)
+		local chime = oneShot(chassis, "Engine_chime", audio.chimeSoundId)
 		chime.Volume = audio.chimeVolume
 		chime:Play()
 		task.delay(audio.chimeSeconds, function()
@@ -180,7 +151,7 @@ function EngineAudio.attach(model: Model, onPart: BasePart?)
 		end)
 	end
 	if audio.startSoundId ~= "" then
-		local start = oneShot("Engine_start", audio.startSoundId)
+		local start = oneShot(chassis, "Engine_start", audio.startSoundId)
 		start.Volume = audio.startVolume
 		task.delay(audio.startDelaySeconds, function()
 			if start.Parent then
@@ -193,194 +164,199 @@ function EngineAudio.attach(model: Model, onPart: BasePart?)
 	end
 end
 
-function EngineAudio.update(state: VehicleState, dt: number)
-	if #voices == 0 then
+-- `slide`: how loose the revs are, 0 to 1 (KitRevs); a car of ours leaves it.
+function EngineAudio.update(state: VehicleState, dt: number, slide: number?)
+	local v = voice
+	if not v then
 		return
 	end
 	local cfg = ConfigLoader.forCar(carId)
 	local audio = cfg.effects.engineAudio
 	local drive = cfg.drivetrain
-	local layers = layersOf(cfg)
+	local A = EngineSounds.acts
+	local set, car = EngineSounds.forCar(carId)
 	local simRpm = state.rpm
+	local kmh = math.abs(state.speedKmh)
+	local loose = slide or 0
+	local span = math.max(drive.redlineRpm - drive.idleRpm, 1)
 	-- The pedals swap meaning in reverse (Drivetrain), so the brake is the
 	-- engine's load there; otherwise reversing sounds like lifting off.
 	local throttle = math.clamp(if state.gear == -1 then state.brake else state.throttle, 0, 1)
+	clock += dt
 
-	-- Punch: the note kicks over the sim's rpm when the throttle goes on.
+	-- Punch: the note kicks over the revs when the throttle goes on, less the
+	-- faster the car goes and the less room there is under the redline.
 	local pressed = throttle - lastLoad
 	if pressed > 0 then
-		local kmh = math.abs(state.speedKmh)
 		local fade = math.clamp((kmh - audio.punchFullKmh) / (audio.punchFadeKmh - audio.punchFullKmh), 0, 1)
 		local factor = 1 - (1 - audio.punchMinFactor) * fade
-		punch = math.min(audio.punchRpm, punch + audio.punchRpm * pressed * factor)
+		local room = math.clamp((drive.redlineRpm - simRpm) / span, 0, 1)
+		punch = math.min(audio.punchRpm, punch + audio.punchRpm * pressed * factor * room)
 	end
 	punch *= math.exp(-dt / math.max(audio.punchDecaySeconds, 1e-3))
-	-- The engine catches after the starter has cranked, then fades in.
+
+	-- The engine catches after the starter has cranked, flares and settles.
+	local flare = 0
 	if clock >= audio.startDelaySeconds + audio.crankSeconds then
+		local caught = caughtAt or clock
+		caughtAt = caught
 		ignition = math.min(1, ignition + dt / math.max(audio.fadeSeconds, 1e-3))
+		flare = A.startFlareRpm * math.exp(-(clock - caught) / A.startFlareSeconds)
 	end
-	local rpm = math.clamp(simRpm + punch, drive.idleRpm, drive.redlineRpm)
 
 	-- Lifting tapers off; pressing comes in quickly.
 	local loadTau = if throttle > heardLoad then audio.loadAttackSeconds else audio.loadReleaseSeconds
 	heardLoad += (throttle - heardLoad) * (1 - math.exp(-dt / math.max(loadTau, 1e-3)))
 
-	-- Target weights, equal-power on each of the three axes.
-	local offIdle = math.clamp((rpm - drive.idleRpm) / audio.idleFadeRpm, 0, 1) * HALF_PI
-	local high = math.clamp((rpm - audio.loadBlendStartRpm) / (audio.loadBlendEndRpm - audio.loadBlendStartRpm), 0, 1) * HALF_PI
-	local load = heardLoad * HALF_PI
-	local running = math.sin(offIdle)
-	local target = {
-		idle = math.cos(offIdle),
-		lowLoad = running * math.sin(load) * math.cos(high),
-		highLoad = running * math.sin(load) * math.sin(high),
-		overrun = running * math.cos(load),
-	}
-	clock += dt
+	-- The turbo fills with revs and gas, and empties when it is let go.
+	if set.turbo then
+		local want = heardLoad * math.clamp((simRpm - A.boostFromRpm) / (A.boostFullRpm - A.boostFromRpm), 0, 1)
+		boost += (want - boost) * (1 - math.exp(-dt / (if want > boost then A.boostUpSeconds else A.boostDownSeconds)))
+	end
+	local function blowOff(share: number)
+		if set.turbo and boost >= A.valveBoost and clock - valveAt >= A.valveEverySeconds then
+			valveAt = clock
+			strike(valve, set.turbo.valveVolume * share * boost, rng:NextNumber(0.94, 1.06))
+		end
+	end
 
-	-- Events. Gear changes into or out of reverse are not shifts.
+	-- Gear changes into or out of reverse are not shifts.
 	local gear = state.gear
-	local shiftedUp = false
-	if gear >= 1 and lastGear >= 1 and gear ~= lastGear then
+	local shiftedUp, droppedOne = false, false
+	if gear >= 1 and lastGear >= 1 and gear ~= lastGear and loose < 0.5 then
 		if gear > lastGear then
 			shiftedUp = true
-			dipUntil = clock + audio.shiftDipSeconds
-			if shiftSound then
-				shiftSound.Volume = audio.shiftSoundVolume
-				shiftSound.TimePosition = 0
-				shiftSound:Play()
+			if throttle >= 0.1 then
+				shiftAt = clock
+			end
+			if throttle >= A.knockThrottle then
+				strike(knock, A.knockVolume, rng:NextNumber(0.9, 1.02))
+				blowOff(0.6)
 			end
 		elseif throttle < 0.1 then
 			blipAt = clock
+			droppedOne = true
 		end
 	end
 	lastGear = gear
 
+	-- The exhaust heats up held at high revs on the gas.
+	if throttle > 0.6 and simRpm >= A.heatRpm then
+		heat = math.min(1, heat + dt / A.heatSeconds)
+	else
+		heat *= math.exp(-dt / A.coolSeconds)
+	end
+
 	local model = attached
 	if model then
-		local fast = simRpm >= audio.crackleMinRpm and math.abs(state.speedKmh) >= audio.crackleMinKmh
+		local fast = simRpm >= audio.crackleMinRpm and kmh >= audio.crackleMinKmh
 		local lifted = DriftControl.liftStep(liftState, throttle, audio.crackleLiftFrom, cfg.drift.liftTo, cfg.drift.liftWindowSeconds, dt)
 		-- In a slide the lift flutters instead (feathering mid-drift).
-		local sideways = math.abs(state.driftAngleDeg) >= audio.driftFlutterFromDeg
-			and math.abs(state.speedKmh) >= audio.driftFlutterMinKmh
-		if lifted and sideways and EngineAudio.onFlutter then
-			EngineAudio.onFlutter(model)
-		elseif lifted and fast and EngineAudio.onLift then
-			EngineAudio.onLift(model, ExhaustStyles.revFactor(simRpm, audio.crackleMinRpm, drive.redlineRpm, audio.crackleRevFloor))
+		local sideways = math.abs(state.driftAngleDeg) >= audio.driftFlutterFromDeg and kmh >= audio.driftFlutterMinKmh
+		if lifted then
+			blowOff(1)
+			if sideways and EngineAudio.onFlutter then
+				EngineAudio.onFlutter(model)
+			elseif fast and EngineAudio.onLift then
+				local rev = ExhaustStyles.revFactor(simRpm, audio.crackleMinRpm, drive.redlineRpm, audio.crackleRevFloor)
+				EngineAudio.onLift(model, rev * (1 + A.heatMore * heat))
+			end
 		end
 		-- Back on the throttle cancels what is left of a burst.
 		if throttle >= 0.1 and lastLoad < 0.1 and EngineAudio.onCut then
 			EngineAudio.onCut(model)
 		end
-		-- One pop on an upshift from high rpm, and now and then on the
-		-- limiter; the exhaust's crackleChance scales both chances.
-		if shiftedUp and lastSimRpm >= audio.crackleShiftRpm and rng:NextNumber() < audio.crackleShiftChance * exhaustCrackle and EngineAudio.onSingle then
-			EngineAudio.onSingle(model)
-		end
-		local onLimiter = simRpm >= drive.redlineRpm - audio.limiterBandRpm and throttle > 0.5
-		if onLimiter and rng:NextNumber() < audio.crackleLimiterPerSecond * exhaustCrackle * dt and EngineAudio.onSingle then
-			EngineAudio.onSingle(model)
+		-- Single pops: a gear dropped off the gas at speed; and, off by
+		-- default, an upshift from high rpm and now and then on the limiter
+		-- (the exhaust's crackleChance scales those two).
+		if EngineAudio.onSingle then
+			if droppedOne and kmh >= A.downshiftPopKmh and rng:NextNumber() < A.downshiftPop then
+				EngineAudio.onSingle(model)
+			elseif shiftedUp and lastSimRpm >= audio.crackleShiftRpm and rng:NextNumber() < audio.crackleShiftChance * exhaustCrackle then
+				EngineAudio.onSingle(model)
+			end
+			local onLimiter = simRpm >= drive.redlineRpm - audio.limiterBandRpm and throttle > 0.5
+			if onLimiter and rng:NextNumber() < audio.crackleLimiterPerSecond * exhaustCrackle * dt then
+				EngineAudio.onSingle(model)
+			end
 		end
 	end
 	lastLoad = throttle
 	lastSimRpm = simRpm
 
-	local gainMul, pitchMul = ignition, 1
-	if clock < dipUntil then
-		gainMul = audio.shiftDipGain
+	local rpm = simRpm + punch + flare
+	local gain, pitch = 1, 1
+	local sinceShift = clock - shiftAt
+	if sinceShift < audio.shiftDipSeconds then
+		gain = audio.shiftDipGain
+	elseif sinceShift < audio.shiftDipSeconds + 4 * A.shiverSeconds then
+		local after = sinceShift - audio.shiftDipSeconds
+		rpm += A.shiverRpm * math.exp(-after / A.shiverSeconds) * math.sin(2 * math.pi * A.shiverHz * after)
 	end
 	local sinceBlip = clock - blipAt
-	if sinceBlip >= 0 and sinceBlip < audio.blipRiseSeconds + audio.blipFallSeconds then
+	if sinceBlip < audio.blipRiseSeconds + audio.blipFallSeconds then
 		local b = if sinceBlip < audio.blipRiseSeconds
 			then sinceBlip / audio.blipRiseSeconds
 			else 1 - (sinceBlip - audio.blipRiseSeconds) / audio.blipFallSeconds
-		pitchMul = 1 + audio.blipPitch * b
-		gainMul *= 1 + 0.3 * b
+		pitch = 1 + audio.blipPitch * b
+		gain *= 1 + 0.3 * b
 	end
 	if simRpm >= drive.redlineRpm - audio.limiterBandRpm and throttle > 0.5 then
 		-- Each cut eases in and out (a raised cosine) rather than switching:
 		-- the hard square wave buzzed.
 		local cut = 0.5 - 0.5 * math.cos(2 * math.pi * ((clock * audio.limiterHz) % 1))
-		gainMul *= 1 - (1 - audio.limiterDipGain) * cut
-		pitchMul *= 1 - audio.limiterPitchDip * cut
+		gain *= 1 - (1 - audio.limiterDipGain) * cut
+		pitch *= 1 - audio.limiterPitchDip * cut
 	end
+	-- The idle's unevenness, gone a little above idle.
+	local idling = math.clamp(1 - (rpm - drive.idleRpm) / 700, 0, 1)
+	rpm += car.lope * idling * (math.sin(clock * 9.1) + 0.7 * math.sin(clock * 23.7 + math.sin(clock * 1.3)))
+	rpm = math.clamp(rpm, drive.idleRpm * 0.92, drive.redlineRpm)
 
 	-- A few frames of smoothing so a stab of throttle does not click.
-	local k = 1 - math.exp(-dt / math.max(audio.gainSmoothSeconds, 1e-3))
-	for _, name in LAYER_NAMES do
-		gains[name] += (target[name] - gains[name]) * k
-	end
-
-	for _, v in voices do
-		-- Power-sum the member layers; EQ is their power-weighted average.
-		local power, low, mid, hi = 0, 0, 0, 0
-		for _, name in v.members do
-			local layer = layers[name]
-			local g = gains[name] * layer.volume
-			local p = g * g
-			power += p
-			low += layer.eq[1] * p
-			mid += layer.eq[2] * p
-			hi += layer.eq[3] * p
-		end
-		local enginePref = Players.LocalPlayer:GetAttribute("AudioEngine")
-		local engineScale = if type(enginePref) == "number" then math.clamp(enginePref, 0, 1) else 1
-		v.sound.Volume = audio.masterVolume * exhaustVolume * math.sqrt(power) * gainMul * engineScale
-		if power > 1e-6 then
-			v.eq.LowGain = low / power
-			v.eq.MidGain = mid / power
-			v.eq.HighGain = hi / power
-		end
-		v.sound.PlaybackSpeed = (rpm / v.refRpm) ^ audio.pitchExponent * pitchMul
-	end
+	heardGain += (gain * ignition - heardGain) * (1 - math.exp(-dt / math.max(audio.gainSmoothSeconds, 1e-3)))
+	v:play(rpm * pitch, math.clamp((rpm - drive.idleRpm) / span, 0, 1), heardLoad, heardGain * exhaustVolume, boost, dt)
 end
 
-function EngineAudio.detach()
-	-- The engine stopping, left on the car to finish playing.
-	local chassis = chassisPart
-	if chassis and chassis.Parent and #voices > 0 then
-		local audio = ConfigLoader.forCar(carId).effects.engineAudio
-		if audio.offSoundId ~= "" then
-			local off = Instance.new("Sound")
-			off.Name = "Engine_off"
-			off.SoundId = audio.offSoundId
-			off.Volume = audio.offVolume
-			off.RollOffMaxDistance = 120
-			off.Parent = chassis
-			off:Play()
-			off.Ended:Once(function()
-				off:Destroy()
-			end)
-		end
+-- `onPart`: only if it is that part's engine (a kit car left for a car of ours,
+-- whose engine may have started already).
+function EngineAudio.detach(onPart: BasePart?)
+	if onPart and chassisPart ~= onPart then
+		return
 	end
-	chassisPart = nil
-	attached = nil
-	lastSimRpm = 0
-	ignition = 0
+	-- The engine stopping, left on the car to finish playing.
+	local off = stopping
+	if off and off:IsDescendantOf(workspace) and ignition > 0 then
+		off.Ended:Once(function()
+			off:Destroy()
+		end)
+		strike(off, ConfigLoader.forCar(carId).effects.engineAudio.offVolume, 1)
+	elseif off then
+		off:Destroy()
+	end
+	stopping = nil
+	if voice then
+		voice:destroy()
+		voice = nil
+	end
+	if knock then
+		knock:Destroy()
+	end
+	if valve then
+		valve:Destroy()
+	end
+	knock, valve = nil, nil
 	if lookConn then
 		lookConn:Disconnect()
 		lookConn = nil
 	end
-	exhaustVolume = 1
-	exhaustCrackle = 1
-	for _, v in voices do
-		v.sound:Destroy()
-	end
-	table.clear(voices)
-	table.clear(gains)
-	if shiftSound then
-		shiftSound:Destroy()
-		shiftSound = nil
-	end
-	clock = 0
-	lastGear = 1
-	lastLoad = 0
+	chassisPart, attached, carId = nil, nil, nil
+	exhaustVolume, exhaustCrackle = 1, 1
+	lastSimRpm, lastGear, lastLoad = 0, 1, 0
 	liftState = DriftControl.newLift()
-	dipUntil = -1
-	blipAt = -math.huge
-	punch = 0
-	heardLoad = 0
-	carId = nil
+	shiftAt, blipAt, valveAt = -math.huge, -math.huge, -math.huge
+	punch, heardLoad, heardGain, ignition, boost, heat, clock = 0, 0, 0, 0, 0, 0, 0
+	caughtAt = nil
 end
 
 return EngineAudio

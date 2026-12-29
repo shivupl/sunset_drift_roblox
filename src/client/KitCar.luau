@@ -46,6 +46,7 @@ local KitLimiter = require(script.Parent.KitLimiter)
 local KitNatl = require(script.Parent.KitNatl)
 local KitSliders = require(script.Parent.KitSliders)
 local KitSway = require(script.Parent.KitSway)
+local KitWorn = require(script.Parent.KitWorn)
 
 local KitCar = {}
 
@@ -605,6 +606,7 @@ local function dress(car: Model)
 			task.defer(showLamps)
 		end))
 	end
+	KitWorn.set(ours, { car = car, seat = seat, shell = shell })
 	shells[car] = {
 		ours = ours,
 		refill = function()

@@ -1459,19 +1459,10 @@ Visual only; the physics never reads any of these. Client-side: skid marks and t
 | skidLifetime | Seconds a mark stays on the road. |
 | skidTransparency | How dark the marks are. |
 | wheelSpinUpRate | How fast a driven wheel that has broken loose visually winds up to engine speed, and how fast a locked wheel stops. |
-| screechSoundId / screechMaxVolume | Looped tire screech, volume and pitch follow rear slip. Empty id = silent. 0.2 since the owner asked for it much mellower (was 0.6); 0 silences it. |
-| screechSlipStartDeg / screechSlipFullDeg | Rear slip where the screech starts and where it is full. 18 / 45 so ordinary cornering is quiet (it used to share smoke's 10 / 35). |
-| screechSpinLevel | Level wheelspin alone holds the screech at (was 0.7). |
-| screechMinPitch / screechMaxPitch / screechEq | Pitch from a light slide to a full one, and EQ in dB (low, mid, high). Lower pitch and a deeper high cut are mellower. |
-| engineAudio.masterVolume | Engine loudness at full load. 0.5 matches the old single loop. |
-| engineAudio.pitchExponent | Each layer plays at (rpm / refRpm) ^ this. 1 is pitch exactly proportional to rpm, right for real loops recorded at refRpm. 1 with the SR20 set; the old single placeholder loop used 0.55 because one loop stretched over 900 to 6800 rpm at 1 sounds sped up. |
-| engineAudio.idleFadeRpm | Idle has faded out this far above idleRpm. Larger = the idle tone lingers into the first pull. |
-| engineAudio.loadBlendStartRpm / loadBlendEndRpm | Low load hands to high load across this range. Lower = the engine sounds strained earlier. |
+| screechSpinLevel | How much wheelspin alone counts in the tyres' sound on our own cars (the rest of the tyres: "Engines, exhaust and tyres" at the end). |
 | engineAudio.gainSmoothSeconds | Smoothing on layer volumes, only to stop clicks. Longer makes throttle stabs sound late. |
 | engineAudio.loadAttackSeconds / loadReleaseSeconds | How fast the layers follow the throttle: pressing blends to on-load over the attack, lifting tapers to overrun over the release. Measured on a lift at 110 km/h: volume 0.50 to 0.26 over about 0.8 s (was inside 50 ms). Longer release = a lazier taper. |
-| engineAudio.layers.{idle, lowLoad, highLoad, overrun} | Per layer: `soundId`, `refRpm` (the rpm it was recorded at), `volume` (relative) and `eq` (dB low/mid/high). Layers sharing an id share one Sound and blend its EQ. Now the SR20 set: idle 1000 on, low load 2000 on, high load 5000 on, overrun 4000 off, EQ flat. Overrun is what lifting off sounds like; in reverse the brake is the load. |
 | engineAudio.shiftDipGain / shiftDipSeconds | Upshift: the engine drops to this fraction of its volume for this long (the torque cut). Measured: 0.50 to 0.26 at each of the 1-2, 2-3 and 3-4 shifts. Lower or longer = a heavier shift. |
-| engineAudio.shiftSoundId / shiftSoundVolume | Optional mechanical thunk played on each upshift. Empty for now. |
 | engineAudio.blipPitch / blipRiseSeconds / blipFallSeconds | Off-throttle downshift: pitch rises by this fraction, then falls back, about 30% louder while it lasts. Braking from 200 km/h blips at 4-3, 3-2 and 2-1 (pitch peaks 1.58 to 1.72, volume 0.25 to 0.32). |
 | engineAudio.crackleMinRpm / crackleMinKmh / crackleLiftFrom | Lifting from above crackleLiftFrom throttle while over both crackleMinKmh and crackleMinRpm starts an exhaust burst in the car's style (`ExhaustStyles`, below the flames table). Throttle back on cuts the rest. Raise the speed or rpm for rarer bursts. The pop sound, its loudness and the 1-3 pops in 0.5 s moved to the Classic style (2026-10-04). |
 | engineAudio.driftFlutterFromDeg / driftFlutterMinKmh | A lift with the car at least this far sideways (12°) and this fast (40 km/h) fires the exhaust style's drift flutter instead of its burst, at any revs: feathering mid-drift flutters the flames while the drift carries on (`drift.featherSeconds`). Measured on the Kamri: three 0.2 s feathers in a held slide, 5 pops each, one flutter and one cut on the server per feather. Lower the angle for flutters on smaller slides. |
@@ -1481,7 +1472,7 @@ Visual only; the physics never reads any of these. Client-side: skid marks and t
 | engineAudio.limiterBandRpm / limiterHz / limiterDipGain / limiterPitchDip | On throttle within the band of redline, the engine eases down to limiterDipGain and back this many times a second, the pitch sagging by limiterPitchDip at the bottom of each cut. 11 Hz to 0.6 with 4%; it was 16 Hz hard cuts to 0.35, a harsh buzz. Lower Hz or a higher dip gain is gentler. |
 | engineAudio.chimeSoundId / chimeVolume / chimeSeconds | Getting in plays this chime for chimeSeconds (the file is a 5.5 s sequence; the first chime is enough). From the store Camry's scripts. Empty id = none. |
 | engineAudio.startSoundId / startVolume / startDelaySeconds / crankSeconds / fadeSeconds | The starter plays startDelaySeconds after getting in; once crankSeconds have passed the engine layers fade in over fadeSeconds, so the car is heard starting. Longer crank = a lazier start. |
-| engineAudio.offSoundId / offVolume | Played on the car when you get out. Empty id = none. |
+| engineAudio.offSoundId / offVolume | Played on the car when you get out. Empty id = none. (Before 2026-12-29 it was a 0.4 s click.) |
 | horn.soundId / volume / rollOffMaxDistance | The horn: H held (L3 on a pad), looped on the server so every player hears it. A car sets its own id in its tuning (the Kruzer 80 and Batrol use the Kruzer's store horn). |
 | lamps.headlightsOnAtStart | Headlights on when you get in (the world is at sunset). G toggles them (D-pad up on a pad). |
 | lamps.headColor / tailColor / brakeColor / reverseColor | Lamp colours. The car's own lamp pieces (HeadLamps, TailLamps, ReverseLamps) turn Neon in these; a textured lens drops its texture while lit. Tail lamps sit at tailColor with the headlights on and brighten to brakeColor braking. An opaque lens reads brighter than a glass one, so such a car sets a darker tailColor in its tuning (the Kruzer 80: 105, 5, 7). Nothing lights the ground. |
@@ -4722,3 +4713,44 @@ The owner: "make real physics with how the body appears to interact with the cha
 | Hailuks | 50 cm | 4.4 | +2.0 / -3.0 | 35.7 cm |
 
 Least room is by the corners of each piece's box, a little lower than the bumper itself.
+
+## Engines, exhaust and tyres (`EngineSounds`, `KitRevs`, `TyreSounds`; 2026-12-29)
+The owner: "really work on the exhuast and overall sounds making the engine exhaust etc sound way better and act way better and more satisfying ... also add tire skretch noises on drifts albeit not too loud and annoying". Branch `temp-sound`. Sound and the dial only: nothing here reaches the car.
+
+**What was wrong.** In HAJWALA, the drive everyone starts in, the kit car was asked which car it is and has no answer: every car had the default four-cylinder, and the exhaust never popped or flamed. Elsewhere most cars had one loop stretched from idle to redline (the Tahu's and the Altema's was called "SciFiRev4"). The revs followed the road alone, so they sank in a slide. The kit's throttle flickers 0 to 0.05 at rest and each flick counted as the gas going on, so it idled at about 1,400. Other players' cars were silent.
+
+| | Before | Now |
+|---|---|---|
+| Recordings per engine | 1 to 4 | 11 to 16, two to four playing at a time |
+| Engines among 18 cars in HAJWALA | 1 | 6 sets, each car its own pitch and tone |
+| Furthest a recording is stretched | up to 6x | about 1.5x |
+| Revs on the gas at 45 degrees, 90 km/h | the road's | 6,100, to 6,750 in a big swing |
+| Idle in the kit car | about 1,400 | 900 |
+| Exhaust pops and flames in HAJWALA | none | on every fast lift, flutter in a slide |
+| Tyres, flat out (rms) | one 1.7 s loop, 0.024 | scrub 0.030 and squeal 0.016, under an engine at 0.074 |
+| Other players' cars | silent | the nearest 3 (2 on a phone) |
+
+How the recordings were chosen: each was read sample by sample in Studio (`AudioPlayer:GetWaveformAsync`), which gives its real revs, its cylinder count, its loudness and whether it loops cleanly. They are free community uploads; their first source is not stated.
+
+`EngineSounds`:
+
+| Field | What it does |
+|---|---|
+| `cars[id].set` | Which engine: `four`, `fourRasp`, `v6`, `sixTurbo`, `v8`, `v8Old`. Swap the word to give a car another. |
+| `cars[id].revs` | The revs heard as a share of the dial's. Lower is deeper. |
+| `cars[id].gain / tone / lope` | Loudness, dB low / mid / high on top of the set's, and how uneven the idle is (the Kabris 40, a new four 12). |
+| `level.on / off` | Loudness at idle and at the top, on and off the gas. The whole engine up or down. |
+| `tone.off / on` | The gas opens the tone up from one to the other. The middle is lifted for phone speakers. |
+| `drive` | Warmth (distortion). More is rougher. |
+| `cabin` | First person: quieter and muffled. |
+| `acts.knock*`, `shiver*` | An upshift's knock, and the revs shivering after it. |
+| `acts.heat*` | Held over 4,800 rpm for 1.8 s the exhaust is hot, and the next lift crackles up to 1.7x as long. |
+| `acts.downshiftPop` | Chance of one pop when it drops a gear off the gas over 80 km/h. 0 turns it off. |
+| `acts.valve*`, `boost*` | The turbo cars' blow-off and whistle (Batrol, Kruzer 80, Kruzer 300). |
+| `others` | How many other cars are heard, from how near, how loud. |
+
+`KitRevs.config` (every drive; our own cars' sim said 900 rpm at 180 km/h in a slide on the gas): `slideRpm` / `swingRpm` (what the gas holds in a slide), `fallRpmS` (how fast letting go drops it: lower hangs longer), `riseRpmS`, `launchRpm`, `wanderRpm`.
+
+`TyreSounds`: `scrub.level` and `squeal.level` are the volume (squeal is the shrill half: turn that down first), `scrubDeg` / `squealDeg` and `scrubKmh` / `squealKmh` when each starts and is full, `tone` the high cut, `chirp` the short bite on swapping sides or spinning up, `sand` off the road.
+
+The pops themselves are still `ExhaustStyles`; when they come is `effects.engineAudio.crackle*`. The settings' ENGINE slider moves the engine, the EXHAUST one the pops, tyres and wind.

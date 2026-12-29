@@ -582,9 +582,10 @@ end
 
 -- How much a burst is scaled: the exhaust's crackleChance through the
 -- style's chanceGain, times the rev factor (EngineAudio: fewer pops lifting
--- from lower revs).
+-- from lower revs). Over 1 the exhaust is hot (EngineAudio, 2026-12-29), and
+-- every style crackles longer for it.
 function ExhaustStyles.scaleFor(style: Style, crackleChance: number, rev: number): number
-	local r = if style.revScaled == false then 1 else rev
+	local r = if style.revScaled == false then math.max(1, rev) else rev
 	return math.clamp((1 + (crackleChance - 1) * style.chanceGain) * r, 0, ExhaustStyles.maxScale)
 end
 

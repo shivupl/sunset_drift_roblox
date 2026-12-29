@@ -1,5 +1,5 @@
 --!strict
--- Drift feedback on the driver's client: skid marks and the screech, driven
+-- Drift feedback on the driver's client: skid marks and the tyres' sound, driven
 -- by the per-wheel state the sim already reports. Everything here is visual.
 -- The physics never reads it, and it only runs for the car this client is
 -- driving. Tyre smoke is TireSmoke's, on every car.
@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleRig = require(Shared.VehicleRig)
+local TyreVoice = require(script.Parent.TyreVoice)
 
 type VehicleState = Types.VehicleState
 type WheelState = Types.WheelState
@@ -26,8 +27,8 @@ local DriftEffects = {}
 
 local wheels: { WheelFx } = {}
 local folder: Folder? = nil
-local screech: Sound? = nil
-local screechLevel = 0
+local tyres: TyreVoice.Voice? = nil
+local lastAt = 0
 local carId: string? = nil -- the car attached, so a car's tuning overrides apply here too
 
 local WHEEL_DEFS = VehicleRig.WHEELS
@@ -54,21 +55,6 @@ local function makeTrail(a0: Attachment, a1: Attachment, cfg: typeof(ConfigLoade
 	return t
 end
 
-local function makeSound(parent: BasePart, name: string, id: string, volume: number): Sound?
-	if id == "" then
-		return nil
-	end
-	local s = Instance.new("Sound")
-	s.Name = name
-	s.SoundId = id
-	s.Looped = true
-	s.Volume = 0
-	s.RollOffMaxDistance = 120
-	s.Parent = parent
-	s:Play()
-	return s
-end
-
 function DriftEffects.attach(model: Model)
 	DriftEffects.detach()
 	local id = model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
@@ -79,15 +65,7 @@ function DriftEffects.attach(model: Model)
 	end
 	local rig = VehicleRig.handles(model)
 	local chassis = rig.chassis
-	screech = makeSound(chassis, "Screech", cfg.effects.screechSoundId, cfg.effects.screechMaxVolume)
-	if screech then
-		-- Take the shrill top off the skid loop.
-		local eq = Instance.new("EqualizerSoundEffect")
-		eq.LowGain = cfg.effects.screechEq[1]
-		eq.MidGain = cfg.effects.screechEq[2]
-		eq.HighGain = cfg.effects.screechEq[3]
-		eq.Parent = screech
-	end
+	tyres = TyreVoice.new(chassis, model)
 	local mps = cfg.units.metersPerStud
 	local f = Instance.new("Folder")
 	f.Name = "DriftEffects"
@@ -145,20 +123,17 @@ function DriftEffects.update(state: VehicleState)
 		w.trail.Enabled = ws.grounded and moving and (slip >= cfg.skidSlipDeg or ws.saturated)
 	end
 
-	-- Screech follows the louder of the two rears, smoothed so it swells and
-	-- fades rather than clicking on and off.
-	if screech then
+	-- The tyres' sound (TyreVoice): by the louder of the two rears' slip, the
+	-- way it is going, and silent with both off the ground.
+	local voice = tyres
+	if voice then
 		local rl, rr = state.wheels[3], state.wheels[4]
 		local slip = math.max(math.abs(rl.slipAngleDeg), math.abs(rr.slipAngleDeg))
-		local target = if state.speedMps >= cfg.smokeMinSpeedMps
-			then math.clamp((slip - cfg.screechSlipStartDeg) / (cfg.screechSlipFullDeg - cfg.screechSlipStartDeg), 0, 1)
-			else 0
-		if (rl.saturated or rr.saturated) and state.speedMps >= cfg.smokeMinSpeedMps then
-			target = math.max(target, cfg.screechSpinLevel)
-		end
-		screechLevel += (target - screechLevel) * 0.25
-		screech.Volume = cfg.screechMaxVolume * screechLevel
-		screech.PlaybackSpeed = cfg.screechMinPitch + (cfg.screechMaxPitch - cfg.screechMinPitch) * screechLevel
+		local way = if state.driftAngleDeg < 0 then -1 else 1
+		local now = os.clock()
+		local spin = if (rl.saturated or rr.saturated) and state.throttle > 0.5 then cfg.screechSpinLevel * 100 else 0
+		voice:play(slip * way, math.abs(state.speedKmh), spin, rl.grounded or rr.grounded, 1, math.min(now - lastAt, 0.1))
+		lastAt = now
 	end
 end
 
@@ -167,11 +142,10 @@ function DriftEffects.detach()
 		w.trail.Enabled = false
 	end
 	table.clear(wheels)
-	if screech then
-		screech:Destroy()
-		screech = nil
+	if tyres then
+		tyres:destroy()
+		tyres = nil
 	end
-	screechLevel = 0
 	if folder then
 		local chassis = folder.Parent
 		folder:Destroy()

@@ -3,18 +3,14 @@
 -- and it falls, and from high revs the exhaust on the car pops and flames
 -- (ref/garage-store-presentation.md §5.1, "Sound is the main feedback";
 -- GarageConfig.rev). The turntable car is a still model with no engine of
--- its own (GarageView.staticCar), so the note is made here from the same
--- loops the car drives with (CarConfig.effects.engineAudio.layers),
--- blended the way EngineAudio blends them: idle against the rest by rpm,
--- low against high load by rpm, on-load against overrun by whether REV is
--- held. The exhaust showing sets its level (its engineVolume), so a tip
+-- its own (GarageView.staticCar), so it gets the same EngineVoice it drives
+-- with (Shared.EngineSounds). The exhaust showing sets its level (its engineVolume), so a tip
 -- that is only tried on is heard before it is bought.
 --
 -- GaragePanel attaches it to each preview car and draws the button
 -- (Rev.button). Sound only: the view's lights rose with the revs at first
 -- and that went with the garage's other light effects (the owner,
 -- 2026-11-11: "sparkles/light flashes etc" are "not great").
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -27,6 +23,7 @@ local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 
 local Client = script.Parent.Parent
 local ExhaustPops = require(Client:WaitForChild("ExhaustPops"))
+local EngineVoice = require(Client:WaitForChild("EngineVoice"))
 local UI = Client:WaitForChild("UI")
 local Loc = require(UI:WaitForChild("Loc"))
 local Make = require(UI:WaitForChild("Make"))
@@ -36,17 +33,10 @@ local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 
 local Rev = {}
 
-type Layer = { soundId: string, refRpm: number, volume: number, eq: { number } }
-type Voice = { sound: Sound, refRpm: number, members: { string } }
-
-local LAYER_NAMES = { "idle", "lowLoad", "highLoad", "overrun" }
-local HALF_PI = math.pi / 2
-
 local model: Model? = nil
 local carId: string? = nil
 local lookOf: (() -> CarLook.Look)? = nil
-local voices: { Voice } = {}
-local gains: { [string]: number } = {}
+local voice: EngineVoice.Voice? = nil
 local conn: RBXScriptConnection? = nil
 
 -- REV held (the button, the key), and held by a blip until this os.clock().
@@ -64,7 +54,8 @@ end
 
 local function step(dt: number)
 	local m, id = model, carId
-	if not m or not m.Parent or #voices == 0 then
+	local v = voice
+	if not m or not m.Parent or not v then
 		return
 	end
 	local cfg = ConfigLoader.forCar(id)
@@ -97,34 +88,9 @@ local function step(dt: number)
 	local k = math.min(1, dt / math.max(rev.fadeSeconds, 1e-3))
 	level += (want - level) * k
 
-	local offIdle = math.clamp((rpm - drive.idleRpm) / audio.idleFadeRpm, 0, 1) * HALF_PI
-	local high = math.clamp((rpm - audio.loadBlendStartRpm) / (audio.loadBlendEndRpm - audio.loadBlendStartRpm), 0, 1) * HALF_PI
-	local running = math.sin(offIdle)
-	local target: { [string]: number } = {
-		idle = math.cos(offIdle),
-		lowLoad = running * math.sin(load * HALF_PI) * math.cos(high),
-		highLoad = running * math.sin(load * HALF_PI) * math.sin(high),
-		overrun = running * math.cos(load * HALF_PI),
-	}
-	local smooth = 1 - math.exp(-dt / math.max(audio.gainSmoothSeconds, 1e-3))
 	local item = CarLook.item(if lookOf then lookOf() else {}, "exhaust")
-	local exhaustVolume = item.engineVolume or 1
-	local layers = (cfg.effects.engineAudio.layers :: any) :: { [string]: Layer }
-	local rest = rev.restGain
-	for _, name in LAYER_NAMES do
-		gains[name] = (gains[name] or 0) + (target[name] - (gains[name] or 0)) * smooth
-	end
-	for _, v in voices do
-		local power = 0
-		for _, name in v.members do
-			local g = gains[name] * layers[name].volume
-			power += g * g
-		end
-		local enginePref = Players.LocalPlayer:GetAttribute("AudioEngine")
-		local engineScale = if type(enginePref) == "number" then math.clamp(enginePref, 0, 1) else 1
-		v.sound.Volume = audio.masterVolume * exhaustVolume * math.sqrt(power) * (rest + (rev.gain - rest) * level) * engineScale
-		v.sound.PlaybackSpeed = (rpm / v.refRpm) ^ audio.pitchExponent
-	end
+	local gain = (item.engineVolume or 1) * (rev.restGain + (rev.gain - rev.restGain) * level)
+	v:play(rpm, (rpm - drive.idleRpm) / math.max(drive.redlineRpm - drive.idleRpm, 1), load, gain, load * revs, dt)
 end
 
 -- Off the car: its sounds go, the revs are forgotten.
@@ -134,11 +100,10 @@ function Rev.detach()
 		c:Disconnect()
 		conn = nil
 	end
-	for _, v in voices do
-		v.sound:Destroy()
+	if voice then
+		voice:destroy()
+		voice = nil
 	end
-	table.clear(voices)
-	table.clear(gains)
 	model, carId, lookOf = nil, nil, nil
 	held, blipUntil, climb, wasDown, load, level = false, 0, 0, false, 0, 0
 end
@@ -156,32 +121,7 @@ function Rev.attach(m: Model, id: string, look: () -> CarLook.Look)
 		return
 	end
 	model, carId, lookOf = m, id, look
-	local layers = (cfg.effects.engineAudio.layers :: any) :: { [string]: Layer }
-	-- Layers sharing a loop share one Sound (EngineAudio: copies of one loop
-	-- drift and comb).
-	local byId: { [string]: Voice } = {}
-	for _, name in LAYER_NAMES do
-		local layer = layers[name]
-		gains[name] = 0
-		if layer and layer.soundId ~= "" then
-			local voice = byId[layer.soundId]
-			if not voice then
-				local s = Instance.new("Sound")
-				s.Name = "Rev_" .. name
-				s.SoundId = layer.soundId
-				s.Looped = true
-				s.Volume = 0
-				s.RollOffMaxDistance = 120
-				s.Parent = handles.chassis
-				s:Play()
-				local v: Voice = { sound = s, refRpm = layer.refRpm, members = {} }
-				byId[layer.soundId] = v
-				table.insert(voices, v)
-				voice = v
-			end
-			table.insert(voice.members, name)
-		end
-	end
+	voice = EngineVoice.new(handles.chassis, id)
 	conn = RunService.RenderStepped:Connect(step)
 end
 

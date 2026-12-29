@@ -41,6 +41,7 @@ local ExhaustStyles = require(Shared:WaitForChild("ExhaustStyles"))
 local ExhaustSputter = require(Shared:WaitForChild("ExhaustSputter"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local ExhaustFlames = require(script.Parent:WaitForChild("ExhaustFlames"))
+local KitWorn = require(script.Parent:WaitForChild("KitWorn"))
 
 local ExhaustPops = {}
 
@@ -81,7 +82,13 @@ local function watch(model: Model)
 	end)
 end
 
+-- The part a car's pops are heard from: its chassis, or the seat of the kit
+-- car that wears it.
 local function chassisOf(model: Model): BasePart?
+	local worn = KitWorn.of(model)
+	if worn then
+		return worn.seat
+	end
 	local ok, handles = pcall(VehicleRig.handles, model)
 	return if ok then handles.chassis else nil
 end

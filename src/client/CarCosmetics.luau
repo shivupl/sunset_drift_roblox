@@ -38,6 +38,7 @@ local PaintLooks = require(Shared:WaitForChild("PaintLooks"))
 local Pearl = require(Shared:WaitForChild("Pearl"))
 local PearlPaint = require(script.Parent:WaitForChild("PearlPaint"))
 local CarKit = require(script.Parent:WaitForChild("CarKit"))
+local KitWorn = require(script.Parent:WaitForChild("KitWorn"))
 local CarMods = require(Shared:WaitForChild("CarMods"))
 local MeshData = require(Shared:WaitForChild("MeshData"))
 local ExhaustTips = require(Shared:WaitForChild("CosmeticMeshes"):WaitForChild("ExhaustTips"))
@@ -1021,6 +1022,11 @@ function CarCosmetics.outlets(model: Model): { Attachment }
 	local body = if ok then handles.body else nil
 	local folder = body and body:FindFirstChild("LookExhaust")
 	local holder = folder and folder:FindFirstChild(OUTLETS)
+	-- Worn by a kit car, the pipes seen are the copy's.
+	local worn = KitWorn.of(model)
+	if worn then
+		holder = worn.shell:FindFirstChild(OUTLETS)
+	end
 	if not holder then
 		return out
 	end
