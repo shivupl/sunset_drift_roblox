@@ -25,12 +25,106 @@ TyreSounds.defaultVolume = 0.5
 
 -- `level` is how loud each comes out (rms) at its most, next to the engine's
 -- 0.074 flat out. These are the knobs for louder or softer. Raised with the
--- slider: the scrub was 0.030, the squeal 0.016, sand 0.026, the chirp 0.10.
-TyreSounds.scrub = { id = "rbxassetid://88741859649592", rms = 0.156, level = 0.048 } :: Loop
-TyreSounds.squeal = { id = "rbxassetid://127635581289128", rms = 0.451, level = 0.036 } :: Loop
+-- slider: the first set's scrub was 0.030, its squeal 0.016, sand 0.026, the
+-- chirp 0.10.
 TyreSounds.sand = { id = "rbxassetid://136328830019913", rms = 0.171, level = 0.036 } :: Loop
--- dB low / mid / high over all of it: the hiss and the whistle taken off.
-TyreSounds.tone = { 1, -1, -10 }
+
+-- The sounds to choose from (the owner, 2026-12-30: "make some options for the
+-- tire sounds im not a fan of this one, make a toggle button on the hud for
+-- them"). The HUD's TYRES button (client TyreSwitch) steps through them, on
+-- the LocalPlayer attribute `TyreSound`. Once one is picked the rest go, and
+-- the button with them.
+-- `scrub` is there all through a slide, `squeal` (where there is one) comes
+-- on top with angle and speed. `pitch`: at the least and the most speed.
+-- `tone`: dB low / mid / high. `chirp`: how much of the bite on a swap.
+export type Set = {
+	name: string,
+	scrub: Loop,
+	squeal: Loop?,
+	scrubPitch: { number },
+	squealPitch: { number },
+	tone: { number },
+	chirp: number,
+}
+TyreSounds.choice = "TyreSound"
+TyreSounds.sets = {
+	-- 1: the first build, a broad scrub with a dry squeal over it.
+	{
+		name = "NOW",
+		scrub = { id = "rbxassetid://88741859649592", rms = 0.156, level = 0.048 },
+		squeal = { id = "rbxassetid://127635581289128", rms = 0.451, level = 0.036 },
+		scrubPitch = { 0.84, 1.0 },
+		squealPitch = { 0.86, 0.98 },
+		tone = { 1, -1, -10 },
+		chirp = 1,
+	},
+	-- 2: low rubber, no squeal at all (strongest at 460 Hz, two thirds of it
+	-- under 700).
+	{
+		name = "DEEP",
+		scrub = { id = "rbxassetid://103922979659462", rms = 0.271, level = 0.064 },
+		scrubPitch = { 0.86, 1.06 },
+		squealPitch = { 1, 1 },
+		tone = { 2, 0, -8 },
+		chirp = 0,
+	},
+	-- 3: a slide that rises and falls by itself (620 Hz, its level swinging
+	-- between a half and one and a third).
+	{
+		name = "STREET",
+		scrub = { id = "rbxassetid://79377891769567", rms = 0.097, level = 0.058 },
+		scrubPitch = { 0.92, 1.1 },
+		squealPitch = { 1, 1 },
+		tone = { 1, 0, -6 },
+		chirp = 0.5,
+	},
+	-- 4: the loop the game had before this branch, with a clear squeal on the
+	-- big angles.
+	{
+		name = "CLASSIC",
+		scrub = { id = "rbxassetid://4842084452", rms = 0.119, level = 0.046 },
+		squeal = { id = "rbxassetid://109487442763183", rms = 0.214, level = 0.026 },
+		scrubPitch = { 0.9, 1.06 },
+		squealPitch = { 0.84, 0.98 },
+		tone = { 0, 0, -6 },
+		chirp = 0.7,
+	},
+	-- 5: the kit car's own (the A-Chassis road sound), which hajwala games on
+	-- that kit play. The kit runs it at 1.2.
+	{
+		name = "KIT",
+		scrub = { id = "rbxassetid://2458731104", rms = 0.365, level = 0.048 },
+		scrubPitch = { 1.05, 1.25 },
+		squealPitch = { 1, 1 },
+		tone = { 0, 0, -3 },
+		chirp = 0,
+	},
+	-- 6: the long clean squeal of a video, low rubber under it.
+	{
+		name = "SQUEAL",
+		scrub = { id = "rbxassetid://103922979659462", rms = 0.271, level = 0.034 },
+		squeal = { id = "rbxassetid://87205889491249", rms = 0.361, level = 0.042 },
+		scrubPitch = { 0.86, 1.06 },
+		squealPitch = { 0.86, 1.04 },
+		tone = { 1, 0, -5 },
+		chirp = 0.5,
+	},
+	-- 7: airy, a burnout's hiss (a fifth of it over 3,500 Hz, no strong tone).
+	{
+		name = "SMOKY",
+		scrub = { id = "rbxassetid://131503712975155", rms = 0.119, level = 0.044 },
+		scrubPitch = { 0.8, 0.98 },
+		squealPitch = { 1, 1 },
+		tone = { 3, 0, -2 },
+		chirp = 0,
+	},
+} :: { Set }
+
+-- The set an attribute's value means (nil or nonsense: the first).
+function TyreSounds.set(choice: any): (Set, number)
+	local n = if type(choice) == "number" and TyreSounds.sets[choice] then choice else 1
+	return TyreSounds.sets[n], n
+end
 
 -- How far sideways (degrees) and how fast (km/h) each starts and is full.
 TyreSounds.scrubDeg = { 12, 38 }
@@ -44,9 +138,8 @@ TyreSounds.spinSqueal = 0.25
 -- Rolling on sand is heard a little without a slide.
 TyreSounds.sandRoll = 0.35
 TyreSounds.sandRollKmh = 90
--- Pitch at the least and the most, and how far it wanders.
-TyreSounds.scrubPitch = { 0.84, 1.0 }
-TyreSounds.squealPitch = { 0.86, 0.98 }
+-- Sand's pitch at the least and the most speed, and how far every pitch wanders.
+TyreSounds.sandPitch = { 0.84, 1.0 }
 TyreSounds.wander = 0.025
 TyreSounds.levelWander = 0.14
 -- How fast it comes and goes, seconds.
