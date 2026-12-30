@@ -3,128 +3,41 @@
 -- chirps (temp-sound, 2026-12-29; the owner: "also add tire skretch noises on
 -- drifts albeit not too loud and annoying").
 --
--- The one loop before was a 1.7 s recording at one pitch, which is what made
--- it a "screechy tire noise" (the owner, 2026-09-22) and then, turned down to
--- a third, hardly there. Two things keep this one from grating. The louder
--- half is a low, broad scrub (a third of it under 700 Hz, no one tone over a
--- third of it), and the squeal above it only comes with real angle and speed.
--- And the pitch and level drift a little all the time, on loops of different
--- lengths, so it never repeats.
+-- The first build here (a broad scrub under a dry squeal) was "not a fan of
+-- this one"; of seven to choose from the owner took CLASSIC (2026-12-30: "go
+-- with classic tire squeal, start at 70% volume"): the loop the game had
+-- before, low in every slide, with a clear squeal on top that only comes with
+-- real angle and speed. What keeps it from the "screechy tire noise" of
+-- 2026-09-22: the squeal is the smaller half, the top is turned down, and the
+-- pitch and level drift a little all the time, on loops of different lengths.
+-- (The other six are in git, c880353.)
 
 local TyreSounds = {}
 
 export type Loop = { id: string, rms: number, level: number }
 
--- The settings' TIRES volume (LocalPlayer attribute `AudioTyres`, 0 to 1) where
--- the player has not moved it. The levels below are what is heard there; all
--- the way up is twice that. The owner, 2026-12-30: "the tire scretches are a
--- bit too soft, add another volume konb to the settings for it and default it
--- to 50%".
+-- The settings' TIRES volume (LocalPlayer attribute `AudioTyres`, 0 to 1).
+-- `defaultVolume` is where it stands until the player moves it; at
+-- `levelsAt` the levels below are what is heard, all the way up is twice that.
+-- The owner, 2026-12-30: "add another volume konb to the settings for it and
+-- default it to 50%", then "start at 70% volume" (1.4 times as loud as 50%).
 TyreSounds.attribute = "AudioTyres"
-TyreSounds.defaultVolume = 0.5
+TyreSounds.defaultVolume = 0.7
+TyreSounds.levelsAt = 0.5
 
 -- `level` is how loud each comes out (rms) at its most, next to the engine's
--- 0.074 flat out. These are the knobs for louder or softer. Raised with the
--- slider: the first set's scrub was 0.030, its squeal 0.016, sand 0.026, the
--- chirp 0.10.
+-- 0.074 flat out. These are the knobs for louder or softer: `scrub` is there
+-- all through a slide, `squeal` is the shrill half on top (turn it down
+-- first).
+TyreSounds.scrub = { id = "rbxassetid://4842084452", rms = 0.119, level = 0.046 } :: Loop
+TyreSounds.squeal = { id = "rbxassetid://109487442763183", rms = 0.214, level = 0.026 } :: Loop
 TyreSounds.sand = { id = "rbxassetid://136328830019913", rms = 0.171, level = 0.036 } :: Loop
-
--- The sounds to choose from (the owner, 2026-12-30: "make some options for the
--- tire sounds im not a fan of this one, make a toggle button on the hud for
--- them"). The HUD's TYRES button (client TyreSwitch) steps through them, on
--- the LocalPlayer attribute `TyreSound`. Once one is picked the rest go, and
--- the button with them.
--- `scrub` is there all through a slide, `squeal` (where there is one) comes
--- on top with angle and speed. `pitch`: at the least and the most speed.
--- `tone`: dB low / mid / high. `chirp`: how much of the bite on a swap.
-export type Set = {
-	name: string,
-	scrub: Loop,
-	squeal: Loop?,
-	scrubPitch: { number },
-	squealPitch: { number },
-	tone: { number },
-	chirp: number,
-}
-TyreSounds.choice = "TyreSound"
-TyreSounds.sets = {
-	-- 1: the first build, a broad scrub with a dry squeal over it.
-	{
-		name = "NOW",
-		scrub = { id = "rbxassetid://88741859649592", rms = 0.156, level = 0.048 },
-		squeal = { id = "rbxassetid://127635581289128", rms = 0.451, level = 0.036 },
-		scrubPitch = { 0.84, 1.0 },
-		squealPitch = { 0.86, 0.98 },
-		tone = { 1, -1, -10 },
-		chirp = 1,
-	},
-	-- 2: low rubber, no squeal at all (strongest at 460 Hz, two thirds of it
-	-- under 700).
-	{
-		name = "DEEP",
-		scrub = { id = "rbxassetid://103922979659462", rms = 0.271, level = 0.064 },
-		scrubPitch = { 0.86, 1.06 },
-		squealPitch = { 1, 1 },
-		tone = { 2, 0, -8 },
-		chirp = 0,
-	},
-	-- 3: a slide that rises and falls by itself (620 Hz, its level swinging
-	-- between a half and one and a third).
-	{
-		name = "STREET",
-		scrub = { id = "rbxassetid://79377891769567", rms = 0.097, level = 0.058 },
-		scrubPitch = { 0.92, 1.1 },
-		squealPitch = { 1, 1 },
-		tone = { 1, 0, -6 },
-		chirp = 0.5,
-	},
-	-- 4: the loop the game had before this branch, with a clear squeal on the
-	-- big angles.
-	{
-		name = "CLASSIC",
-		scrub = { id = "rbxassetid://4842084452", rms = 0.119, level = 0.046 },
-		squeal = { id = "rbxassetid://109487442763183", rms = 0.214, level = 0.026 },
-		scrubPitch = { 0.9, 1.06 },
-		squealPitch = { 0.84, 0.98 },
-		tone = { 0, 0, -6 },
-		chirp = 0.7,
-	},
-	-- 5: the kit car's own (the A-Chassis road sound), which hajwala games on
-	-- that kit play. The kit runs it at 1.2.
-	{
-		name = "KIT",
-		scrub = { id = "rbxassetid://2458731104", rms = 0.365, level = 0.048 },
-		scrubPitch = { 1.05, 1.25 },
-		squealPitch = { 1, 1 },
-		tone = { 0, 0, -3 },
-		chirp = 0,
-	},
-	-- 6: the long clean squeal of a video, low rubber under it.
-	{
-		name = "SQUEAL",
-		scrub = { id = "rbxassetid://103922979659462", rms = 0.271, level = 0.034 },
-		squeal = { id = "rbxassetid://87205889491249", rms = 0.361, level = 0.042 },
-		scrubPitch = { 0.86, 1.06 },
-		squealPitch = { 0.86, 1.04 },
-		tone = { 1, 0, -5 },
-		chirp = 0.5,
-	},
-	-- 7: airy, a burnout's hiss (a fifth of it over 3,500 Hz, no strong tone).
-	{
-		name = "SMOKY",
-		scrub = { id = "rbxassetid://131503712975155", rms = 0.119, level = 0.044 },
-		scrubPitch = { 0.8, 0.98 },
-		squealPitch = { 1, 1 },
-		tone = { 3, 0, -2 },
-		chirp = 0,
-	},
-} :: { Set }
-
--- The set an attribute's value means (nil or nonsense: the first).
-function TyreSounds.set(choice: any): (Set, number)
-	local n = if type(choice) == "number" and TyreSounds.sets[choice] then choice else 1
-	return TyreSounds.sets[n], n
-end
+-- The pitch of each at the least and the most speed.
+TyreSounds.scrubPitch = { 0.9, 1.06 }
+TyreSounds.squealPitch = { 0.84, 0.98 }
+TyreSounds.sandPitch = { 0.84, 1.0 }
+-- The tone of all of it: dB low / mid / high.
+TyreSounds.tone = { 0, 0, -6 }
 
 -- How far sideways (degrees) and how fast (km/h) each starts and is full.
 TyreSounds.scrubDeg = { 12, 38 }
@@ -138,8 +51,7 @@ TyreSounds.spinSqueal = 0.25
 -- Rolling on sand is heard a little without a slide.
 TyreSounds.sandRoll = 0.35
 TyreSounds.sandRollKmh = 90
--- Sand's pitch at the least and the most speed, and how far every pitch wanders.
-TyreSounds.sandPitch = { 0.84, 1.0 }
+-- How far every pitch and level wanders.
 TyreSounds.wander = 0.025
 TyreSounds.levelWander = 0.14
 -- How fast it comes and goes, seconds.
@@ -151,7 +63,7 @@ TyreSounds.release = 0.22
 TyreSounds.chirp = {
 	id = "rbxassetid://9126103903",
 	cuts = { { 0.66, 0.93 }, { 1.36, 1.74 } },
-	volume = 0.18,
+	volume = 0.126,
 	pitch = { 0.82, 0.96 },
 	everySeconds = 1.1,
 	-- A swap: from this far one way to this far the other, inside `withinS`.
@@ -170,7 +82,7 @@ end
 -- What the player's TIRES volume does to the levels above (nil: not moved).
 function TyreSounds.gain(volume: any): number
 	local v = if type(volume) == "number" then math.clamp(volume, 0, 1) else TyreSounds.defaultVolume
-	return v / TyreSounds.defaultVolume
+	return v / TyreSounds.levelsAt
 end
 
 -- How much of each, 0 to 1: scrub, squeal, sand. `spinKmh`: how much faster

@@ -82,14 +82,10 @@ return function(t: any)
 	t.ok(a == 0, "rolling backwards is quiet")
 	a, b, c = TyreSounds.levels(50, 90, 0, true)
 	t.ok(a == 0 and b == 0 and c > 0.9, "sand sounds like sand")
-	t.near(TyreSounds.gain(nil), 1, 1e-6, "the tyres' volume unmoved is the levels as set")
+	t.near(TyreSounds.gain(0.5), 1, 1e-6, "the tyres' volume at half is the levels as set")
+	t.near(TyreSounds.gain(nil), 1.4, 1e-6, "unmoved it stands at 70%, which is louder than half")
 	t.near(TyreSounds.gain(1), 2, 1e-6, "all the way up is twice that")
 	t.near(TyreSounds.gain(0), 0, 1e-6, "and all the way down is silent")
-	for n, set in TyreSounds.sets do
-		local got, at = TyreSounds.set(n)
-		t.ok(got == set and at == n, `tyre sound {n} is the one picked`)
-		t.ok(set.scrub.rms > 0 and set.scrub.level > 0 and set.scrub.level < 0.074, `{set.name} stays under the engine`)
-	end
-	local _, first = TyreSounds.set(nil)
-	t.ok(first == 1 and select(2, TyreSounds.set(99)) == 1, "nothing picked is the first")
+	t.ok(TyreSounds.scrub.level * TyreSounds.gain(nil) < 0.074, "unmoved the tyres stay under the engine")
+	t.ok(TyreSounds.squeal.level < TyreSounds.scrub.level, "the shrill half is the smaller one")
 end

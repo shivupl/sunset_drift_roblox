@@ -255,7 +255,7 @@ local CLOCK_COLORS = ColorSequence.new({
 -- The four volumes the game reads (EngineAudio, SpeedFeel and ExhaustPops,
 -- TyreVoice, UI/Sound). `unset`: what one stands at until it is moved. The
 -- tyres' was added 2026-12-30 (the owner: "add another volume konb to the
--- settings for it and default it to 50%").
+-- settings for it and default it to 50%"; then "start at 70% volume").
 type Audio = { attr: string, key: string, icon: number?, unset: number }
 local AUDIO: { Audio } = {
 	{ attr = "AudioEngine", key = "settings.engine", icon = ICON.engine, unset = 1 },
