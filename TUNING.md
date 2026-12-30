@@ -4721,36 +4721,43 @@ The owner: "really work on the exhuast and overall sounds making the engine exha
 
 | | Before | Now |
 |---|---|---|
-| Recordings per engine | 1 to 4 | 11 to 16, two to four playing at a time |
-| Engines among 18 cars in HAJWALA | 1 | 6 sets, each car its own pitch and tone |
-| Furthest a recording is stretched | up to 6x | about 1.5x |
+| The engine in HAJWALA | the owner's four-cylinder, 4 recordings | the same one, 7 recordings, two to four playing at a time |
 | Revs on the gas at 45 degrees, 90 km/h | the road's | 6,100, to 6,750 in a big swing |
 | Idle in the kit car | about 1,400 | 900 |
 | Exhaust pops and flames in HAJWALA | none | on every fast lift, flutter in a slide |
-| Tyres, flat out (rms) | one 1.7 s loop, 0.024 | scrub 0.030 and squeal 0.016, under an engine at 0.074 |
+| Tyres, flat out (rms) | one 1.7 s loop, 0.024 | scrub 0.048 and squeal 0.036, under an engine at 0.074 (0.030 and 0.016 until 2026-12-30) |
 | Other players' cars | silent | the nearest 3 (2 on a phone) |
 
 How the recordings were chosen: each was read sample by sample in Studio (`AudioPlayer:GetWaveformAsync`), which gives its real revs, its cylinder count, its loudness and whether it loops cleanly. They are free community uploads; their first source is not stated.
+
+**One engine, no added parts (2026-12-30).** For a day each kind of car had its own recordings, and the desert cars a turbo's whistle and blow-off. The owner: "why does the camry sound like it has a supercharger in it", "even the kruzer 300 sounds like it has a turbo in it. make sure you dont alter the sounds themselves just upgraded how they sound/woork. stuff like adding turbos, superchargers etc dont do that". They were right about the Kamri: the V6 came from a pack named for a sports car that is often supercharged. How much of the sound over 600 Hz sits in its one strongest tone:
+
+| Recording | In one tone |
+|---|---|
+| The engine now, on the gas (988 to 4,955 rpm) | 7 to 19% |
+| The V6 (Kamri 07, Kamri Lux, Altema, Hailuks) at 4,800 | 25% |
+| The turbo six (Batrol, Kruzers) at 5,000 to 7,000 | 40 to 43% |
+| This engine's own 6,000 rpm recording, also added that day and out again | 36% |
+
+A slide holds the revs at 6,000 to 6,750, so that last one whined in every car. The old sets are in git (ba5efc5).
 
 `EngineSounds`:
 
 | Field | What it does |
 |---|---|
-| `cars[id].set` | Which engine: `four`, `fourRasp`, `v6`, `sixTurbo`, `v8`, `v8Old`. Swap the word to give a car another. |
-| `cars[id].revs` | The revs heard as a share of the dial's. Lower is deeper. |
-| `cars[id].gain / tone / lope` | Loudness, dB low / mid / high on top of the set's, and how uneven the idle is (the Kabris 40, a new four 12). |
+| `engine.on / off` | The recordings, on and off the gas, lowest first, each with its measured revs and loudness. |
+| `lope` | How uneven the idle is, rpm up and down. |
 | `level.on / off` | Loudness at idle and at the top, on and off the gas. The whole engine up or down. |
 | `tone.off / on` | The gas opens the tone up from one to the other. The middle is lifted for phone speakers. |
 | `drive` | Warmth (distortion). More is rougher. |
 | `cabin` | First person: quieter and muffled. |
-| `acts.knock*`, `shiver*` | An upshift's knock, and the revs shivering after it. |
+| `acts.shiver*` | The revs shivering after an upshift. |
 | `acts.heat*` | Held over 4,800 rpm for 1.8 s the exhaust is hot, and the next lift crackles up to 1.7x as long. |
 | `acts.downshiftPop` | Chance of one pop when it drops a gear off the gas over 80 km/h. 0 turns it off. |
-| `acts.valve*`, `boost*` | The turbo cars' blow-off and whistle (Batrol, Kruzer 80, Kruzer 300). |
 | `others` | How many other cars are heard, from how near, how loud. |
 
 `KitRevs.config` (every drive; our own cars' sim said 900 rpm at 180 km/h in a slide on the gas): `slideRpm` / `swingRpm` (what the gas holds in a slide), `fallRpmS` (how fast letting go drops it: lower hangs longer), `riseRpmS`, `launchRpm`, `wanderRpm`.
 
-`TyreSounds`: `scrub.level` and `squeal.level` are the volume (squeal is the shrill half: turn that down first), `scrubDeg` / `squealDeg` and `scrubKmh` / `squealKmh` when each starts and is full, `tone` the high cut, `chirp` the short bite on swapping sides or spinning up, `sand` off the road.
+`TyreSounds`: `defaultVolume` is where the settings' TYRES slider stands until it is moved (0.5; the levels are what is heard there, all the way up is twice that). `scrub.level` and `squeal.level` are the volume (squeal is the shrill half: turn that down first), `scrubDeg` / `squealDeg` and `scrubKmh` / `squealKmh` when each starts and is full, `tone` the high cut, `chirp` the short bite on swapping sides or spinning up, `sand` off the road.
 
-The pops themselves are still `ExhaustStyles`; when they come is `effects.engineAudio.crackle*`. The settings' ENGINE slider moves the engine, the EXHAUST one the pops, tyres and wind.
+The pops themselves are still `ExhaustStyles`; when they come is `effects.engineAudio.crackle*`. The settings' ENGINE slider moves the engine, EXHAUST the pops and wind, TYRES the tyres (attribute `AudioTyres`).

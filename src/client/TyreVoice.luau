@@ -118,8 +118,7 @@ function TyreVoice.play(self: Voice, angleDeg: number, kmh: number, spinKmh: num
 		self.onSand = hit ~= nil and (hit.Instance:IsA("Terrain") or hit.Material == Enum.Material.Sand)
 		self.flying = hit == nil
 	end
-	local pref = Players.LocalPlayer:GetAttribute("AudioSfx")
-	local loud = gain * (if type(pref) == "number" then math.clamp(pref, 0, 1) else 1)
+	local loud = gain * TyreSounds.gain(Players.LocalPlayer:GetAttribute(TyreSounds.attribute))
 	down = down and not self.flying
 	local scrub, squeal, sand = 0, 0, 0
 	if down then

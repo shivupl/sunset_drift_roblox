@@ -1,6 +1,6 @@
 --!strict
 -- The engine you hear, on the driver's client. The note itself is
--- EngineVoice's (a ladder of recordings per car, Shared.EngineSounds); this
+-- EngineVoice's (a ladder of recordings, Shared.EngineSounds); this
 -- decides what the engine does with the revs, throttle and gear the sim (or
 -- the kit car's KitHud) reports, and when the exhaust pops.
 --
@@ -10,12 +10,11 @@
 --
 -- What it does, all read off the same state:
 --   * back on the gas the note kicks up over the revs and falls back;
---   * an upshift on the gas: the torque cut, a quiet knock, and the revs
---     shiver as the clutch bites (not in a slide, where the revs are loose);
+--   * an upshift on the gas: the torque cut, and the revs shiver as the
+--     clutch bites (not in a slide, where the revs are loose);
 --   * a downshift off the gas blips, and at speed may pop once;
 --   * on the redline it cuts in and out, softly;
---   * a turbo car whistles as it fills and blows off when it is let go;
---   * a cammed engine's idle lopes;
+--   * the idle is a little uneven;
 --   * lifting off fast fires a crackle of exhaust pops, in a slide the
 --     style's quicker flutter. Held long at high revs first, the exhaust is
 --     hot and the crackle is longer.
@@ -71,11 +70,7 @@ local heardLoad = 0 -- the throttle the engine hears, eased (lift tapers off)
 local heardGain = 0
 local ignition = 0 -- 0 before the engine has started, 1 once it runs (fades in)
 local caughtAt: number? = nil
-local boost = 0
-local valveAt = -math.huge
 local heat = 0 -- how hot the exhaust is, 0 to 1
-local knock: Sound? = nil
-local valve: Sound? = nil
 local stopping: Sound? = nil -- the engine stopping, loaded while it still runs
 local chassisPart: BasePart? = nil
 local attached: Model? = nil
@@ -110,7 +105,7 @@ local function strike(s: Sound?, volume: number, pitch: number)
 	end
 end
 
--- `model` is a car of ours: its CarId picks the engine and its Look the
+-- `model` is a car of ours: its CarId picks the starter and its Look the
 -- exhaust. `onPart`: that car is worn by a kit car (client KitHud), whose part
 -- the sounds go on.
 function EngineAudio.attach(model: Model, onPart: BasePart?)
@@ -131,10 +126,7 @@ function EngineAudio.attach(model: Model, onPart: BasePart?)
 	end
 	readLook()
 	lookConn = model:GetAttributeChangedSignal(CarLook.ATTRIBUTE):Connect(readLook)
-	voice = EngineVoice.new(chassis, carId)
-	local set = EngineSounds.forCar(carId)
-	knock = oneShot(chassis, "Engine_knock", EngineSounds.acts.knock)
-	valve = if set.turbo then oneShot(chassis, "Engine_valve", set.turbo.valve) else nil
+	voice = EngineVoice.new(chassis)
 
 	-- Ignition: the chime now, the starter a moment later; the engine stays
 	-- silent until it has cranked (update brings it in).
@@ -174,7 +166,6 @@ function EngineAudio.update(state: VehicleState, dt: number, slide: number?)
 	local audio = cfg.effects.engineAudio
 	local drive = cfg.drivetrain
 	local A = EngineSounds.acts
-	local set, car = EngineSounds.forCar(carId)
 	local simRpm = state.rpm
 	local kmh = math.abs(state.speedKmh)
 	local loose = slide or 0
@@ -208,18 +199,6 @@ function EngineAudio.update(state: VehicleState, dt: number, slide: number?)
 	local loadTau = if throttle > heardLoad then audio.loadAttackSeconds else audio.loadReleaseSeconds
 	heardLoad += (throttle - heardLoad) * (1 - math.exp(-dt / math.max(loadTau, 1e-3)))
 
-	-- The turbo fills with revs and gas, and empties when it is let go.
-	if set.turbo then
-		local want = heardLoad * math.clamp((simRpm - A.boostFromRpm) / (A.boostFullRpm - A.boostFromRpm), 0, 1)
-		boost += (want - boost) * (1 - math.exp(-dt / (if want > boost then A.boostUpSeconds else A.boostDownSeconds)))
-	end
-	local function blowOff(share: number)
-		if set.turbo and boost >= A.valveBoost and clock - valveAt >= A.valveEverySeconds then
-			valveAt = clock
-			strike(valve, set.turbo.valveVolume * share * boost, rng:NextNumber(0.94, 1.06))
-		end
-	end
-
 	-- Gear changes into or out of reverse are not shifts.
 	local gear = state.gear
 	local shiftedUp, droppedOne = false, false
@@ -228,10 +207,6 @@ function EngineAudio.update(state: VehicleState, dt: number, slide: number?)
 			shiftedUp = true
 			if throttle >= 0.1 then
 				shiftAt = clock
-			end
-			if throttle >= A.knockThrottle then
-				strike(knock, A.knockVolume, rng:NextNumber(0.9, 1.02))
-				blowOff(0.6)
 			end
 		elseif throttle < 0.1 then
 			blipAt = clock
@@ -254,7 +229,6 @@ function EngineAudio.update(state: VehicleState, dt: number, slide: number?)
 		-- In a slide the lift flutters instead (feathering mid-drift).
 		local sideways = math.abs(state.driftAngleDeg) >= audio.driftFlutterFromDeg and kmh >= audio.driftFlutterMinKmh
 		if lifted then
-			blowOff(1)
 			if sideways and EngineAudio.onFlutter then
 				EngineAudio.onFlutter(model)
 			elseif fast and EngineAudio.onLift then
@@ -310,12 +284,12 @@ function EngineAudio.update(state: VehicleState, dt: number, slide: number?)
 	end
 	-- The idle's unevenness, gone a little above idle.
 	local idling = math.clamp(1 - (rpm - drive.idleRpm) / 700, 0, 1)
-	rpm += car.lope * idling * (math.sin(clock * 9.1) + 0.7 * math.sin(clock * 23.7 + math.sin(clock * 1.3)))
+	rpm += EngineSounds.lope * idling * (math.sin(clock * 9.1) + 0.7 * math.sin(clock * 23.7 + math.sin(clock * 1.3)))
 	rpm = math.clamp(rpm, drive.idleRpm * 0.92, drive.redlineRpm)
 
 	-- A few frames of smoothing so a stab of throttle does not click.
 	heardGain += (gain * ignition - heardGain) * (1 - math.exp(-dt / math.max(audio.gainSmoothSeconds, 1e-3)))
-	v:play(rpm * pitch, math.clamp((rpm - drive.idleRpm) / span, 0, 1), heardLoad, heardGain * exhaustVolume, boost, dt)
+	v:play(rpm * pitch, math.clamp((rpm - drive.idleRpm) / span, 0, 1), heardLoad, heardGain * exhaustVolume, dt)
 end
 
 -- `onPart`: only if it is that part's engine (a kit car left for a car of ours,
@@ -339,13 +313,6 @@ function EngineAudio.detach(onPart: BasePart?)
 		voice:destroy()
 		voice = nil
 	end
-	if knock then
-		knock:Destroy()
-	end
-	if valve then
-		valve:Destroy()
-	end
-	knock, valve = nil, nil
 	if lookConn then
 		lookConn:Disconnect()
 		lookConn = nil
@@ -354,8 +321,8 @@ function EngineAudio.detach(onPart: BasePart?)
 	exhaustVolume, exhaustCrackle = 1, 1
 	lastSimRpm, lastGear, lastLoad = 0, 1, 0
 	liftState = DriftControl.newLift()
-	shiftAt, blipAt, valveAt = -math.huge, -math.huge, -math.huge
-	punch, heardLoad, heardGain, ignition, boost, heat, clock = 0, 0, 0, 0, 0, 0, 0
+	shiftAt, blipAt = -math.huge, -math.huge
+	punch, heardLoad, heardGain, ignition, heat, clock = 0, 0, 0, 0, 0, 0
 	caughtAt = nil
 end
 

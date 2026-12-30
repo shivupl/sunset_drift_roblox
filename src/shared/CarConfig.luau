@@ -1979,9 +1979,9 @@ local config = {
 		-- Audio. The tyres' loops, levels and tone are in Shared.TyreSounds since
 		-- 2026-12-29; here only how much wheelspin alone counts on our own cars.
 		screechSpinLevel = 0.3,
-		-- The engine. Which recordings a car plays, their levels and tone are
-		-- in Shared.EngineSounds since 2026-12-29 (ladders of up to nine
-		-- recordings; the owner's SR20 pick of 2026-09-23 is its `four`). Here is
+		-- The engine. Its recordings, their levels and tone are
+		-- in Shared.EngineSounds since 2026-12-29 (seven
+		-- recordings of the owner's SR20 pick of 2026-09-23, on every car). Here is
 		-- how the engine answers the pedal, the box and the key. A car's own
 		-- `engineAudio.layers` in CarCatalog is no longer read; its starter is.
 		engineAudio = {
@@ -2000,8 +2000,7 @@ local config = {
 			-- 2026-09-22).
 			--
 			-- Upshift: the engine drops to shiftDipGain for shiftDipSeconds,
-			-- the torque cut you hear on a real automatic. (The knock that goes
-			-- with it is EngineSounds.acts.)
+			-- the torque cut you hear on a real automatic.
 			shiftDipGain = 0.55,
 			shiftDipSeconds = 0.12,
 			-- Downshift off throttle: a rev-match blip, pitch up by blipPitch

@@ -15,11 +15,20 @@ local TyreSounds = {}
 
 export type Loop = { id: string, rms: number, level: number }
 
+-- The settings' TIRES volume (LocalPlayer attribute `AudioTyres`, 0 to 1) where
+-- the player has not moved it. The levels below are what is heard there; all
+-- the way up is twice that. The owner, 2026-12-30: "the tire scretches are a
+-- bit too soft, add another volume konb to the settings for it and default it
+-- to 50%".
+TyreSounds.attribute = "AudioTyres"
+TyreSounds.defaultVolume = 0.5
+
 -- `level` is how loud each comes out (rms) at its most, next to the engine's
--- 0.074 flat out. These are the knobs for louder or softer.
-TyreSounds.scrub = { id = "rbxassetid://88741859649592", rms = 0.156, level = 0.030 } :: Loop
-TyreSounds.squeal = { id = "rbxassetid://127635581289128", rms = 0.451, level = 0.016 } :: Loop
-TyreSounds.sand = { id = "rbxassetid://136328830019913", rms = 0.171, level = 0.026 } :: Loop
+-- 0.074 flat out. These are the knobs for louder or softer. Raised with the
+-- slider: the scrub was 0.030, the squeal 0.016, sand 0.026, the chirp 0.10.
+TyreSounds.scrub = { id = "rbxassetid://88741859649592", rms = 0.156, level = 0.048 } :: Loop
+TyreSounds.squeal = { id = "rbxassetid://127635581289128", rms = 0.451, level = 0.036 } :: Loop
+TyreSounds.sand = { id = "rbxassetid://136328830019913", rms = 0.171, level = 0.036 } :: Loop
 -- dB low / mid / high over all of it: the hiss and the whistle taken off.
 TyreSounds.tone = { 1, -1, -10 }
 
@@ -49,7 +58,7 @@ TyreSounds.release = 0.22
 TyreSounds.chirp = {
 	id = "rbxassetid://9126103903",
 	cuts = { { 0.66, 0.93 }, { 1.36, 1.74 } },
-	volume = 0.10,
+	volume = 0.18,
 	pitch = { 0.82, 0.96 },
 	everySeconds = 1.1,
 	-- A swap: from this far one way to this far the other, inside `withinS`.
@@ -63,6 +72,12 @@ TyreSounds.chirp = {
 local function ramp(range: { number }, v: number): number
 	local u = math.clamp((v - range[1]) / (range[2] - range[1]), 0, 1)
 	return u * u * (3 - 2 * u)
+end
+
+-- What the player's TIRES volume does to the levels above (nil: not moved).
+function TyreSounds.gain(volume: any): number
+	local v = if type(volume) == "number" then math.clamp(volume, 0, 1) else TyreSounds.defaultVolume
+	return v / TyreSounds.defaultVolume
 end
 
 -- How much of each, 0 to 1: scrub, squeal, sand. `spinKmh`: how much faster

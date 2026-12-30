@@ -45,6 +45,7 @@ local KitCar = require(Client:WaitForChild("KitCar"))
 local DriftStyle = require(Client:WaitForChild("DriftStyle"))
 local DriveChoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DriveChoices"))
 local KitTune = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KitTune"))
+local TyreSounds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TyreSounds"))
 local Sky = require(Client:WaitForChild("Sky"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local SunsetSpeedos = require(Client:WaitForChild("HudLab"):WaitForChild("SunsetSpeedos"))
@@ -76,7 +77,8 @@ SettingsDeck.peeked = nil :: ((on: boolean) -> ())?
 -- height over a control's (1.2 then); `head`: the panels' headings' size
 -- over the first build's (the owner: "increase the size of the settings
 -- headers ... its soo small right now").
-local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, soundW = 0.27, langW = 0.26, drive = 1.9, head = 1.25 }
+-- `soundW` was 0.27 with three volumes; a fourth of the same width (2026-12-30).
+local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, soundW = 0.35, langW = 0.26, drive = 1.9, head = 1.25 }
 
 -- The DRIVING sheet (the owner, 2026-12-15: "driver menu in settings - span
 -- whole settings tab, replace the time of day panel on that one to show the
@@ -250,22 +252,26 @@ local CLOCK_COLORS = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#0E0B24")),
 })
 
--- The three volumes the game reads (EngineAudio, SpeedFeel and ExhaustPops,
--- UI/Sound): unset is full.
-type Audio = { attr: string, key: string, icon: number }
+-- The four volumes the game reads (EngineAudio, SpeedFeel and ExhaustPops,
+-- TyreVoice, UI/Sound). `unset`: what one stands at until it is moved. The
+-- tyres' was added 2026-12-30 (the owner: "add another volume konb to the
+-- settings for it and default it to 50%").
+type Audio = { attr: string, key: string, icon: number?, unset: number }
 local AUDIO: { Audio } = {
-	{ attr = "AudioEngine", key = "settings.engine", icon = ICON.engine },
-	{ attr = "AudioSfx", key = "settings.exhaust", icon = ICON.exhaust },
-	{ attr = "AudioUi", key = "settings.menu", icon = ICON.tap },
+	{ attr = "AudioEngine", key = "settings.engine", icon = ICON.engine, unset = 1 },
+	{ attr = "AudioSfx", key = "settings.exhaust", icon = ICON.exhaust, unset = 1 },
+	-- (No icon on the sheet: `tyre` draws it.)
+	{ attr = TyreSounds.attribute, key = "garage.view.tyres", unset = TyreSounds.defaultVolume },
+	{ attr = "AudioUi", key = "settings.menu", icon = ICON.tap, unset = 1 },
 }
 
 -- A panel: the concept's smoked dusk with a faint cream edge.
 -- A sheet is solid: the light blocks under it showed through even 3%.
 local PANEL = { color = Color3.fromHex("#1B1423"), alpha = 0.12, edge = 0.87, sheet = 0 }
 
-local function num(attr: string): number
-	local v = Players.LocalPlayer:GetAttribute(attr)
-	return if type(v) == "number" then math.clamp(v, 0, 1) else 1
+local function num(a: Audio): number
+	local v = Players.LocalPlayer:GetAttribute(a.attr)
+	return if type(v) == "number" then math.clamp(v, 0, 1) else a.unset
 end
 
 local function bool(attr: string, default: boolean): boolean
@@ -290,6 +296,29 @@ local function icon(parent: Instance, cell: number, size: number, color: Color3?
 	i.ImageRectOffset = Vector2.new((cell % ART.cols) * ART.cell + ART.crop, (cell // ART.cols) * ART.cell + ART.crop)
 	i.Size = UDim2.fromOffset(size, size)
 	return i
+end
+
+-- A tyre in the sheet's own strokes (2 of a 24 grid, a glyph 76 of the 84 px a
+-- cell shows): the tyre, its rim, the hub.
+local function tyre(parent: Instance, size: number): Frame
+	local f = Make.frame(parent, "Icon")
+	f.Size = UDim2.fromOffset(size, size)
+	local unit = size * 76 / 84 / 24
+	for name, across in { Tyre = 18, Rim = 9.5 } :: { [string]: number } do
+		local ring = Make.frame(f, name)
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.fromScale(0.5, 0.5)
+		-- (The stroke stands outside its frame.)
+		ring.Size = UDim2.fromOffset((across - 2) * unit, (across - 2) * unit)
+		Make.corner(ring, Theme.radius.pill)
+		Make.stroke(ring, Theme.color.gold, 2 * unit, 0)
+	end
+	local hub = Make.frame(f, "Hub", Theme.color.gold, 0)
+	hub.AnchorPoint = Vector2.new(0.5, 0.5)
+	hub.Position = UDim2.fromScale(0.5, 0.5)
+	hub.Size = UDim2.fromOffset(2.6 * unit, 2.6 * unit)
+	Make.corner(hub, Theme.radius.pill)
+	return f
 end
 
 local function flag(parent: Instance, which: number, w: number): ImageLabel
@@ -731,7 +760,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local col = Make.frame(parent, "Fader_" .. a.attr)
 		col.Size = UDim2.fromOffset(w, h)
 		local iconS = if touch then 20 else 26
-		local i = icon(col, a.icon, iconS)
+		local i: GuiObject = if a.icon then icon(col, a.icon, iconS) else tyre(col, iconS)
 		i.AnchorPoint = Vector2.new(0.5, 0)
 		i.Position = UDim2.fromScale(0.5, 0)
 		local nameH = if touch then 16 else 20
@@ -761,12 +790,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local k = knob(hit, knobS)
 		drag(hit, true, function(f: number)
 			local v = math.floor(f * 20 + 0.5) / 20
-			if math.abs(v - num(a.attr)) > 1e-3 then
+			if math.abs(v - num(a)) > 1e-3 then
 				player:SetAttribute(a.attr, v)
 			end
 		end)
 		table.insert(painters, function()
-			local v = num(a.attr)
+			local v = num(a)
 			local tone = Fade.now()
 			g.Color = ColorSequence.new(tone.top, tone.foot)
 			fill.Size = UDim2.fromScale(1, v)
@@ -779,7 +808,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local before: { [string]: number }? = nil
 	local function muted(): boolean
 		for _, a in AUDIO do
-			if num(a.attr) > 1e-3 then
+			if num(a) > 1e-3 then
 				return false
 			end
 		end
@@ -794,13 +823,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			if muted() then
 				local was = before
 				for _, a in AUDIO do
-					player:SetAttribute(a.attr, if was then was[a.attr] else 1)
+					player:SetAttribute(a.attr, if was then was[a.attr] else a.unset)
 				end
 				before = nil
 			else
 				local was: { [string]: number } = {}
 				for _, a in AUDIO do
-					was[a.attr] = num(a.attr)
+					was[a.attr] = num(a)
 					player:SetAttribute(a.attr, 0)
 				end
 				before = was
@@ -1826,7 +1855,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		skyCard(inner, "night", iw, ch).Position = UDim2.fromOffset(0, top0 + ch + lift + (if touch then 6 else 10))
 		timeRow(inner, iw, ctrlH, timeHead).Position = UDim2.fromOffset(0, ih - ctrlH - lift)
 	end
-	-- SOUND: three faders, MUTE ALL under them.
+	-- SOUND: a fader for each volume, MUTE ALL under them.
 	do
 		local p = panel(body, "Sound", tW + gap, 0, sW, bodyH)
 		table.insert(base, p)
@@ -1834,7 +1863,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		heading(inner, ICON.sound, "settings.sound", headS)
 		local top0 = headS + (if touch then 10 else 16)
 		local fh = ih - top0 - ctrlH - lift - (if touch then 10 else 14)
-		local fw = math.floor(iw / 3)
+		local fw = math.floor(iw / #AUDIO)
 		for k, a in AUDIO do
 			fader(inner, a, fw, fh).Position = UDim2.fromOffset((k - 1) * fw, top0)
 		end
@@ -1930,6 +1959,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		"AudioEngine",
 		"AudioUi",
 		"AudioSfx",
+		TyreSounds.attribute,
 	} do
 		table.insert(cleanup, player:GetAttributeChangedSignal(attr):Connect(function()
 			if root.Parent then

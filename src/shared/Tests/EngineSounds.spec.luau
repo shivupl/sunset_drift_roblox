@@ -1,5 +1,5 @@
 --!strict
--- The engines' ladders and sums (EngineSounds, EngineMix), the kit car's revs
+-- The engine's ladder and sums (EngineSounds, EngineMix), the kit car's revs
 -- (KitRevs) and the tyres' levels (TyreSounds).
 local Shared = script.Parent.Parent
 local EngineSounds = require(Shared.EngineSounds)
@@ -7,55 +7,45 @@ local EngineMix = require(Shared.EngineMix)
 local KitRevs = require(Shared.KitRevs)
 local KitTune = require(Shared.KitTune)
 local TyreSounds = require(Shared.TyreSounds)
-local CarCatalog = require(Shared.CarCatalog)
 
 return function(t: any)
-	for name, set in EngineSounds.sets do
-		for side, ladder in { on = set.on, off = set.off } :: { [string]: { EngineSounds.Loop } } do
-			t.ok(#ladder >= 5, `{name} {side} has at least five recordings`)
-			for i, loop in ladder do
-				t.ok(loop.rms > 0, `{name} {side} {i} has a measured level`)
-				t.ok(i == 1 or loop.rpm > ladder[i - 1].rpm, `{name} {side} {i} is higher than the one before`)
-				t.ok(i == 1 or loop.rpm / ladder[i - 1].rpm <= 2.25, `{name} {side} {i} is not far over the one before`)
-			end
+	local set = EngineSounds.engine
+	for side, ladder in { on = set.on, off = set.off } :: { [string]: { EngineSounds.Loop } } do
+		t.ok(#ladder >= 3, `{side} has at least three recordings`)
+		for i, loop in ladder do
+			t.ok(loop.rms > 0, `{side} {i} has a measured level`)
+			t.ok(i == 1 or loop.rpm > ladder[i - 1].rpm, `{side} {i} is higher than the one before`)
+			t.ok(i == 1 or loop.rpm / ladder[i - 1].rpm <= 2.25, `{side} {i} is not far over the one before`)
+			t.ok(loop.rpm < 5500, `{side} {i} is not one of the whining high ones`)
 		end
-	end
-	for id in (CarCatalog :: any).cars do
-		t.ok(EngineSounds.cars[id] ~= nil, `{id} has an engine of its own`)
-	end
-	for id, c in EngineSounds.cars do
-		t.ok(EngineSounds.sets[c.set] ~= nil, `{id}'s engine is one of the sets`)
 	end
 
 	-- The pair sums to one in power everywhere, ends included, and the level
 	-- that comes out climbs without a step.
 	local out = {}
-	for name, set in EngineSounds.sets do
-		local last: number? = nil
-		local even, smooth = true, true
-		for rpm = 600, 7200, 20 do
-			local _, a, _, b = EngineMix.pair(set.on, rpm)
-			even = even and math.abs(a * a + b * b - 1) < 1e-6
-			EngineMix.volumes(set, rpm, 1, (rpm - 900) / 5900, out)
-			local power, n = 0, 0
-			for id, v in out do
-				n += 1
-				for _, l in set.on do
-					if l.id == id then
-						power += (v * l.rms) ^ 2
-					end
+	local last: number? = nil
+	local even, smooth = true, true
+	for rpm = 600, 7200, 20 do
+		local _, a, _, b = EngineMix.pair(set.on, rpm)
+		even = even and math.abs(a * a + b * b - 1) < 1e-6
+		EngineMix.volumes(set, rpm, 1, (rpm - 900) / 5900, out)
+		local power, n = 0, 0
+		for id, v in out do
+			n += 1
+			for _, l in set.on do
+				if l.id == id then
+					power += (v * l.rms) ^ 2
 				end
 			end
-			local loud = math.sqrt(power)
-			smooth = smooth and n <= 4 and (last == nil or math.abs(loud - last) < 0.002)
-			last = loud
 		end
-		t.ok(even, `{name}: two neighbours always sum to one`)
-		t.ok(smooth, `{name}: no jump in level up the revs`)
+		local loud = math.sqrt(power)
+		smooth = smooth and n <= 4 and (last == nil or math.abs(loud - last) < 0.002)
+		last = loud
 	end
-	local four = EngineSounds.sets.four
-	EngineMix.volumes(four, 6000, 0, 1, out)
-	t.ok(out[four.on[5].id] == nil or out[four.on[5].id] < 1e-6, "off the gas the on-gas recordings are silent")
+	t.ok(even, "two neighbours always sum to one")
+	t.ok(smooth, "no jump in level up the revs")
+	EngineMix.volumes(set, 4955, 0, 1, out)
+	t.ok(out[set.on[4].id] == nil or out[set.on[4].id] < 1e-6, "off the gas the on-gas recordings are silent")
 	t.near(EngineMix.driveGain(0), 1, 1e-6, "no distortion, no change")
 
 	-- The kit car's revs.
@@ -92,4 +82,7 @@ return function(t: any)
 	t.ok(a == 0, "rolling backwards is quiet")
 	a, b, c = TyreSounds.levels(50, 90, 0, true)
 	t.ok(a == 0 and b == 0 and c > 0.9, "sand sounds like sand")
+	t.near(TyreSounds.gain(nil), 1, 1e-6, "the tyres' volume unmoved is the levels as set")
+	t.near(TyreSounds.gain(1), 2, 1e-6, "all the way up is twice that")
+	t.near(TyreSounds.gain(0), 0, 1e-6, "and all the way down is silent")
 end

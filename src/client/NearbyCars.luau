@@ -115,11 +115,10 @@ local function choose()
 		local car, ours = carOf(one.seat)
 		local cfg = KitTune.gearbox
 		if car and ours and cfg then
-			local id = ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
 			local item = CarLook.item(CarLook.decode(ours:GetAttribute(CarLook.ATTRIBUTE)), "exhaust")
 			heard[one.seat] = {
 				seat = one.seat,
-				voice = EngineVoice.new(one.seat, if type(id) == "string" then id else nil),
+				voice = EngineVoice.new(one.seat),
 				tyres = TyreVoice.new(one.seat, car),
 				box = KitGearbox.new(cfg),
 				revs = KitRevs.new(),
@@ -168,7 +167,7 @@ local function step(dt: number)
 		h.fade = math.min(1, h.fade + dt / 0.4)
 		local rpm = KitRevs.step(h.revs, KitRevs.config, h.box.rpm, h.gas, angle, kmh, cfg.redlineRpm, dt)
 		local gain = EngineSounds.others.gain * h.fade
-		h.voice:play(rpm, (rpm - cfg.idleRpm) / (cfg.redlineRpm - cfg.idleRpm), h.gas, gain * h.gain, 0, dt)
+		h.voice:play(rpm, (rpm - cfg.idleRpm) / (cfg.redlineRpm - cfg.idleRpm), h.gas, gain * h.gain, dt)
 		h.tyres:play(angle, kmh, 0, true, gain, dt)
 	end
 end

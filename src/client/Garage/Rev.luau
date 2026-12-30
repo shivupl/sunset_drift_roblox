@@ -90,7 +90,7 @@ local function step(dt: number)
 
 	local item = CarLook.item(if lookOf then lookOf() else {}, "exhaust")
 	local gain = (item.engineVolume or 1) * (rev.restGain + (rev.gain - rev.restGain) * level)
-	v:play(rpm, (rpm - drive.idleRpm) / math.max(drive.redlineRpm - drive.idleRpm, 1), load, gain, load * revs, dt)
+	v:play(rpm, (rpm - drive.idleRpm) / math.max(drive.redlineRpm - drive.idleRpm, 1), load, gain, dt)
 end
 
 -- Off the car: its sounds go, the revs are forgotten.
@@ -121,7 +121,7 @@ function Rev.attach(m: Model, id: string, look: () -> CarLook.Look)
 		return
 	end
 	model, carId, lookOf = m, id, look
-	voice = EngineVoice.new(handles.chassis, id)
+	voice = EngineVoice.new(handles.chassis)
 	conn = RunService.RenderStepped:Connect(step)
 end
 

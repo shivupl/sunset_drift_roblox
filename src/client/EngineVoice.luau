@@ -1,5 +1,5 @@
 --!strict
--- One engine, playing: the recordings of its set (Shared.EngineSounds) on a
+-- One engine, playing: its recordings (Shared.EngineSounds) on a
 -- part, at the revs, load and loudness it is told each frame. The driver's
 -- car (EngineAudio), the garage's REV (Garage/Rev) and other players' cars
 -- (NearbyCars) each have one.
@@ -25,12 +25,10 @@ type Playing = { sound: Sound, rpm: number }
 type Fields = {
 	part: BasePart,
 	set: EngineSounds.Set,
-	car: EngineSounds.Car,
 	group: SoundGroup,
 	eq: EqualizerSoundEffect,
 	drive: DistortionSoundEffect,
 	loops: { [string]: Playing },
-	whistle: Sound?,
 	volumes: { [string]: number },
 	load: number,
 	inside: number,
@@ -61,9 +59,9 @@ local function sound(voice: Fields, name: string, id: string): Sound
 	return s
 end
 
--- `carId`'s engine, on `part`, silent until `set` is called.
-function EngineVoice.new(part: BasePart, carId: string?): Voice
-	local set, car = EngineSounds.forCar(carId)
+-- An engine on `part`, silent until `play` is called.
+function EngineVoice.new(part: BasePart): Voice
+	local set = EngineSounds.engine
 	local group = Instance.new("SoundGroup")
 	group.Name = "EngineVoice"
 	group.Volume = 1
@@ -78,13 +76,11 @@ function EngineVoice.new(part: BasePart, carId: string?): Voice
 	group.Parent = SoundService
 	local fields: Fields = {
 		part = part,
-		set = { on = without(set.on), off = without(set.off), turbo = set.turbo },
-		car = car,
+		set = { on = without(set.on), off = without(set.off) },
 		group = group,
 		eq = eq,
 		drive = drive,
 		loops = {},
-		whistle = nil,
 		volumes = {},
 		load = 0,
 		inside = 0,
@@ -100,9 +96,6 @@ function EngineVoice.new(part: BasePart, carId: string?): Voice
 			end
 		end
 	end
-	if set.turbo then
-		fields.whistle = sound(fields, "whistle", set.turbo.whistle)
-	end
 	local self = setmetatable(fields, EngineVoice)
 	task.spawn(function()
 		local lost = false
@@ -114,7 +107,7 @@ function EngineVoice.new(part: BasePart, carId: string?): Voice
 			end
 		end)
 		if lost and not self.dead then
-			self.set = { on = without(set.on), off = without(set.off), turbo = set.turbo }
+			self.set = { on = without(set.on), off = without(set.off) }
 		end
 	end)
 	return self
@@ -127,15 +120,14 @@ local function cameraInside(part: BasePart): boolean
 end
 
 -- This frame: `rpm` on the dial, `u` how far up it is (0 idle to 1 redline),
--- `load` 0 to 1, `gain` over everything, `boost` the turbo's 0 to 1.
-function EngineVoice.play(self: Voice, rpm: number, u: number, load: number, gain: number, boost: number, dt: number)
+-- `load` 0 to 1, `gain` over everything.
+function EngineVoice.play(self: Voice, rpm: number, u: number, load: number, gain: number, dt: number)
 	if self.dead then
 		return
 	end
 	local S = EngineSounds
-	local heard = rpm * self.car.revs
 	local pref = Players.LocalPlayer:GetAttribute("AudioEngine")
-	local loud = gain * self.car.gain * (if type(pref) == "number" then math.clamp(pref, 0, 1) else 1)
+	local loud = gain * (if type(pref) == "number" then math.clamp(pref, 0, 1) else 1)
 	local inside = if cameraInside(self.part) then 1 else 0
 	self.inside += (inside - self.inside) * (1 - math.exp(-dt / S.cabin.seconds))
 	loud *= 1 + (S.cabin.gain - 1) * self.inside
@@ -143,30 +135,21 @@ function EngineVoice.play(self: Voice, rpm: number, u: number, load: number, gai
 	self.drive.Level = d
 	loud *= EngineMix.driveGain(d)
 	local function tone(i: number): number
-		return S.tone.off[i] + (S.tone.on[i] - S.tone.off[i]) * load + self.car.tone[i] + S.cabin.tone[i] * self.inside
+		return S.tone.off[i] + (S.tone.on[i] - S.tone.off[i]) * load + S.cabin.tone[i] * self.inside
 	end
 	self.eq.LowGain, self.eq.MidGain, self.eq.HighGain = tone(1), tone(2), tone(3)
 
-	EngineMix.volumes(self.set, heard, load, u, self.volumes)
+	EngineMix.volumes(self.set, rpm, load, u, self.volumes)
 	for id, l in self.loops do
 		local v = self.volumes[id] or 0
 		local s = l.sound
 		local on = v >= S.silentUnder and loud > 1e-4
 		if on then
 			s.Volume = v * loud
-			s.PlaybackSpeed = heard / l.rpm
+			s.PlaybackSpeed = rpm / l.rpm
 		end
 		if s.Playing ~= on then
 			s.Playing = on
-		end
-	end
-	local w, turbo = self.whistle, self.set.turbo
-	if w and turbo then
-		w.Volume = turbo.whistleLevel / turbo.whistleRms * boost * boost * loud
-		w.PlaybackSpeed = 0.7 + 0.55 * boost
-		local on = boost > 0.1 and loud > 1e-4
-		if w.Playing ~= on then
-			w.Playing = on
 		end
 	end
 end
@@ -178,9 +161,6 @@ function EngineVoice.destroy(self: Voice)
 	self.dead = true
 	for _, l in self.loops do
 		l.sound:Destroy()
-	end
-	if self.whistle then
-		self.whistle:Destroy()
 	end
 	self.group:Destroy()
 end
