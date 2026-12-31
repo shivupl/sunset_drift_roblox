@@ -61,8 +61,8 @@ function Fence.build(cfg: Config, ctx: Context, path: Path, parent: Instance): F
 		for _, side in { -1, 1 } do
 			local lateral = side * border.fenceAt(side, probeAlong)
 			if border.heightAt(probeAlong, lateral) > border.sinkM + 0.5 then
-				local p = RoadNetwork.sample(path, math.clamp(probeAlong, 0, totalM))
-				probe = p.position + p.cframe.RightVector * ctx.s(lateral)
+				local f = RoadNetwork.frame(path, ctx, probeAlong)
+				probe = f.Position + f.RightVector * ctx.s(lateral)
 				break
 			end
 		end
@@ -80,11 +80,8 @@ function Fence.build(cfg: Config, ctx: Context, path: Path, parent: Instance): F
 	end
 
 	local function flatPoint(side: number, along: number): Vector3
-		local p = RoadNetwork.sample(path, math.clamp(along, 0, totalM))
-		local extra = if along < 0 then along elseif along > totalM then along - totalM else 0
-		return p.position
-			+ p.cframe.LookVector * ctx.s(extra)
-			+ p.cframe.RightVector * ctx.s(side * border.fenceAt(side, along))
+		local f = RoadNetwork.frame(path, ctx, along)
+		return f.Position + f.RightVector * ctx.s(side * border.fenceAt(side, along))
 	end
 	local function point(side: number, along: number): Vector3
 		return onGround(flatPoint(side, along))
@@ -249,7 +246,7 @@ function Fence.build(cfg: Config, ctx: Context, path: Path, parent: Instance): F
 
 	local sides: { [number]: { Vector3 } } = { [-1] = {}, [1] = {} }
 	for _, side in { -1, 1 } do
-		local along = -fc.behindStartM
+		local along = border.startM - fc.behindStartM
 		while along < sideEnd[side] do
 			table.insert(sides[side], point(side, along))
 			along += spacing
@@ -284,7 +281,7 @@ function Fence.build(cfg: Config, ctx: Context, path: Path, parent: Instance): F
 		arcM = math.abs(sweep) * radius * ctx.mps
 	end
 
-	-- Across behind the start line, between the two side fences' first posts.
+	-- Across behind the road's beginning, between the two side fences' first posts.
 	local left, right = sides[-1][1], sides[1][1]
 	local width = (right - left).Magnitude * ctx.mps
 	local n = math.max(1, math.round(width / spacing))
@@ -299,8 +296,8 @@ function Fence.build(cfg: Config, ctx: Context, path: Path, parent: Instance): F
 			"[World] fence: %d posts, %d runs, %.0f / %.0f m along the sides, %.0f m round the city (radius %.0f m)",
 			posts,
 			runs,
-			sideEnd[-1] + fc.behindStartM,
-			sideEnd[1] + fc.behindStartM,
+			sideEnd[-1] - border.startM + fc.behindStartM,
+			sideEnd[1] - border.startM + fc.behindStartM,
 			arcM,
 			radius * ctx.mps
 		))

@@ -276,6 +276,30 @@ function WorldLighting.buildLamps(cfg: Config, ctx: Context, path: Path, parent:
 		end)
 	end
 
+	-- Out on the old road they thin and stop, the median's first.
+	local startM = RoadNetwork.startM(path)
+	local ru = cfg.rural
+	if startM < 0 and ru.enabled then
+		local function stands(p: RoadNetwork.PathPoint, thin: { from: number, to: number }): boolean
+			local out = RoadNetwork.outness(path, p.distanceM)
+			return rng:NextNumber() > (out - thin.from) / (thin.to - thin.from)
+		end
+		RoadNetwork.repeatAlong(path, ctx, l.spacingM, startM * ru.lamps.to, 0, function(p)
+			for _, side in { -1, 1 } do
+				if stands(p, ru.lamps) then
+					post(p.position + p.cframe.RightVector * (side * (p.halfWidth + ctx.s(standoff))), p, { -side })
+				end
+			end
+		end)
+		if l.medianLamps then
+			RoadNetwork.repeatAlong(path, ctx, l.medianSpacingM, startM * ru.medianLamps.to, -l.medianSpacingM / 2, function(p)
+				if stands(p, ru.medianLamps) then
+					post(p.position, p, { -1, 1 })
+				end
+			end)
+		end
+	end
+
 	return folder
 end
 

@@ -2339,6 +2339,20 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | color / towerColor / colorVariation | Blocks sand-coloured concrete, towers bluer (glass). The haze adds sky colour at this range, so both render paler. |
 | beaconChance / beaconColor | Red aircraft warning lights on towers. |
 
+## rural (the old road behind the start line)
+Fractions are how far out: 0 at the start line, 1 at the road's end. WORLD.md "The old road".
+| Field | What it does |
+|---|---|
+| presets.testRoad.backM | Its length in metres (2880, 80% of the highway). 0 takes the whole of it away. If it changes, move duneField.oldRoadStartM to 2,600 m past it. |
+| lamps / medianLamps / medianPalms / palms / scrub / trees / rocks | `from`: all of them up to here; `to`: none past here. A `to` over 1 means some are left at the end. |
+| scrubDry | The straw colour the bushes go toward. |
+| road.slabDust / paintDust / dustColor | How far the asphalt and the paint go toward dust at the end. |
+| road.dashWorn / dashGone / edgeGone / edgePieceM | More wear on the dashes, the share of dashes and of edge-line pieces missing at the end. |
+| places | The huts by hand: metres behind the start line, side, and each thing's kind, distance from the road's edge, turn. Move or delete a line to move or delete a hut. |
+| poles | The electricity line: side, from and to, spacing, height, sag, lean. |
+| boards / speedSignsM / camelSignsM | The few signs. |
+| roadEnd | The sand over the end (length, depth, lumps) and where the blocks stand. |
+
 ## scatter
 | Field | What it does |
 |---|---|

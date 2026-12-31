@@ -64,7 +64,8 @@ local function resetCar(model: Model)
 	local length = if road then (road:GetAttribute("LengthStuds") :: number) else 7000
 	local surfaceY = if road then (road:GetAttribute("SurfaceY") :: number) else 0
 	local x = math.clamp(pos.X, -halfWidth + 5 / mps, halfWidth - 5 / mps)
-	local z = math.clamp(pos.Z, -length, 30 / mps)
+	local back = if road then (road:GetAttribute("BackStuds") :: number?) or 0 else 0 -- the old road behind the start line
+	local z = math.clamp(pos.Z, -length, math.max(back, 30 / mps))
 	-- The road is a dual carriageway now, so the corridor's centre is the
 	-- median. Snap to the centre of whichever carriageway the car is nearer,
 	-- read off the median strip if the world built one.

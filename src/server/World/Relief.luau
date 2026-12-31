@@ -86,10 +86,10 @@ export type Border = {
 	sinkM: number,
 	roadEdgeM: number, -- centreline to the outside of the kerb
 	nearM: number, -- nothing of a dune shows nearer the centreline than this
-	capNearM: number, -- nor nearer the start line, behind it
+	capNearM: number, -- nor nearer the road's beginning, behind it
 	endM: number,
 	maxReachM: number, -- farthest lateral reach of any mound
-	capReachM: number, -- farthest reach behind the start line
+	capReachM: number, -- farthest reach behind the road's beginning
 	moundCount: number,
 	-- Metres inside the fenced ground (negative outside): the corridor and,
 	-- with the city circle, the circle round the city.
@@ -103,6 +103,8 @@ export type Border = {
 	cityCentre: Vector3?,
 	cityRadiusM: number,
 	junctionM: number,
+	-- Where the road begins (negative: the old road behind the start line).
+	startM: number,
 	-- The farthest along the road any dune reaches.
 	farAlongM: number,
 	anyNear: (alongM: number, lateralM: number, radiusM: number) -> boolean,
@@ -174,6 +176,12 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 	local r = cfg.relief
 	local b = r.berm
 	local totalM = RoadNetwork.lengthM(path)
+	local roadStartM = RoadNetwork.startM(path)
+	-- Where the open ground behind the road begins. The first field of mounds
+	-- is laid as it was before the old road was there (0: closed behind the
+	-- start line), so the dunes a player knows stay where they are; then this
+	-- moves to the old road's end and a second field fills the ground along it.
+	local startM = 0
 	local endM = math.min(b.endM, totalM)
 	local sinkM = r.sinkM
 	local seed = r.seed
@@ -209,7 +217,7 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 	local fc = cfg.fence
 	local fenceOn = fc.enabled
 	local roadEdgeM = RoadNetwork.layout(path, ctx).totalM / 2 + cfg.road.shoulderWidthM + cfg.road.kerbWidthM
-	local fenceStartM = -(fc.behindStartM + 10)
+	local fenceStartM = roadStartM - (fc.behindStartM + 10)
 	local fenceCount = math.floor((fc.endM - fenceStartM) / STEP) + 2
 
 	-- The fence line, both sides: fromRoadEdgeM past the road edge, pushed
@@ -279,9 +287,8 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 
 	-- A spot as a world position, straight on past either end of the road.
 	local function world(along: number, lateral: number): Vector3
-		local p = RoadNetwork.sample(path, math.clamp(along, 0, totalM))
-		local extra = if along < 0 then along elseif along > totalM then along - totalM else 0
-		return p.position + p.cframe.LookVector * ctx.s(extra) + p.cframe.RightVector * ctx.s(lateral)
+		local f = RoadNetwork.frame(path, ctx, along)
+		return f.Position + f.RightVector * ctx.s(lateral)
 	end
 
 	local f = b.field
@@ -322,10 +329,10 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 		if cityOn and along > cityAlong then
 			return math.huge
 		end
-		if along >= -b.capNearM then
+		if along >= startM - b.capNearM then
 			return latAbs - b.nearM
 		end
-		local back = -b.capNearM - along
+		local back = startM - b.capNearM - along
 		local out = latAbs - b.nearM
 		return if out > 0 then math.sqrt(back * back + out * out) else back
 	end
@@ -351,7 +358,7 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 		if not fenceOn then
 			return fenceFar - latAbs
 		end
-		local corridor = math.min(fenceAt(lateral, along) - latAbs, along + fc.behindStartM)
+		local corridor = math.min(fenceAt(lateral, along) - latAbs, along - startM + fc.behindStartM)
 		if cityOn then
 			corridor = math.min(corridor, junctionM - along)
 			local da, dl = along - cityAlong, lateral - cityLateral
@@ -360,7 +367,8 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 		return corridor
 	end
 
-	local fromAlong = if fenceOn then -(fc.behindStartM + f.pastFenceM) else -(b.capNearM + 300)
+	local behindM = if fenceOn then fc.behindStartM + f.pastFenceM else b.capNearM + 300
+	local fromAlong = -behindM
 	local toAlong = endM
 	-- Rim points (at half the sink, like the placement) round a mound, grown
 	-- by `grow` metres: the whole visible mound lies inside them.
@@ -399,6 +407,19 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 		return true
 	end
 
+	local function keep(m: Mound)
+		table.insert(mounds, m)
+		for kb = math.floor((m.along - m.reach) / BUCKET), math.floor((m.along + m.reach) / BUCKET) do
+			local list = buckets[kb]
+			if not list then
+				list = {}
+				buckets[kb] = list
+			end
+			table.insert(list, m)
+		end
+		maxReach = math.max(maxReach, math.abs(m.lateral) + m.reach)
+	end
+
 	local sideFar = math.max(fenceFar, math.abs(cityLateral) + cityRadiusM) + f.pastFenceM
 	-- Sand the mounds may use, roughly: the fenced ground less the flat
 	-- strip and the city.
@@ -408,54 +429,70 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 	end
 	local areaKm2 = usableKm2 / 1e6
 	local target = math.floor(areaKm2 * f.perKm2)
-	local attempts = target * 12
-	local placed = 0
-	while placed < target and attempts > 0 do
-		attempts -= 1
-		local along = rng:NextNumber(fromAlong, toAlong)
-		local lateral = rng:NextNumber(-sideFar, sideFar)
-		if insideFence(along, lateral) < -f.pastFenceM or clearOf(along, lateral) < 0 then
-			continue
-		end
-		-- Patchiness: where the slow noise is low, most tries are thrown away.
-		local patch = math.noise(along / f.patchWavelengthM, lateral / f.patchWavelengthM, seedWander) * 2 + 0.5
-		if rng:NextNumber() > math.clamp(patch, f.minDensity, 1) then
-			continue
-		end
-		local halfLength = between(b.lengthM) / 2
-		local height = b.heightM[1] + (b.heightM[2] - b.heightM[1]) * rng:NextNumber() ^ 1.4
-		local k = math.sqrt(height / b.heightM[2]) -- low ones are smaller all round
-		local near, far = between(b.nearSpreadM) * (0.6 + 0.4 * k), between(b.farSpreadM) * (0.6 + 0.4 * k)
-		halfLength *= 0.6 + 0.4 * k
-		-- Mostly lined up with a slow drift (the wind), each a little off it.
-		local yaw = math.rad(b.yawDeg) * math.clamp(math.noise(along / 700, lateral / 700, seedYaw) * 2 + rng:NextNumber(-0.6, 0.6), -1, 1)
-		local c, s = math.cos(yaw), math.sin(yaw)
-		local side = if lateral >= 0 then 1 else -1
-		local m: Mound
-		if along < -b.capNearM and math.abs(lateral) < b.nearM + 40 then
-			-- Behind the start line: long axis across, the gentle side facing it.
-			m = { along = along, lateral = lateral, ax = -s, al = c, nx = -c, nl = -s, halfLength = halfLength, near = near, far = far, height = height, reach = math.max(halfLength, near, far) }
-		else
-			m = { along = along, lateral = lateral, ax = c, al = s, nx = -s * side, nl = c * side, halfLength = halfLength, near = near, far = far, height = height, reach = math.max(halfLength, near, far) }
-		end
-		-- Not stacked on another: overlapping tails are fine, a mound on a
-		-- mound's shoulder is a lump.
-		if sumAt(along, lateral) > f.maxOverlapM or not fits(m) then
-			continue
-		end
-		table.insert(mounds, m)
-		placed += 1
-		local spread = m.reach
-		for kb = math.floor((m.along - spread) / BUCKET), math.floor((m.along + spread) / BUCKET) do
-			local list = buckets[kb]
-			if not list then
-				list = {}
-				buckets[kb] = list
+	local function lay(target: number, lastAlong: number)
+		local attempts = target * 12
+		local placed = 0
+		while placed < target and attempts > 0 do
+			attempts -= 1
+			local along = rng:NextNumber(fromAlong, lastAlong)
+			local lateral = rng:NextNumber(-sideFar, sideFar)
+			if insideFence(along, lateral) < -f.pastFenceM or clearOf(along, lateral) < 0 then
+				continue
 			end
-			table.insert(list, m)
+			-- Patchiness: where the slow noise is low, most tries are thrown away.
+			local patch = math.noise(along / f.patchWavelengthM, lateral / f.patchWavelengthM, seedWander) * 2 + 0.5
+			if rng:NextNumber() > math.clamp(patch, f.minDensity, 1) then
+				continue
+			end
+			local halfLength = between(b.lengthM) / 2
+			local height = b.heightM[1] + (b.heightM[2] - b.heightM[1]) * rng:NextNumber() ^ 1.4
+			local k = math.sqrt(height / b.heightM[2]) -- low ones are smaller all round
+			local near, far = between(b.nearSpreadM) * (0.6 + 0.4 * k), between(b.farSpreadM) * (0.6 + 0.4 * k)
+			halfLength *= 0.6 + 0.4 * k
+			-- Mostly lined up with a slow drift (the wind), each a little off it.
+			local yaw = math.rad(b.yawDeg) * math.clamp(math.noise(along / 700, lateral / 700, seedYaw) * 2 + rng:NextNumber(-0.6, 0.6), -1, 1)
+			local c, s = math.cos(yaw), math.sin(yaw)
+			local side = if lateral >= 0 then 1 else -1
+			local m: Mound
+			if along < startM - b.capNearM and math.abs(lateral) < b.nearM + 40 then
+				-- Behind the road's beginning: long axis across, the gentle side facing it.
+				m = { along = along, lateral = lateral, ax = -s, al = c, nx = -c, nl = -s, halfLength = halfLength, near = near, far = far, height = height, reach = math.max(halfLength, near, far) }
+			else
+				m = { along = along, lateral = lateral, ax = c, al = s, nx = -s * side, nl = c * side, halfLength = halfLength, near = near, far = far, height = height, reach = math.max(halfLength, near, far) }
+			end
+			-- Not stacked on another: overlapping tails are fine, a mound on a
+			-- mound's shoulder is a lump.
+			if sumAt(along, lateral) > f.maxOverlapM or not fits(m) then
+				continue
+			end
+			keep(m)
+			placed += 1
 		end
-		maxReach = math.max(maxReach, math.abs(m.lateral) + spread)
-		capReach = math.max(capReach, -(m.along - spread))
+	end
+	lay(target, toAlong)
+	if roadStartM < 0 then
+		-- The old road: open the ground behind the start line, take out the
+		-- mounds that would lie across it, and lay its own.
+		startM = roadStartM
+		local first = mounds
+		mounds, buckets, maxReach = {}, {}, 0
+		for _, m in first do
+			if m.along > 0 or fits(m) then
+				keep(m)
+			end
+		end
+		fromAlong = startM - behindM
+		local oldKm2 = ((behindM - startM) * 2 * fenceFar - (b.capNearM - startM) * 2 * b.nearM) / 1e6
+		local there = 0
+		for _, m in mounds do
+			if m.along < 0 then
+				there += 1
+			end
+		end
+		lay(math.max(0, math.floor(oldKm2 * f.perKm2) - there), 0)
+	end
+	for _, m in mounds do
+		capReach = math.max(capReach, startM - (m.along - m.reach))
 	end
 
 	-- The light waves under the mounds: from a wandering start line just
@@ -569,6 +606,7 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 		moundCount = #mounds,
 		insideFence = insideFence,
 		clearOf = clearOf,
+		startM = roadStartM,
 		cityCentre = cityCentre,
 		cityRadiusM = cityRadiusM,
 		junctionM = junctionM,
@@ -801,7 +839,7 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, d
 						local lateral = relX * right.X + relZ * right.Z
 						local latAbs = math.abs(lateral)
 						local along = best.distanceM + (relX * look.X + relZ * look.Z) * ctx.mps
-						local behindStart = -along / ctx.mps -- studs behind the start line (negative ahead of it)
+						local behindStart = (border.startM - along) / ctx.mps -- studs behind the road's beginning (negative ahead of it)
 
 						local moundM, waveM = 0, 0
 						if dunesOn then
@@ -837,7 +875,7 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, d
 								-- The feather is only a safety for the pad and the
 								-- station; the dunes are faded out well before either.
 								value = (floor + ctx.s(duneM)) * math.clamp(innerD / feather, 0, 1)
-								if along >= 0 and along <= totalM and value - sink > 0 then
+								if along >= border.startM and along <= totalM and value - sink > 0 then
 									local eyeM = 1.5
 									local angle = math.deg(math.atan(((value - sink) * ctx.mps - eyeM) / math.max(latAbs * ctx.mps, 1)))
 									local side = if lateral >= 0 then 1 else -1
@@ -948,14 +986,14 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, d
 		local capM = border.fenceBehindM
 		local crestLat = { [-1] = 0, [1] = 0 }
 		for _, side in { -1, 1 } do
-			local along = -capM
+			local along = border.startM - capM
 			while along < border.endM do
 				local mid = along + piece / 2
 				local lat = border.fenceAt(side, mid)
-				crestLat[side] = math.max(crestLat[side], if mid < 0 then lat else 0)
-				local p = RoadNetwork.sample(path, math.clamp(mid, 0, totalM))
-				local pos = p.position + p.cframe.LookVector * ctx.s(math.min(mid, 0)) + p.cframe.RightVector * ctx.s(side * lat)
-				wall(CFrame.lookAt(Vector3.new(pos.X, groundY + wallH / 2, pos.Z), Vector3.new(pos.X, groundY + wallH / 2, pos.Z) + p.cframe.LookVector), ctx.s(1), ctx.s(piece + 1))
+				crestLat[side] = math.max(crestLat[side], if mid < border.startM then lat else 0)
+				local f = RoadNetwork.frame(path, ctx, mid)
+				local pos = f.Position + f.RightVector * ctx.s(side * lat)
+				wall(CFrame.lookAt(Vector3.new(pos.X, groundY + wallH / 2, pos.Z), Vector3.new(pos.X, groundY + wallH / 2, pos.Z) + f.LookVector), ctx.s(1), ctx.s(piece + 1))
 				along += piece
 			end
 		end

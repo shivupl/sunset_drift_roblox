@@ -57,7 +57,6 @@ function DuneLife.build(cfg: Config, ctx: Context, path: Path, parent: Instance)
 		return folder, counts
 	end
 	local rng = Build.rng(dl.seed)
-	local totalM = RoadNetwork.lengthM(path)
 	local groundY = ctx.surfaceY - ctx.s(cfg.ground.dropM)
 	local stationDistance = Station.keepOutDistance(cfg, ctx, path)
 	local shadows = cfg.shadows.palms
@@ -69,10 +68,9 @@ function DuneLife.build(cfg: Config, ctx: Context, path: Path, parent: Instance)
 
 	-- A spot on the plane at (along, lateral) metres, and the road's frame there.
 	local function world(along: number, lateral: number): (Vector3, CFrame)
-		local p = RoadNetwork.sample(path, math.clamp(along, 0, totalM))
-		local extra = if along < 0 then along elseif along > totalM then along - totalM else 0
-		local pos = p.position + p.cframe.LookVector * s(extra) + p.cframe.RightVector * s(lateral)
-		return Vector3.new(pos.X, groundY, pos.Z), p.cframe
+		local f = RoadNetwork.frame(path, ctx, along)
+		local pos = f.Position + f.RightVector * s(lateral)
+		return Vector3.new(pos.X, groundY, pos.Z), f
 	end
 	-- The same spot, on the sand.
 	local function onSand(pos: Vector3): Vector3
@@ -99,7 +97,7 @@ function DuneLife.build(cfg: Config, ctx: Context, path: Path, parent: Instance)
 				continue
 			end
 			local side = if lateral >= 0 then 1 else -1
-			local behind = along < -border.capNearM - dl.nearMarginM
+			local behind = along < border.startM - border.capNearM - dl.nearMarginM
 			local roundCity = border.cityCentre ~= nil and along > border.junctionM
 			-- Never on a mound's face.
 			local moundM = border.layersAt(along, lateral)

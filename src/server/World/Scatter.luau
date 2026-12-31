@@ -87,8 +87,9 @@ local function palm(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent:
 	primitivePalm(cfg, ctx, base, rng, parent, scale)
 end
 
-local function scrub(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent: Instance)
+local function scrub(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent: Instance, tone: Color3?)
 	local sc = cfg.scatter.scrub
+	local color = tone or sc.color
 	local size = rng:NextNumber(sc.minSizeM, sc.maxSizeM)
 	local base = CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 	if cfg.scatter.useMeshes then
@@ -102,8 +103,8 @@ local function scrub(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent
 			for _, part in model:GetChildren() do
 				if part:IsA("BasePart") then
 					part.Color = if tint < 0
-						then sc.color:Lerp(Color3.new(0, 0, 0), -tint)
-						else sc.color:Lerp(Color3.new(1, 1, 1), tint)
+						then color:Lerp(Color3.new(0, 0, 0), -tint)
+						else color:Lerp(Color3.new(1, 1, 1), tint)
 				end
 			end
 			return
@@ -170,6 +171,9 @@ local function dune(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent:
 		})
 	end
 end
+
+-- For the old road's thinner planting (Rural.luau).
+Scatter.plant = { palm = palm, scrub = scrub, rock = rock }
 
 function Scatter.build(cfg: Config, ctx: Context, path: Path, parent: Instance): Folder
 	local sc = cfg.scatter

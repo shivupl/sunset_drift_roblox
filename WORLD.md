@@ -95,7 +95,8 @@ the work:
   gantries, posts.
 
 `testRoad` is the main highway: a 3.6 km straight from the start line to the
-city, with the 400 m transition pad (spawn bay, station) at 1.3 km. It began
+city, with the 400 m transition pad (spawn bay, station) at 1.3 km, and since
+2026-12-31 2.9 km of old road behind the start line ("The old road"). It began
 as the Phase 0 layout, a 2 km straight with the pad at 900 m and a 30 degree
 curve at the end. The curve went when the city moved onto the road's end,
 and the straight was extended on request: 400 m more before the pad and
@@ -446,6 +447,50 @@ boxes and are now cut to the real outlines, measured off photographs.
   dust like the rest.
 - **Not exact:** they stand closer together than in the city, and widths are
   read off photographs.
+
+## The old road (`Rural.luau`, `WorldConfig.rural`, 2026-12-31)
+
+The highway goes on behind the start line, away from the city: 2,880 m more
+(the owner: "extend by about 80% the current length of the road", "have the
+trees and stuff become more sparse as you go. and it becomes more rural with
+shitty huts and houses").
+
+**Distances back there are negative.** The start line stays the origin and
+distance 0, so the pad, the station, the gantries and the city keep their
+places. `presets.testRoad.backM` is the length; `RoadNetwork.startM(path)` is
+where the road begins (-2,880), `RoadNetwork.frame` a frame at any distance
+(on past both ends) and `RoadNetwork.outness` how far out a spot is: 0 at the
+start line, 1 at the road's end. Everything that thins is a range of that.
+
+- **Laid after, not instead.** Dashes, far dunes, lamps and mounds of the old
+  road are second passes, so the highway's own stay where they were. The old
+  dunes that closed the road behind the start line are taken out where the
+  road now runs. DuneLife's scenes were dealt again over the longer field.
+- **What thins, in order:** median lamps (none past 16%), lamps (34%), median
+  palms (42%), palms (50%), then trees; scrub and rocks never quite go, and
+  the scrub turns to straw.
+- **The road ages:** slabs fade to dust, dashes go missing, edge lines break
+  off in 63 m pieces, and the wear picture comes up to full by the end.
+- **Huts:** `rural.places`, 15 places by hand, closer together toward the end:
+  mud houses (some half down), block houses nobody finished, tin shacks,
+  plaster houses with a yard, a shut grocery, camel pens, a water tower,
+  wrecks, drums, tyres, washing. Builders in Rural.luau, hollow, no two the
+  same. Walls collide. A wooden electricity line runs down one side.
+- **The end:** the desert covers it. A skin of terrain comes over the last
+  95 m in tongues (flat ellipsoids read as pancakes), behind a row of concrete
+  blocks with gaps a car fits through. R resets a car out there onto the road.
+
+| | Before | After |
+|---|---|---|
+| Road | 3,600 m | 6,480 m |
+| World parts | 23,694 | about 30,000 |
+| Border dunes | 624 | 973 |
+| Far dunes | 120 | 170 |
+| Terrain chunks | 5,772 in 34.7 s | 8,836 in 29 to 33 s |
+| Scenery ready behind the join | 41.6 s | 36.3 s |
+
+The times are single runs in Studio and vary by several seconds. Not measured
+on a phone; a player only holds what streams in round them.
 
 ## Life in the dune field (`DuneLife.luau`)
 

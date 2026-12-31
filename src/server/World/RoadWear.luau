@@ -53,6 +53,12 @@ end
 -- carriageway's outer edge is its +X one and it runs to -Z: unturned. The
 -- left one is the other way about: turned.
 local function layHighway(part: BasePart, kind: string, widthM: number, outerX: number, mps: number, rest: number)
+	-- All of it by the end of the old road.
+	local road = workspace:FindFirstChild("Road")
+	local back = (road and road:GetAttribute("BackStuds") :: any) or 0
+	if back > 0 then
+		rest += (1 - rest) * math.clamp(part.Position.Z / back, 0, 1)
+	end
 	local right = outerX > 0
 	local pos, size = part.Position, part.Size
 	local tileU, tileV = widthM / mps, Cfg.lengthM / mps

@@ -37,7 +37,7 @@ export type PathPoint = {
 	position: Vector3, -- studs, on the road surface
 	cframe: CFrame, -- at position, looking along the direction of travel
 	halfWidth: number, -- studs
-	distanceM: number, -- along the road from the start line
+	distanceM: number, -- along the road from the start line; negative on the old road behind it
 }
 export type Path = { PathPoint }
 
@@ -70,6 +70,13 @@ function RoadNetwork.expand(preset: WorldConfig.Preset, cfg: Config): { Waypoint
 	local segments: { Segment } = preset.segments or {}
 	local x, z, yaw = 0, 0, 0
 	local width = if segments[1] then segments[1].widthM else 60
+	-- The old road runs straight back from the start line (preset.backM). The
+	-- list starts at its far end, and the start line stays at the origin.
+	local backM = preset.backM or 0
+	local backSteps = math.ceil(backM / cfg.road.curveSegmentM)
+	for i = 0, backSteps - 1 do
+		table.insert(out, { xM = 0, zM = backM * (1 - i / backSteps), widthM = width, bankingDeg = 0 })
+	end
 	table.insert(out, { xM = x, zM = z, widthM = width, bankingDeg = 0 })
 	for _, seg in segments do
 		local banking = seg.bankingDeg or 0
@@ -107,10 +114,12 @@ function RoadNetwork.expand(preset: WorldConfig.Preset, cfg: Config): { Waypoint
 end
 
 -- Turn waypoints into path points carrying a stud position, a travel-aligned
--- CFrame, the half width and the distance travelled.
-function RoadNetwork.toPath(waypoints: { Waypoint }, ctx: Context): Path
+-- CFrame, the half width and the distance from the start line, which is
+-- backM along the list: the old road behind it counts down from 0, so every
+-- distance in WorldConfig means what it did before that road was there.
+function RoadNetwork.toPath(waypoints: { Waypoint }, ctx: Context, backM: number?): Path
 	local path: Path = {}
-	local distance = 0
+	local distance = -(backM or 0)
 	for i, w in waypoints do
 		local pos = Vector3.new(ctx.s(w.xM), ctx.surfaceY, ctx.s(w.zM))
 		-- Look toward the next waypoint, or continue the last heading.
@@ -167,13 +176,26 @@ function RoadNetwork.layout(path: Path, ctx: Context): Layout
 	}
 end
 
+-- From the start line to the city end.
 function RoadNetwork.lengthM(path: Path): number
 	return path[#path].distanceM
 end
 
+-- Where the road begins: 0 at the start line, negative with an old road
+-- behind it.
+function RoadNetwork.startM(path: Path): number
+	return path[1].distanceM
+end
+
+-- The frame at a distance along the road, running straight on past either end.
+function RoadNetwork.frame(path: Path, ctx: Context, distanceM: number): CFrame
+	local p = RoadNetwork.sample(path, distanceM)
+	return p.cframe + p.cframe.LookVector * ctx.s(distanceM - p.distanceM)
+end
+
 -- Interpolated point at a distance along the road. Clamps at both ends.
 function RoadNetwork.sample(path: Path, distanceM: number): PathPoint
-	if distanceM <= 0 then
+	if distanceM <= path[1].distanceM then
 		return path[1]
 	end
 	local last = path[#path]
@@ -246,7 +268,7 @@ function RoadNetwork.ribbon(o: RibbonOpts): number
 	local ctx = o.ctx
 	local cfg = ctx.cfg
 	local path = o.path
-	local fromM = o.fromM or 0
+	local fromM = o.fromM or RoadNetwork.startM(path)
 	local toM = o.toM or RoadNetwork.lengthM(path)
 	if toM <= fromM then
 		return 0
@@ -416,11 +438,20 @@ local function buildGround(ctx: Context, path: Path, parent: Instance): number
 	return made
 end
 
+-- How far out on the old road a distance is: 0 up to the start line, 1 where
+-- the road ends.
+function RoadNetwork.outness(path: Path, distanceM: number): number
+	local startM = RoadNetwork.startM(path)
+	return if startM < 0 then math.clamp(distanceM / startM, 0, 1) else 0
+end
+
 local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt: Color3, lay: Layout)
 	local cfg = ctx.cfg
 	local r = cfg.road
 	local w = r.wear
 	local rng = Build.rng(w.seed + 1)
+	local old = cfg.rural.road
+	local startM = RoadNetwork.startM(path)
 	local totalM = RoadNetwork.lengthM(path)
 	local yM = r.markingEpsilonM
 	local thick = r.markingThicknessM
@@ -439,6 +470,7 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 	end
 
 	local cycle = r.dashLengthM + r.dashGapM
+	local behind: { (PathPoint) -> () } = {}
 	for _, side in { -1, 1 } do
 		-- Solid edge lines on both edges of each carriageway.
 		for _, edge in { lay.innerEdgeM + 0.4, lay.outerEdgeM - 0.4 } do
@@ -456,6 +488,7 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 				yM = yM,
 				color = faded(color, fade * 0.5),
 				material = Enum.Material.Concrete,
+				fromM = 0,
 			})
 		end
 		-- Dashed dividers between lanes. How worn each is comes from where it
@@ -464,10 +497,14 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 		for lane = 1, math.max(0, r.laneCount - 1) do
 			local lateralM = side * (lay.innerEdgeM + lay.carriagewayM * lane / r.laneCount)
 			local dust = w.markingDust[r.laneCount - lane] or 0
-			RoadNetwork.repeatAlong(path, ctx, cycle, r.dashLengthM / 2, totalM, function(p)
+			local function dash(p: PathPoint)
+				local out = RoadNetwork.outness(path, p.distanceM)
+				if out > 0 and rng:NextNumber() < out * old.dashGone then
+					return
+				end
 				local stretch = 0.5 + math.noise(p.distanceM / w.markingStretchM, lane * 7.3, side * 3.1 + 0.5)
-				local worn = math.clamp(stretch + rng:NextNumber(-w.markingJitter, w.markingJitter), 0, 1)
-				local color = faded(r.paintColor:Lerp(asphalt, worn * w.markingWear), worn * w.markingFadeMax):Lerp(w.dustColor, dust)
+				local worn = math.clamp(stretch + rng:NextNumber(-w.markingJitter, w.markingJitter) + out * old.dashWorn, 0, 1)
+				local color = faded(r.paintColor:Lerp(asphalt, worn * w.markingWear), worn * w.markingFadeMax):Lerp(w.dustColor, dust):Lerp(old.dustColor, out * old.paintDust)
 				local right, look = p.cframe.RightVector, p.cframe.LookVector
 				-- `fromM` to `toM` along the road from the dash's middle.
 				local function piece(name: string, fromM: number, toM: number, widthM: number, paint: Color3)
@@ -495,7 +532,45 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 				if stud.enabled and p.distanceM + cycle / 2 < totalM and rng:NextNumber() >= stud.missing then
 					piece("RoadStud", cycle / 2 - stud.sizeM / 2, cycle / 2 + stud.sizeM / 2, stud.sizeM, stud.color:Lerp(w.dustColor, dust))
 				end
-			end)
+			end
+			RoadNetwork.repeatAlong(path, ctx, cycle, r.dashLengthM / 2, totalM, dash)
+			table.insert(behind, dash)
+		end
+	end
+	if startM >= 0 then
+		return
+	end
+	-- The old road's paint, after the rest so the highway's dashes are worn as
+	-- they were: the same lanes, more of it gone with every kilometre.
+	local steps = math.floor((-startM - r.dashLengthM / 2) / cycle)
+	for _, dash in behind do
+		RoadNetwork.repeatAlong(path, ctx, cycle, r.dashLengthM / 2 - steps * cycle, -cycle / 2, dash)
+	end
+	for _, side in { -1, 1 } do
+		for _, edge in { lay.innerEdgeM + 0.4, lay.outerEdgeM - 0.4 } do
+			local color, fade = wornPaint(if edge < lay.centreM then r.medianLineColor else nil)
+			local toM = 0
+			while toM > startM do
+				local fromM = math.max(startM, toM - old.edgePieceM)
+				local out = RoadNetwork.outness(path, (fromM + toM) / 2)
+				if rng:NextNumber() >= out * old.edgeGone then
+					RoadNetwork.ribbon({
+						name = "EdgeLine",
+						parent = parent,
+						path = path,
+						ctx = ctx,
+						offsetM = side * edge,
+						widthM = r.edgeLineWidthM,
+						heightM = thick,
+						yM = yM,
+						color = faded(color, fade * 0.5):Lerp(old.dustColor, out * old.paintDust),
+						material = Enum.Material.Concrete,
+						fromM = fromM,
+						toM = toM,
+					})
+				end
+				toM = fromM
+			end
 		end
 	end
 end
@@ -509,8 +584,9 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 
 	local preset = cfg.presets[cfg.preset] or cfg.presets.testRoad
 	local waypoints = RoadNetwork.expand(preset, cfg)
-	local path = RoadNetwork.toPath(waypoints, ctx)
+	local path = RoadNetwork.toPath(waypoints, ctx, preset.backM)
 	local totalM = RoadNetwork.lengthM(path)
+	local startM = RoadNetwork.startM(path)
 	local r = cfg.road
 
 	local road = Instance.new("Model")
@@ -567,8 +643,8 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 	local padFrom = if pad then pad.startM else 0
 	local padTo = if pad then pad.startM + pad.lengthM else 0
 	local outerRanges: { { number } } = if wing > 0
-		then { { 0, padFrom - taperM }, { padTo + taperM, totalM } }
-		else { { 0, totalM } }
+		then { { startM, padFrom - taperM }, { padTo + taperM, totalM } }
+		else { { startM, totalM } }
 
 	-- Outer shoulders and kerbs. Shoulders are ground; kerbs are a lip.
 	local shoulderFolder = Build.folder("Shoulders", road)
@@ -644,10 +720,13 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 			material = Enum.Material.Asphalt,
 			collide = true,
 			emit = function(cf, length, width)
-				local tone = slabRng:NextNumber(-r.wear.slabTone, r.wear.slabTone)
+				local out = RoadNetwork.outness(path, -cf.Position.Z * ctx.mps)
+				-- (One even fade out there: a step in shade at a joint reads as a block.)
+				local tone = if out > 0 then 0 else slabRng:NextNumber(-r.wear.slabTone, r.wear.slabTone)
 				local color = if tone < 0
 					then r.asphaltColor:Lerp(Color3.new(0, 0, 0), -tone)
 					else r.asphaltColor:Lerp(Color3.new(1, 1, 1), tone)
+				color = color:Lerp(cfg.rural.road.dustColor, out * cfg.rural.road.slabDust)
 				Build.part({
 					name = "Asphalt",
 					size = Vector3.new(width, s(r.thicknessM), length),
@@ -763,7 +842,7 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 	-- otherwise. The bay is a marked slab a centimetre proud of the wing so
 	-- the two never z-fight; the car settles onto it on spawn.
 	local bayLen = s(preset.bayLengthM)
-	local start = path[1]
+	local start = RoadNetwork.sample(path, 0)
 	local bayCf: CFrame
 	local bayW: number
 	if pad and pad.widthM > lay.totalM + 40 then
@@ -840,6 +919,7 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 	end
 	road:SetAttribute("StartCFrame", CFrame.new(start.position))
 	road:SetAttribute("LengthStuds", s(straightM))
+	road:SetAttribute("BackStuds", s(-startM)) -- the old road, behind StartCFrame
 	road:SetAttribute("HalfWidthStuds", start.halfWidth)
 	road:SetAttribute("BayCFrame", bay.CFrame * CFrame.new(0, s(r.thicknessM) / 2, 0))
 	road:SetAttribute("SurfaceY", ctx.surfaceY)

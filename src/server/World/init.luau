@@ -21,6 +21,7 @@ local Relief = require(script.Relief)
 local Fence = require(script.Fence)
 local Signage = require(script.Signage)
 local Scatter = require(script.Scatter)
+local Rural = require(script.Rural)
 local DuneLife = require(script.DuneLife)
 local City = require(script.City)
 local Station = require(script.Station)
@@ -190,6 +191,12 @@ function World.build(): Result
 			tally("scatter", folder)
 		end
 
+		-- The old road behind the start line: huts, poles and what grows there.
+		if cfg.rural.enabled then
+			local folder = Rural.build(cfg, ctx, path, world)
+			tally("old road", folder)
+		end
+
 		-- Sparse palms and scenes out in the dune field, on the relief.
 		if cfg.duneLife.enabled and cfg.relief.enabled then
 			local folder, placed = DuneLife.build(cfg, ctx, path, world)
@@ -235,7 +242,7 @@ function World.build(): Result
 		local totalTris = Build.estimateTriangles(road) + Build.estimateTriangles(world) + (if detail then Build.estimateTriangles(detail) else 0)
 
 		if cfg.debug.report then
-			print(`[World] preset "{cfg.preset}", {math.floor(RoadNetwork.lengthM(path))} m of road`)
+			print(`[World] preset "{cfg.preset}", {math.floor(RoadNetwork.lengthM(path) - RoadNetwork.startM(path))} m of road`)
 			for _, row in counts do
 				print(string.format("[World]   %-10s %5d parts  ~%6d tris", row.label, row.parts, row.tris))
 			end

@@ -48,8 +48,28 @@ export type Segment = {
 export type Preset = {
 	bayLengthM: number,
 	pad: { startM: number, lengthM: number, widthM: number }?,
+	-- A straight run of old road behind the start line (Rural.luau). The start
+	-- line stays at the origin; distances back there are negative.
+	backM: number?,
 	segments: { Segment }?,
 	waypoints: { Waypoint }?,
+}
+-- One thing beside the old road, and one place where a few stand together
+-- (WorldConfig.rural.places).
+export type RuralThing = {
+	kind: string, -- a builder in Rural.luau
+	edge: number, -- metres from the road's edge to its middle
+	v: number, -- metres along from the place, + toward the city
+	turn: number?, -- degrees off facing the road
+	tone: number?, -- house: which of the faded paints
+	fallen: boolean?, -- mud: half of it is down
+	upstairs: boolean?, -- blocks: a second floor was begun
+}
+export type RuralPlace = {
+	backM: number,
+	side: number,
+	track: boolean?, -- wheel ruts lead in from the road
+	things: { RuralThing },
 }
 -- One piece of the garage's workshop dressing (WorldConfig.garage.props).
 export type GarageProp = {
@@ -306,6 +326,9 @@ local config = {
 		-- and "right" are relative to the direction of travel.
 		side = "sun",
 		startM = -2600, -- along the road; negative is behind the start line
+		-- The same rows again from here to startM, for the old road, laid after
+		-- the others so those stand where they did: 2,600 m past its end.
+		oldRoadStartM = -5480,
 		endM = 6800, -- past the city
 		-- Row behind row, each taller and paler in the haze than the one in
 		-- front: that layering is what gives the distance. The near sand's
@@ -951,6 +974,139 @@ local config = {
 		endMarginM = 200, -- short of where the dunes sink away (when there is no city circle)
 		stationGapM = 35,
 		maxMoundM = 0.6, -- never where a mound stands higher than this (its face)
+	},
+
+	-- THE OLD ROAD, behind the start line and away from the city (Rural.luau;
+	-- the owner, 2026-12-31: "have the trees and stuff become more sparse as you
+	-- go. and it becomes more rural with shitty huts and houses"). Everything
+	-- here is by how far out a spot is: 0 at the start line, 1 where the road
+	-- ends (presets.testRoad.backM).
+	rural = {
+		enabled = true,
+		seed = 27110,
+		-- The highway's own planting and lamps, thinning: all of it at `from`,
+		-- none by `to`. Lamps go first, as they do on a real road out of town.
+		lamps = { from = 0.02, to = 0.34 },
+		medianLamps = { from = 0, to = 0.16 },
+		medianPalms = { from = 0, to = 0.42 },
+		palms = { from = 0, to = 0.5 },
+		scrub = { from = 0.05, to = 1.25 }, -- never quite gone; drier with every km
+		trees = { from = 0.2, to = 1.15 },
+		rocks = { from = 0.5, to = 1.8 },
+		scrubDry = Color3.fromRGB(150, 128, 84), -- what the olive goes toward
+		-- The road itself, at its far end: slabs bleached toward the dust, paint
+		-- worn off, stretches of edge line gone.
+		road = {
+			dustColor = Color3.fromRGB(196, 158, 116),
+			slabDust = 0.4,
+			paintDust = 0.45,
+			dashWorn = 0.6, -- added to how worn a dash is
+			dashGone = 0.5, -- share of dashes missing altogether
+			edgePieceM = 63, -- three dash steps
+			edgeGone = 0.55,
+		},
+		-- Signs, metres behind the start line.
+		speedSignsM = { 350, 1500 },
+		camelSignsM = { 640, 1290, 2030 },
+		boards = {
+			{ backM = 180, text = { "القرية القديمة", "Old village", "٣ كم   3 km" } },
+			{ backM = 2300, text = { "نهاية الطريق", "Road ends", "٥٠٠ م   500 m" } },
+		},
+		-- Wooden electricity poles along one side, two sagging wires.
+		poles = { side = 1, fromM = 700, toM = 2850, spacingM = 52, edgeM = 8, heightM = 7.6, sagM = 0.7, leanDeg = 2.5 },
+		-- Where it stops: sand over the last sandM of road, depthM deep at the
+		-- end, gone pastM beyond it; concrete blocks blocksM short of the end.
+		roadEnd = { sandM = 95, pastM = 45, sideM = 12, depthM = 0.45, lumpM = 0.4, blocksM = 58 },
+		-- What stands along it. backM: metres behind the start line; side: 1 is
+		-- the city-bound right. Each thing: kind (a builder in Rural.luau),
+		-- edge: metres from the road's edge to its middle; v: metres along from
+		-- backM, + toward the city; turn: degrees off facing the road. All of it
+		-- on the flat strip, which ends 96 m from the edge. (All a fifth nearer
+		-- the road since the first look: from the car they were small.)
+		places = {
+			-- One tin shack on its own.
+			{ backM = 800, side = 1, things = {
+				{ kind = "shack", edge = 27, v = 0, turn = 8 },
+				{ kind = "drums", edge = 22, v = 8 },
+				{ kind = "tyres", edge = 24, v = -8 },
+			} } :: RuralPlace,
+			-- The shut grocery and the house behind it.
+			{ backM = 1090, side = -1, track = true, things = {
+				{ kind = "kiosk", edge = 17, v = 0, turn = -6 },
+				{ kind = "wreck", edge = 18, v = -11, turn = 62 },
+				{ kind = "house", edge = 38, v = 9, turn = 5, tone = 1 },
+				{ kind = "drums", edge = 19, v = 7 },
+			} } :: RuralPlace,
+			{ backM = 1250, side = 1, things = {
+				{ kind = "shack", edge = 24, v = 0, turn = -10 },
+				{ kind = "laundry", edge = 20, v = 9, turn = -4 },
+			} } :: RuralPlace,
+			-- A fallen mud house and somebody's camels.
+			{ backM = 1400, side = 1, things = {
+				{ kind = "mud", edge = 30, v = 12, turn = -14, fallen = true },
+				{ kind = "pen", edge = 26, v = -14, turn = 6 },
+			} } :: RuralPlace,
+			{ backM = 1530, side = -1, things = {
+				{ kind = "mud", edge = 26, v = 0, turn = 12 },
+				{ kind = "tyres", edge = 19, v = 10 },
+			} } :: RuralPlace,
+			-- The hamlet, both sides.
+			{ backM = 1730, side = -1, track = true, things = {
+				{ kind = "house", edge = 27, v = 0, turn = -4, tone = 2 },
+				{ kind = "blocks", edge = 30, v = 26, turn = 10 },
+				{ kind = "shack", edge = 21, v = -20, turn = -12 },
+				{ kind = "laundry", edge = 21, v = 13, turn = 8 },
+			} } :: RuralPlace,
+			{ backM = 1760, side = 1, things = {
+				{ kind = "mud", edge = 26, v = 0, turn = 7 },
+				{ kind = "shack", edge = 35, v = 17, turn = 24 },
+				{ kind = "tower", edge = 42, v = -13 },
+				{ kind = "tyres", edge = 22, v = 12 },
+			} } :: RuralPlace,
+			{ backM = 1930, side = -1, things = {
+				{ kind = "shack", edge = 22, v = 0, turn = 6 },
+				{ kind = "shack", edge = 34, v = -11, turn = -20 },
+				{ kind = "drums", edge = 17, v = 7 },
+			} } :: RuralPlace,
+			-- Somebody began a house and stopped.
+			{ backM = 2080, side = 1, track = true, things = {
+				{ kind = "blocks", edge = 27, v = 0, turn = -7, upstairs = true },
+				{ kind = "drums", edge = 21, v = -9 },
+			} } :: RuralPlace,
+			{ backM = 2330, side = -1, things = {
+				{ kind = "shack", edge = 24, v = 0, turn = 14 },
+				{ kind = "pen", edge = 34, v = -16, turn = -10 },
+				{ kind = "wreck", edge = 19, v = 9, turn = 15 },
+			} } :: RuralPlace,
+			{ backM = 2460, side = 1, things = {
+				{ kind = "mud", edge = 25, v = 0, turn = -8 },
+				{ kind = "shack", edge = 21, v = 14, turn = 11 },
+				{ kind = "wreck", edge = 17, v = -11, turn = 80 },
+			} } :: RuralPlace,
+			-- The village the road runs out in.
+			{ backM = 2620, side = 1, track = true, things = {
+				{ kind = "mud", edge = 21, v = 0, turn = 5 },
+				{ kind = "mud", edge = 34, v = 15, turn = -9, fallen = true },
+				{ kind = "house", edge = 22, v = -23, turn = -5, tone = 3 },
+				{ kind = "tower", edge = 38, v = -9 },
+				{ kind = "laundry", edge = 17, v = -10, turn = 4 },
+			} } :: RuralPlace,
+			{ backM = 2650, side = -1, track = true, things = {
+				{ kind = "house", edge = 22, v = 14, turn = 6, tone = 1 },
+				{ kind = "shack", edge = 19, v = -4, turn = -8 },
+				{ kind = "blocks", edge = 32, v = -20, turn = -12 },
+				{ kind = "drums", edge = 15, v = 4 },
+			} } :: RuralPlace,
+			{ backM = 2810, side = 1, things = {
+				{ kind = "shack", edge = 18, v = 8, turn = -16 },
+				{ kind = "mud", edge = 29, v = -10, turn = 18, fallen = true },
+				{ kind = "tyres", edge = 14, v = -2 },
+			} } :: RuralPlace,
+			{ backM = 2800, side = -1, things = {
+				{ kind = "mud", edge = 22, v = 0, turn = -11 },
+				{ kind = "wreck", edge = 16, v = -15, turn = -40 },
+			} } :: RuralPlace,
+		},
 	},
 
 	signage = {
@@ -1708,6 +1864,10 @@ local config = {
 			-- The pad grows with the road so its wings, and the bay on the
 			-- right-hand one, stay 48 m wide.
 			pad = { startM = 1300, lengthM = 400, widthM = 176 },
+			-- The old road (2026-12-31, the owner: "continue the highway further
+			-- (the direction away from the city) ... extend by about 80% the
+			-- current length"): 0.8 x 3,600 m. `rural` above says what is on it.
+			backM = 2880,
 			-- 80 m: an 8 m median and two 36 m carriageways of six 6 m lanes
 			-- (64 m and 4.7 m lanes, then 72 m and 5.3 m; the owner asked for
 			-- wider twice, last on 2026-12-28). What goes with it: the pad above,

@@ -424,19 +424,11 @@ function Cityscape.build(cfg: Config, ctx: Context, path: Path, parent: Instance
 	litWindows = c.lights.alwaysOn or lampsLit
 	dayDim = if lampsLit then 0 else c.lights.dayExtraTransparency
 	local rng = Build.rng(c.seed)
-	local totalM = RoadNetwork.lengthM(path)
 
 	-- The road frame at a distance along it, extrapolated straight past
 	-- either end so the band can start behind the start line.
 	local function frameAt(alongM: number): CFrame
-		if alongM < 0 then
-			local p = path[1]
-			return p.cframe + p.cframe.LookVector * ctx.s(alongM)
-		elseif alongM > totalM then
-			local p = path[#path]
-			return p.cframe + p.cframe.LookVector * ctx.s(alongM - totalM)
-		end
-		return RoadNetwork.sample(path, alongM).cframe
+		return RoadNetwork.frame(path, ctx, alongM)
 	end
 
 	-- Nothing from the backdrop may land in the city grid's streets.

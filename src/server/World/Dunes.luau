@@ -43,18 +43,12 @@ end
 function Dunes.build(cfg: Config, ctx: Context, path: Path): number
 	local f = cfg.duneField
 	local rng = Build.rng(f.seed)
-	local totalM = RoadNetwork.lengthM(path)
 	local groundY = ctx.surfaceY - ctx.s(cfg.ground.dropM)
 	local sunSide = Dunes.sideSign(cfg, path)
 
 	-- Road frame at a distance along it, continuing straight past the ends.
 	local function frame(d: number): CFrame
-		if d < 0 then
-			return path[1].cframe + path[1].cframe.LookVector * ctx.s(d)
-		elseif d > totalM then
-			return path[#path].cframe + path[#path].cframe.LookVector * ctx.s(d - totalM)
-		end
-		return RoadNetwork.sample(path, d).cframe
+		return RoadNetwork.frame(path, ctx, d)
 	end
 
 	-- One row per entry: x, z (studs), yaw, crest height (studs), length and
@@ -91,6 +85,7 @@ function Dunes.build(cfg: Config, ctx: Context, path: Path): number
 			along += r.spacingM * rng:NextNumber(0.7, 1.3)
 		end
 	end
+	local firstRow = if f.oldRoadStartM < f.startM then f.oldRoadStartM else nil
 	for _, r in f.rows do
 		row(sunSide, f.startM, f.endM, r)
 		-- Across the road the city has the middle, on its flat plain; the
@@ -99,6 +94,15 @@ function Dunes.build(cfg: Config, ctx: Context, path: Path): number
 			local band = cfg.cityscape.band
 			row(-sunSide, f.startM, band.fromAlongM - f.cityGapM, r)
 			row(-sunSide, band.toAlongM + f.cityGapM, f.endM, r)
+		end
+	end
+	-- The old road's, both sides.
+	if firstRow then
+		for _, r in f.rows do
+			row(sunSide, firstRow, f.startM, r)
+			if f.skylineEnds then
+				row(-sunSide, firstRow, f.startM, r)
+			end
 		end
 	end
 

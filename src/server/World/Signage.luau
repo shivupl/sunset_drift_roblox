@@ -263,6 +263,10 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 	local standoff = r.shoulderWidthM + r.kerbWidthM + sg.setbackM
 	local lay = RoadNetwork.layout(path, ctx)
 
+	-- The old road's few signs (WorldConfig.rural), none without that road.
+	local old: { speedSignsM: { number }, camelSignsM: { number }, boards: { { backM: number, text: { string } } } } =
+		if cfg.rural.enabled and RoadNetwork.startM(path) < 0 then cfg.rural else { speedSignsM = {}, camelSignsM = {}, boards = {} }
+
 	-- Nothing stands on the transition pad or its tapers (2026-12-16): the
 	-- signs are placed off the road's edge, and on the pad that edge is the
 	-- meet's lot. A gantry leg stood a metre from stall 1 and a roadside
@@ -325,12 +329,7 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 	-- boards and blue distance boards in turn.
 	if sg.roadsideEnabled then
 		local index = 0
-		RoadNetwork.repeatAlong(path, ctx, sg.roadsideSpacingM, sg.roadsideSpacingM, totalM, function(p)
-			if onPad(p) then
-				return
-			end
-			index += 1
-			local side = if index % 2 == 0 then 1 else -1
+		local function roadsideSign(p: RoadNetwork.PathPoint, side: number, blue: boolean, text: { string })
 			local sign = Build.folder("RoadsideSign", folder)
 			local right = p.cframe.RightVector
 			local look = p.cframe.LookVector
@@ -348,19 +347,30 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 					parent = sign,
 				})
 			end
-			local blue = index % 2 == 0
-			local text = if blue then sg.roadsideTexts[(index // 2 - 1) % #sg.roadsideTexts + 1] else sg.gantryTexts[(index // 2) % #sg.gantryTexts + 1]
 			local facePos = base + Vector3.new(0, postH + ctx.s(sg.roadsideHeightM) / 2 - ctx.s(0.2), 0)
 			-- Faces oncoming traffic on its own side of the road.
 			local facing = if side > 0 then -look else look
 			board(cfg, ctx, sign, CFrame.lookAt(facePos, facePos + facing), sg.roadsideWidthM, sg.roadsideHeightM, if blue then sg.panelBlueColor else sg.panelColor, text, 40)
+		end
+		RoadNetwork.repeatAlong(path, ctx, sg.roadsideSpacingM, sg.roadsideSpacingM, totalM, function(p)
+			if onPad(p) then
+				return
+			end
+			index += 1
+			local blue = index % 2 == 0
+			local text = if blue then sg.roadsideTexts[(index // 2 - 1) % #sg.roadsideTexts + 1] else sg.gantryTexts[(index // 2) % #sg.gantryTexts + 1]
+			roadsideSign(p, if blue then 1 else -1, blue, text)
 		end)
+		-- On the old road, for the traffic going out (the left carriageway).
+		for _, b in old.boards do
+			roadsideSign(RoadNetwork.sample(path, -b.backM), -1, false, b.text)
+		end
 	end
 
 	-- Speed limit: a red ring and a white disc on one post, both shoulders.
 	local sp = sg.speedSigns
 	if sp.enabled then
-		RoadNetwork.repeatAlong(path, ctx, sp.spacingM, sp.firstM, totalM, function(p)
+		local function speedSign(p: RoadNetwork.PathPoint)
 			if onPad(p) then
 				return
 			end
@@ -414,7 +424,11 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 					number(sp.limit, 0, 1)
 				end
 			end
-		end)
+		end
+		RoadNetwork.repeatAlong(path, ctx, sp.spacingM, sp.firstM, totalM, speedSign)
+		for _, backM in old.speedSignsM do
+			speedSign(RoadNetwork.sample(path, -backM))
+		end
 	end
 
 	-- Camel warnings. The triangle is two wedges back to back (a wedge's
@@ -422,7 +436,7 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 	local cs = sg.camelSigns
 	if cs.enabled then
 		local index = 0
-		RoadNetwork.repeatAlong(path, ctx, cs.spacingM, cs.firstM, totalM, function(p)
+		local function camelSign(p: RoadNetwork.PathPoint)
 			if onPad(p) then
 				return
 			end
@@ -486,7 +500,11 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 			l.Parent = gui
 			local plate = foot * CFrame.new(0, -ctx.s(0.38), -ctx.s(0.08))
 			board(cfg, ctx, sign, plate, cs.sideM, 0.6, sg.panelColor, cs.text, 50)
-		end)
+		end
+		RoadNetwork.repeatAlong(path, ctx, cs.spacingM, cs.firstM, totalM, camelSign)
+		for _, backM in old.camelSignsM do
+			camelSign(RoadNetwork.sample(path, -backM))
+		end
 	end
 
 	weather(cfg, folder)
