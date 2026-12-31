@@ -17,6 +17,7 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Button = require(script.Parent:WaitForChild("Button"))
+local PackCar = require(script.Parent:WaitForChild("PackCar"))
 local PackLife = require(script.Parent:WaitForChild("PackLife"))
 local PackRoll = require(script.Parent:WaitForChild("PackRoll"))
 local PackType = require(script.Parent:WaitForChild("PackType"))
@@ -80,8 +81,13 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 		i.ZIndex = z
 		return i
 	end
-	whole("Scene", Make.art.packScene[props.id].card, 1)
-	PackLife.new(root, props.id, "card", 2).set(true)
+	if PackCar.has(props.id) then
+		local scene = whole("Scene", Make.art.packCardMask, 1, Theme.color.ground)
+		PackCar.scene(scene, props.id, "card").set(true)
+	else
+		whole("Scene", Make.art.packScene[props.id].card, 1)
+		PackLife.new(root, props.id, "card", 2).set(true)
+	end
 	local dark = whole("Dark", Make.art.packCardMask, 3, Theme.color.ground)
 	local fall = Instance.new("UIGradient")
 	fall.Rotation = 90

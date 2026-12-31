@@ -23,14 +23,16 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Shine = require(UI:WaitForChild("Shine"))
+local OwnCar = require(UI:WaitForChild("OwnCar"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 
 local Prize = {}
 
 -- `tail`: the end of its name that only says what sort of thing it is, set
 -- lighter (Prize.words). `mark`: a word as its picture, or over it ("2x" on the coin).
--- `arabic`: the name in Arabic, after it.
-export type Thing = { key: string, name: string, tail: string?, arabic: string?, picture: ItemPicture.Picture?, image: string?, mark: string?, only: boolean }
+-- `arabic`: the name in Arabic, after it. `car`: a car drawn as it is (OwnCar's
+-- id); `image` is its painting, for until then.
+export type Thing = { key: string, name: string, tail: string?, arabic: string?, picture: ItemPicture.Picture?, image: string?, car: string?, mark: string?, only: boolean }
 export type Card = {
 	root: TextButton,
 	-- Filled: until then the card stands empty. `quiet`: at once.
@@ -182,7 +184,17 @@ local function drawn(art: Frame, t: Thing, markSize: number, ink: Color3)
 		im.AnchorPoint = Vector2.new(0.5, 0.5)
 		im.Position = UDim2.fromScale(0.5, 0.5)
 		-- (A car is long: it may fill the card's sides.)
-		im.Size = if t.key == "car" or t.key == "cabin" then UDim2.fromScale(1.5, 1.2) else UDim2.fromScale(1, 1)
+		im.Size = if t.key == "car" or t.key == "cabin" or t.car then UDim2.fromScale(1.5, 1.2) else UDim2.fromScale(1, 1)
+		if t.car then
+			local box = Make.frame(art, "Car")
+			box.AnchorPoint = Vector2.new(0.5, 0.5)
+			box.Position = UDim2.fromScale(0.5, 0.5)
+			box.Size = UDim2.fromScale(1.55, 1)
+			box.ZIndex = 2
+			OwnCar.draw(box, t.car, function(on: boolean)
+				im.Visible = not on
+			end, "page")
+		end
 	end
 	local mark = t.mark
 	if mark then

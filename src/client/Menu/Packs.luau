@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
+local ModShow = require(Shared:WaitForChild("ModShow"))
+local CarMods = require(Shared:WaitForChild("CarMods"))
 local Admin = require(Shared:WaitForChild("Admin"))
 local AdminConfig = require(Shared:WaitForChild("AdminConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
@@ -19,7 +21,9 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
+local OwnCar = require(UI:WaitForChild("OwnCar"))
 local ItemPicture = require(UI:WaitForChild("Components"):WaitForChild("ItemPicture"))
+local PackCar = require(UI:WaitForChild("Components"):WaitForChild("PackCar"))
 local Prize = require(UI:WaitForChild("Components"):WaitForChild("Prize"))
 local Page = require(script.Parent:WaitForChild("Page"))
 
@@ -81,11 +85,34 @@ local function lastWord(name: string): string?
 	return string.match(name, "^.+ (%S+)$")
 end
 
+-- The pack's car drawn as it is (OwnCar) where no photograph of it is made: the
+-- Starter's, since the Kabris is in it. `word`: with those body mods on.
+function Packs.car(id: string, word: string?): string?
+	return if ModShow.of(id) then OwnCar.pack(id, word) else nil
+end
+
+-- Its body mods as a thing to have: how many, and the car in some of them.
+function Packs.mods(id: string): Prize.Thing?
+	local show = ModShow.of(id)
+	if not show then
+		return nil
+	end
+	local carId = ShopConfig.packs[id].car
+	return {
+		key = "mods",
+		name = `{ModShow.count(carId)} {show.name}`,
+		tail = show.name,
+		image = Make.art.packCar[id],
+		car = Packs.car(id, CarMods.encode(carId, show.face)),
+		only = false,
+	}
+end
+
 -- Everything in a pack, by name: what only it has first, the car leading.
 function Packs.things(id: string): { Prize.Thing }
 	local pack = ShopConfig.packs[id]
 	local entry = ConfigLoader.catalog().cars[pack.car]
-	local only: { Prize.Thing } = { { key = "car", name = string.upper(if entry then entry.displayName else pack.car), arabic = GarageConfig.packs.arabic[id], image = Make.art.packCar[id], only = true } }
+	local only: { Prize.Thing } = { { key = "car", name = string.upper(if entry then entry.displayName else pack.car), arabic = GarageConfig.packs.arabic[id], image = Make.art.packCar[id], car = Packs.car(id), only = true } }
 	local rest: { Prize.Thing } = {}
 	local cabin = GarageConfig.packs.cabin[id]
 	if cabin then
@@ -95,6 +122,10 @@ function Packs.things(id: string): { Prize.Thing }
 		local vip = ShopConfig.vip
 		table.insert(only, { key = "discount", name = `{math.floor(vip.discount * 100 + 0.5)}% OFF ALL CARS`, tail = "ALL CARS", mark = "%", only = true })
 		table.insert(only, { key = "daily", name = `+{Make.money(vip.dailyCash)} CASH DAILY`, tail = "CASH DAILY", image = Make.art.caseBox, only = true })
+	end
+	local mods = Packs.mods(id)
+	if mods then
+		table.insert(rest, mods)
 	end
 	local span = Packs.span(pack.boost)
 	table.insert(rest, { key = "boost", name = `2x CASH {span}`, tail = span, image = Make.art.coin, only = false })
@@ -119,13 +150,12 @@ end
 function Packs.pictures(): { string }
 	local out: { string } = {}
 	for _, id in ShopConfig.packOrder do
-		local scene = Make.art.packScene[id]
-		if scene.lit then
-			for _, image in scene.lit do
-				table.insert(out, image)
-			end
+		local scene, place = Make.art.packScene[id], Make.art.packPlace[id]
+		local own: { string } = if scene then { scene.banner, scene.panel, scene.card, Make.art.packTab[id] } else { place.banner, place.panel }
+		for _, image in own do
+			table.insert(out, image)
 		end
-		for _, image in { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin, Make.art.packTab[id], Make.art.packTabMask } do
+		for _, image in { Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packTabMask } do
 			table.insert(out, image)
 		end
 	end
@@ -218,6 +248,10 @@ function Packs.buy(shell: Page.Shell, remotes: Folder, id: string)
 			action = "BUY (TEST, FREE)",
 			enabled = true,
 			preview = function(box: Frame): (() -> ())?
+				if PackCar.has(id) then
+					PackCar.alone(box, id)
+					return function() end
+				end
 				local i = Make.image(box, "Car", Make.art.packCar[id])
 				i.ScaleType = Enum.ScaleType.Fit
 				i.AnchorPoint = Vector2.new(0.5, 0.5)

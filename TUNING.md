@@ -4469,7 +4469,7 @@ Creator Dashboard: not listed in a live game).
 | | Starter, 149 | VIP, 499 |
 |---|---|---|
 | 2x cash (`boost`, seconds) | 3 days | 14 days |
-| Car (only in the pack) | Kamri Lux | Shabah |
+| Car (only in the pack) | Kabris | Shabah |
 | On it (`look`) | Silver, Metallic, Chrome wheels, Twin Chrome Tips | Royal Black, Champagne wheels, Limo tint, Burnt Titanium Twin, Blue Flame |
 | As long as it is owned | | 20% off cars and rentals (`vip.discount`), +1,500 with every daily case (`vip.dailyCash`) |
 
@@ -4487,10 +4487,25 @@ Creator Dashboard: not listed in a live game).
   They are out of the daily case and not sold, `StoreConfig.sellAll` or not.
 - **Royal Black** has a `shine` of 0.06: the least its body reflects under any
   finish but Matte. At 0.22 it took the sky's blue and read navy.
-- **`off`** on a pack names the pieces its car comes without: the Starter's
-  Kamri Lux has no back bumper (`{ "bumper" }`, the owner: "it could be cool
-  without it"). The garage's switch puts it back on. `Shop.packLook` is the
-  whole look a pack puts on its car.
+- **`off`** on a pack names the pieces its car comes without (none now: it was
+  the Kamri Lux's back bumper). `Shop.packLook` is the whole look a pack puts on
+  its car.
+- **Set aside:** `ShopConfig.aside` lists cars that stay in the game but are not
+  offered (the Kamri Lux since 2026-12-31: "set the lux corolla to the side for
+  now"): not in the dealership, not for cash, rent or a test drive. Whoever has
+  one keeps it. Take it off the list to bring it back.
+- **The mods show** (`GarageConfig.packs.mods.starter`): `spin` 15 degrees a
+  second (a turn is 24 s), `after` the wait once the opening is done, `steps`
+  each mod with the degrees it is on `from` and `to` (0 the nose, 90 the right
+  side, 180 the tail), `reel` the looks the store's pictures change into,
+  `face` the MODS card's. `packs.fly`: `outM` how far a panel goes, `seconds`
+  how long it takes, `stand` the body's drop and lift, `tint` a colour's. In the
+  store: `TURN` in `UI/Components/PackCar` (1.9 s a look, 0.55 s the fade).
+  Measured in Studio on the owner's Mac (2027-01-01, one car, two turns): 0.16 ms
+  a frame at rest, 5 to 17 ms on the frame a part changes, about 5 ms a frame
+  while the body moves (it was 7 to 10 before `CarKit.pose`, which moves the
+  stance alone); on a slower machine it takes fewer steps by itself. Not
+  measured on a phone.
 - **The packs' names turning by** (`UI/Components/PackRoll`): `STAND` 1.25 s
   one stands clear, `MOVE` 0.75 s the next takes to come, `PULL` 9 how taut its
   spring is (higher sets off faster), `SMALL` 0.74 and `FAINT` 0.62 the size and

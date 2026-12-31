@@ -1021,6 +1021,11 @@ local function turn(sh: GarageConfig.Shot?, now: number, dt: number, k: number):
 	return math.abs(wayRound(angle, goalAngle)) < math.rad(GarageConfig.focus.arriveDeg)
 end
 
+-- How fast the car turns by itself, degrees a second: now, and asked for by a
+-- pack's mods show (nil: GarageConfig.spinDegPerSec); seconds to get there.
+local spinNow, spinWant = GarageConfig.spinDegPerSec, nil :: number?
+local SPIN_EASE = 0.5
+
 local function step(dt: number)
 	local g = garage
 	if state ~= "inside" or not g or not g.folder.Parent then
@@ -1045,7 +1050,11 @@ local function step(dt: number)
 			angle += releaseVel * left * dt
 		end
 		if now - lastDrag >= GarageConfig.resumeAfterSeconds then
-			angle += math.rad(GarageConfig.spinDegPerSec) * dt
+			-- (Up to a speed of its own over a moment: GarageView.spin.)
+			spinNow += ((spinWant or GarageConfig.spinDegPerSec) - spinNow) * (1 - math.exp(-dt / SPIN_EASE))
+			angle += math.rad(spinNow) * dt
+		else
+			spinNow = 0
 		end
 	end
 	angle %= 2 * math.pi
@@ -2009,6 +2018,18 @@ function GarageView.focus(key: string, arrived: (() -> ())?): boolean
 	setShot(key)
 	onArrive = arrived
 	return true
+end
+
+-- The car's own turn, degrees a second, in the dealership and the packs'
+-- showrooms; nil: as it was.
+function GarageView.spin(degPerSec: number?)
+	spinWant = degPerSec
+end
+
+-- Which side of the car is to the eye, degrees: 0 the nose, 90 its right, 180
+-- the tail, 270 its left (a shot's faceDeg).
+function GarageView.facing(): number
+	return (math.deg(angle) + GarageInterior.yawDeg()) % 360
 end
 
 -- The shot the camera is on or on its way to (a drag puts it at FULL).

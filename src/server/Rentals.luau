@@ -84,7 +84,7 @@ function Rentals.rent(player: Player, carId: any): Reply
 		return { status = "owned" }
 	end
 	-- A pack's own car is bought with its pack, never lent.
-	if Shop.packOf(carId) then
+	if not Shop.forCash(carId) then
 		return { status = "notforsale" }
 	end
 	local price = Shop.rentPrice(Shop.carPrice(carId), player:GetAttribute("PassVip") == true)
@@ -110,7 +110,7 @@ function Rentals.testDrive(player: Player, carId: any): Reply
 		return { status = "owned" }
 	end
 	-- (The owner, 2026-12-22: "remove test drive for passes".)
-	if Shop.packOf(carId) then
+	if not Shop.forCash(carId) then
 		return { status = "notforsale" }
 	end
 	local now = os.time()

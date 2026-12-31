@@ -14,16 +14,20 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyBuilder = require(Shared:WaitForChild("BodyBuilder"))
 local CarLamps = require(Shared:WaitForChild("CarLamps"))
+local CarLook = require(Shared:WaitForChild("CarLook"))
 local CarMods = require(Shared:WaitForChild("CarMods"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
 local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
 local RealSky = require(Shared:WaitForChild("RealSky"))
+local Shop = require(Shared:WaitForChild("Shop"))
+local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 
 local Client = script.Parent.Parent
@@ -83,6 +87,18 @@ local LOOKS: { [string]: Look } = {
 		shadow = { { 1.5, 1.25, 0.1 }, { 1.12, 1.04, 0 }, { 1.12, 1.04, 0.2 } },
 	},
 }
+-- The packs' pictures (Components/PackCar): the page's, in the dunes' last light,
+-- which comes low and warm from the sky's bright side; the shadow is the sand's
+-- violet, wide and soft, with a dark one close under the floor.
+LOOKS.dusk = {
+	fov = 20,
+	from = LOOKS.page.from,
+	ambient = Color3.fromRGB(96, 80, 104),
+	light = Color3.fromRGB(246, 186, 150),
+	lightFrom = Vector3.new(0.3, -0.6, 0.66),
+	shine = true,
+	shadow = { { 1.9, 1.3, 0.35 }, { 1.3, 1.1, 0.1 }, { 1.12, 1.04, 0.1 } },
+}
 -- What a shining look's paint and glass mirror: the game's sunset sky, in the
 -- picture with the car. `dark`, `pale`: how much of it black and white paint
 -- show (at a white car's share a black one went grey); a paint with more shine
@@ -105,7 +121,10 @@ local GRILLE = { size = Vector3.new(0.92, 0.95, 0.3), back = 0.35, color = Color
 -- size they are most of the picture. So it is drawn four times, each a part of
 -- a pixel aside, and laid over one another in equal shares: across, up (in
 -- pixels), and how see-through that layer is.
-local LAYERS = { { 0, 0, 0 }, { 0.5, 0, 1 / 2 }, { 0, 0.5, 2 / 3 }, { 0.5, 0.5, 3 / 4 } }
+local LAYERS: { { number } } = { { 0, 0, 0 }, { 0.5, 0, 1 / 2 }, { 0, 0.5, 2 / 3 }, { 0.5, 0.5, 3 / 4 } }
+-- Two of them do for the packs' pictures on a phone's fine screen: they change
+-- while you look, and each look is a frame's work.
+local QUICK: { { number } } = { { 0, 0, 0 }, { 0.5, 0.5, 1 / 2 } }
 -- A piece smaller than this many pixels in its box is left out.
 local LEAST = 1.2
 -- Built this far under the camera, where nothing is seen.
@@ -123,9 +142,28 @@ local queue: { string } = {}
 local running = false
 local later: { [string]: boolean } = {} -- cars short of a mesh, asked for again
 
-local function keyOf(carId: string): string
+-- A pack's car as it comes, not yours as you have it: "pack:starter", or
+-- "pack:starter:F1" with those body mods on (OwnCar.pack). Drawn by the same
+-- hand as one of yours.
+local function lookOf(id: string): (string, CarLook.Look)
+	local packId, word = string.match(id, "^pack:(%w+):?(.*)$")
+	local pack = if packId then ShopConfig.packs[packId] else nil
+	if not pack then
+		return id, StandingCar.savedLook(id)
+	end
+	local look = Shop.packLook(pack) :: any
+	look.mods = if word ~= "" then word else nil
+	return pack.car, look
+end
+
+function OwnCar.pack(packId: string, word: string?): string
+	return `pack:{packId}` .. (if word then ":" .. word else "")
+end
+
+local function keyOf(id: string): string
 	local out: { string } = {}
-	for slot, value in StandingCar.savedLook(carId) :: { [string]: any } do
+	local _, look = lookOf(id)
+	for slot, value in look :: { [string]: any } do
 		if slot ~= "plate" then
 			table.insert(out, `{slot}={value}`)
 		end
@@ -172,13 +210,13 @@ end
 -- Whether all of the car is here to be drawn, once its meshes (and its mods')
 -- have been waited for. A picture is kept, so none is taken of a car short of a
 -- piece (the owner, 2026-12-28: "there are these blocks that sometimes show up").
-local function whole(carId: string): boolean
+local function whole(id: string): boolean
+	local carId, look = lookOf(id)
 	local entry = ConfigLoader.entry(carId)
 	BodyBuilder.preload(entry, PreloadConfig.viewMeshSeconds)
 	if BodyBuilder.missing(entry) > 0 then
 		return false
 	end
-	local look = StandingCar.savedLook(carId)
 	if look.mods then
 		local need = CarMods.needed(carId, look.mods, look)
 		BodyBuilder.fetchIds(need)
@@ -191,7 +229,8 @@ local function whole(carId: string): boolean
 	return true
 end
 
-local function take(carId: string, key: string): Shot?
+local function take(id: string, key: string): Shot?
+	local carId, look = lookOf(id)
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return nil
@@ -206,7 +245,6 @@ local function take(carId: string, key: string): Shot?
 		local model = StandingCar.build(carId, "Car", at, folder, PreloadConfig.viewMeshSeconds)
 		RunService.Heartbeat:Wait() -- (each step on a frame of its own)
 		CarLamps.build(model)
-		local look = StandingCar.savedLook(carId)
 		CarKit.fetch(model, carId, look)
 		CarCosmetics.apply(model, look, carId)
 		RunService.Heartbeat:Wait()
@@ -286,8 +324,12 @@ local function lay(v: View, shot: Shot)
 	local box, look = v.box, v.look
 	local size = box.AbsoluteSize
 	local aspect = math.max(size.X, 1) / math.max(size.Y, 1)
+	-- (A pack's car in its mods stands where it stands without them, or it would
+	-- jump as one follows the other.)
+	local plain = kept[string.match(v.carId, "^pack:%w+") or ""]
+	local points = if plain then plain.points else shot.points
 	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
-	for _, p in shot.points do
+	for _, p in points do
 		lo, hi = lo:Min(p), hi:Max(p)
 	end
 	local tall = 2 * math.tan(math.rad(look.fov) / 2) -- the view's height a stud away
@@ -299,7 +341,7 @@ local function lay(v: View, shot: Shot)
 	for _ = 1, 4 do
 		at = CFrame.lookAt(aim + look.from * distance, aim)
 		left, right, low, high = math.huge, -math.huge, math.huge, -math.huge
-		for _, p in shot.points do
+		for _, p in points do
 			local q = at:PointToObjectSpace(p)
 			local x, y = q.X / -q.Z, q.Y / -q.Z
 			left, right = math.min(left, x), math.max(right, x)
@@ -331,7 +373,8 @@ local function lay(v: View, shot: Shot)
 	end
 	local ports: { ViewportFrame } = {}
 	local fov = 2 * math.deg(math.atan(tall / 2 * ROOM))
-	for i, layer in LAYERS do
+	local layers: { { number } } = if look == LOOKS.dusk and UserInputService.TouchEnabled then QUICK else LAYERS
+	for i, layer in layers do
 		local port = if i == 1 then first else first:Clone()
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = fov

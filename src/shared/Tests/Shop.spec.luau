@@ -141,7 +141,7 @@ return function(t: T)
 
 	-- The packs (the owner's sheet, 2026-12-22): each has its pass, a car
 	-- on the menu that is nobody's starter, and parts that are real, each in
-	-- its own slot. The Lux is the Starter's one exclusive.
+	-- its own slot. The Kabris is the Starter's one exclusive.
 	t.eq(#ShopConfig.packOrder, 2, "packs: two")
 	t.eq(ShopConfig.passes.starter.robux, 149, "packs: the Starter's price")
 	t.eq(ShopConfig.passes.vip.robux, 499, "packs: the VIP's price")
@@ -151,6 +151,7 @@ return function(t: T)
 		t.ok(cars[pack.car] ~= nil and not (cars[pack.car] :: any).hidden, `packs: {id}'s car is on the menu`)
 		t.ok(not Shop.isStarter(pack.car), `packs: {id}'s car is not free to a new player`)
 		t.eq(Shop.packOf(pack.car), id, `packs: {id}'s car knows its pack`)
+		t.ok(not Shop.forCash(pack.car) and not Shop.isAside(pack.car), `packs: {id}'s car is not for cash`)
 		t.ok(pack.boost > 0, `packs: {id} has 2x time`)
 		for slot, itemId in pack.look do
 			local item = CosmeticsConfig.find(itemId)
@@ -167,6 +168,14 @@ return function(t: T)
 		end
 	end
 	t.eq(Shop.packOf("batrol"), nil, "packs: the top car is bought for cash")
+	t.ok(Shop.forCash("batrol") and Shop.forCash("kamri07"), "cars: the others are for cash")
+	-- The Kamri Lux is set aside: no pack's, nor for cash, but still a car.
+	for _, id in ShopConfig.aside do
+		t.ok(cars[id] ~= nil and not Shop.isStarter(id), `aside: {id} is a car, and nobody's first`)
+		t.ok(Shop.isAside(id) and not Shop.forCash(id) and Shop.packOf(id) == nil, `aside: {id} is not sold`)
+		t.ok(Shop.ownsCar({ id }, id), `aside: {id} stays its owner's`)
+	end
+	t.ok(table.find(ShopConfig.aside, "kamrilux") ~= nil, "aside: the Kamri Lux")
 
 	-- Granted once: the car, the parts, the look and the 2x time; again, and
 	-- nothing moves; a part missing later is made good without more time.
@@ -179,12 +188,15 @@ return function(t: T)
 	end
 	t.eq(#q.cosmetics, 5, "grant: a part owned already is not doubled")
 	t.eq(q.looks[vip.car].paint, vip.look.paint, "grant: the car wears the pack")
-	-- The Lux comes with its rear bumper off, which is no part to own.
-	local lux = { cars = {}, cosmetics = {}, looks = {} :: { [string]: any }, packs = {}, boostUntil = 0 }
-	Shop.grantPack(lux, "starter", 1000)
-	t.eq(lux.looks.kamrilux.bumper, CarLook.OFF, "grant: the Lux's bumper is off")
-	t.eq(table.find(lux.cosmetics :: { string }, CarLook.OFF), nil, "grant: 'off' is not an item")
-	t.eq(ShopConfig.packs.starter.look.bumper, nil, "grant: the config is not written to")
+	-- A piece the car comes without is no part to own.
+	local bare = Shop.packLook({ car = "kamrilux", look = { paint = "paint_silver" }, off = { "bumper" }, boost = 1 })
+	t.eq(bare.bumper, CarLook.OFF, "grant: a piece it comes without is off")
+	-- Whoever bought the Starter with the Lux in it keeps the Lux and gets the
+	-- Kabris too, without more time.
+	local early = { cars = { "kamrilux" }, cosmetics = {}, looks = {} :: { [string]: any }, packs = { "starter" }, boostUntil = 500 }
+	t.ok(Shop.grantPack(early, "starter", 1000), "grant: the pack's new car is made good")
+	t.ok(Shop.ownsCar(early.cars, "kamrilux") and Shop.ownsCar(early.cars, "kabris"), "grant: both of the Starter's cars")
+	t.eq(early.boostUntil, 500, "grant: no second 2x for it")
 	t.eq(q.boostUntil, 1000 + vip.boost, "grant: 2x from now")
 	t.ok(not Shop.grantPack(q, "vip", 5000), "grant: again changes nothing")
 	t.eq(q.boostUntil, 1000 + vip.boost, "grant: no more time from a second look")

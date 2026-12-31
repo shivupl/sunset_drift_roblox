@@ -34,7 +34,7 @@ Make.art = {
 	passVip = "rbxassetid://84781019133615",
 	-- Each pack's car as its showroom's tile and its reveal show it.
 	-- (The real car, shot in the game and cut out: tools/concepts/packs3_cut.py.)
-	packCar = { starter = "rbxassetid://83451269954422", vip = "rbxassetid://134917175415722" } :: { [string]: string },
+	packCar = { starter = "rbxassetid://110306906864449", vip = "rbxassetid://134917175415722" } :: { [string]: string },
 	-- The store's pictures of the packs (the owner, 2026-12-22: "the image of
 	-- the car itself in the preview should be like how it actually is", "cars
 	-- seem out of place from back drop", then "the starter kit store graphic
@@ -46,22 +46,12 @@ Make.art = {
 	-- the rest is on each cut, x, y, w and h in shares (packs6_cut.py
 	-- prints them; the drift is kept inside the slant). Make them
 	-- again if a pack's look, or its car, changes.
+	-- The Starter's is drawn (Components/PackCar) since the Kabris took the
+	-- Kamri Lux's place: `packPlace`. (The Lux's: banner 131834789437214, panel
+	-- 137086122660696, card 136887358576521, their lamps lit 98430190777997,
+	-- 113516393977818, 140659372683104, its button 139364507181890, its cut-out
+	-- 83451269954422, its cabin 94903806672622.)
 	packScene = {
-		starter = {
-			banner = "rbxassetid://131834789437214",
-			panel = "rbxassetid://137086122660696",
-			card = "rbxassetid://136887358576521",
-			-- (Only what its lamps add, to come up over the three above.)
-			lit = {
-				banner = "rbxassetid://98430190777997",
-				panel = "rbxassetid://113516393977818",
-				card = "rbxassetid://140659372683104",
-			},
-			lamps = {},
-			at = {
-				drift = { banner = { 0.1913, 0.8154, 0.7368, 0.2683 }, panel = { 0.05, 0.4594, 0.88, 0.1561 }, card = { 0.04, 0.6062, 0.9, 0.1269 } },
-			},
-		},
 		vip = {
 			banner = "rbxassetid://91946916571350",
 			panel = "rbxassetid://82449557895857",
@@ -75,9 +65,14 @@ Make.art = {
 			},
 		},
 	} :: { [string]: { banner: string, panel: string, card: string, lit: { [string]: string }?, lamps: { [string]: string }, at: { [string]: { [string]: { number } } } } },
+	-- The dunes with no car on them, to the banner's slant and the opened
+	-- panel's (packs3_cut.py).
+	packPlace = {
+		starter = { banner = "rbxassetid://101722256943735", panel = "rbxassetid://132593472868931" },
+	} :: { [string]: { banner: string, panel: string } },
 	-- The same pictures cut close for the small buttons of the showroom
 	-- (Components/PackTabs; packs7_cut.py), and their shape (white, tinted).
-	packTab = { starter = "rbxassetid://139364507181890", vip = "rbxassetid://132304902263461" } :: { [string]: string },
+	packTab = { vip = "rbxassetid://132304902263461" } :: { [string]: string },
 	packTabMask = "rbxassetid://117712270158444",
 	packTabSize = Vector2.new(640, 200),
 	-- The PASSES card's shape and its outline (white, tinted), its size.
@@ -88,7 +83,7 @@ Make.art = {
 	-- of 512, each repeating once).
 	packFlame = "rbxassetid://91408342322577",
 	packDrift = "rbxassetid://82778712785099",
-	-- The Starter car's own cabin.
+	-- The Kamri Lux's cabin (set aside with it: GarageConfig.packs.cabin).
 	packCabin = "rbxassetid://94903806672622",
 	-- The packs' pictures (2026-12-22, concepts packs/concept2; made by
 	-- tools/concepts/packs2_art_jobs.json and cut by packs2_cut.py). The

@@ -638,6 +638,8 @@ local function drawn(kit: Kit, values: Values): Stance
 	}
 end
 
+CarMods.stanceOf = drawn
+
 -- A car with no mods: its body at the kit's level, or its gaps over the front
 -- and rear wheels are uneven (up to 38 mm, the Kamri SE and the Karolla).
 function CarMods.level(kit: Kit): Stance

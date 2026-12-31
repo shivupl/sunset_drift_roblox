@@ -46,18 +46,26 @@ ShopConfig.cars = {
 	-- Was 55,000. By demand it belongs among the epics (about 120,000: the
 	-- Caprice is the scene's other icon), but the owner, 2026-12-21, of its
 	-- model: "caprice just looks bad and not detailed". Raise it with a
-	-- better model.
+	-- better model. (Shown nowhere while the Starter pack has it: `packs`.)
 	kabris = 85_000,
 	hailuks = 95_000, -- was 75,000: the pickup of the scene and of the country
 	kruzer80 = 140_000, -- was 120,000: the old shape is sought after
 	lekzas = 165_000, -- was 160,000
 	kruzer300 = 215_000, -- was 200,000: the dearest to buy new
 	batrol = 250_000, -- the guide's top car, and the scene's
-	-- Only the packs have these two: never sold for cash, so these numbers
-	-- show nowhere.
-	kamrilux = 30_000,
+	-- Only the VIP pack has it: never sold for cash, so this number shows
+	-- nowhere.
 	ghawwasa = 95_000,
+	-- Set aside (`aside`, below).
+	kamrilux = 30_000,
 } :: { [string]: number }
+
+-- Cars set aside: off the dealership, neither sold, rented nor lent; one that
+-- is somebody's already stays theirs. The Kamri Lux, the Starter pack's car
+-- until the Kabris took its place (the owner, 2026-12-31: "make the caprice for
+-- the starter, set the lux corolla to the side for now"). Take it off this list
+-- to sell it at its price above.
+ShopConfig.aside = { "kamrilux" }
 
 -- A car's class: the last of these whose `from` its price reaches, so the
 -- price and the class never disagree (the owner, 2026-12-24: "put effects on
@@ -125,7 +133,7 @@ ShopConfig.passes = {
 	-- 2x for good would undercut them and the timed boosts to come. The
 	-- server still honours it (PassDouble).
 	double = { id = "double", name = "2x Cash", blurb = "Every slide banks double", robux = 129, passId = 0 },
-	starter = { id = "starter", name = "Starter", blurb = "Kamri Lux, dressed, and 3 days of 2x cash", robux = 149, passId = 0 },
+	starter = { id = "starter", name = "Starter", blurb = "The Kabris, dressed, and 3 days of 2x cash", robux = 149, passId = 0 },
 	-- "VIP", not the guide's "Premium": Premium is Roblox's own subscription.
 	vip = {
 		id = "vip",
@@ -155,17 +163,16 @@ ShopConfig.vip = {
 --          it (a test drive stays free)
 --   look   a slot's item each; the parts are the player's for every car
 --   off    the pieces its car comes without (CarLook.EXTRAS; free to put back
---          in the garage): the Lux's rear bumper, the owner, 2026-12-22, "it
---          could be cool without it" and, of the pack, "the missing bumper"
+--          in the garage), as the Kamri Lux came without its rear bumper
 --   boost  seconds of 2x cash, real time from the purchase, added to any
 --          still running, never multiplied with it
 -- Items only VIP has are marked `vipOnly` in CosmeticsConfig.
 export type Pack = { car: string, look: { [string]: string }, off: { string }?, boost: number }
 ShopConfig.packs = {
 	starter = {
-		car = "kamrilux",
+		-- (The Kamri Lux until 2026-12-31: `aside`, above.)
+		car = "kabris",
 		look = { paint = "paint_silver", finish = "finish_metallic", rims = "rims_chrome", exhaust = "exhaust_twin" },
-		off = { "bumper" },
 		boost = 3 * 86400,
 	},
 	vip = {

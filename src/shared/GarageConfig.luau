@@ -788,6 +788,8 @@ GarageConfig.dealer = {
 --   shots    the shot a part is shown in (GarageConfig.shots, or FULL)
 --   sounds   what a part going on sounds like (GarageConfig.sounds); an
 --            exhaust or a flame revs the car instead
+export type ModStep = { id: string, name: string, from: number, to: number, set: { [string]: string }?, stance: { [string]: number }?, spot: Spot }
+export type ModShow = { name: string, spin: number, after: number, face: { [string]: string }, reel: { { set: { [string]: string }, stance: { [string]: number }? } }, steps: { ModStep } }
 GarageConfig.packs = {
 	rooms = { starter = "packStarter", vip = "packVip" } :: { [string]: string },
 	framing = 0.9,
@@ -821,8 +823,63 @@ GarageConfig.packs = {
 	flames = { vip = { first = 2.5, every = NumberRange.new(4.5, 8), within = 100 } } :: { [string]: { first: number, every: NumberRange, within: number } },
 	-- A pack whose car's own cabin is a thing to see (the owner,
 	-- 2026-12-22: "the camry should show the interior"): its card's name; the
-	-- camera goes in (shots.cabin).
-	cabin = { starter = "LUX INTERIOR" } :: { [string]: string },
+	-- camera goes in (shots.cabin). None since the Kabris took the Kamri Lux's
+	-- place in the Starter (2026-12-31); the Lux's was { starter = "LUX INTERIOR" }.
+	cabin = {} :: { [string]: string },
+	-- The mods show (the owner, 2026-12-31: "make some cool animation to
+	-- indicate all the customizations you can make to the caprice with the mods.
+	-- smooth, createice and continuous"): the car turns without stopping and
+	-- each part comes off or goes on as its side comes round to the eye, then
+	-- goes back while that side is turned away, so the round has no start and no
+	-- reset. What the car wears is read off the way it faces and nothing else
+	-- (Shared ModShow): turned by hand it runs both ways.
+	--   name     its card's; `count` is put before it (every part the garage
+	--            has for the car)
+	--   spin     degrees a second: a round is 24 s
+	--   after    seconds the finished car stands named before the show begins
+	--   face     what the car wears on the card's picture
+	--   reel     what it changes into in the store's pictures, one after the
+	--            other (UI/Components/PackCar; its nose is to the left there)
+	--   steps    in the order they are put on, a later one over an earlier: on
+	--            while the car faces `from` up to `to` (degrees, 0 the nose to
+	--            the eye, 90 its right side, 180 the tail, 270 its left), what it
+	--            is called, the parts chosen (CarMods), and where the line from
+	--            the name ends
+	--   stance   a step's: mm and degrees (CarMods.sliders)
+	--   fly      a panel leaving: metres it goes, and seconds; one going on
+	--            comes the same way back
+	--   stand    seconds the body takes to a new stance
+	--   tint     seconds a colour takes
+	mods = {
+		starter = {
+			name = "BODY MODS",
+			spin = 15,
+			after = 1.6,
+			face = { misc_front = "on", front_bumper = "off", bonnet_finish = "satin black" },
+			reel = {
+				{ set = { bonnet_finish = "satin black", misc_front = "on", front_bumper = "off" } },
+				{ set = { misc_front = "on", front_bumper = "off", bonnet = "off", misc_engine = "on" } },
+				{ set = { misc_front = "on", front_bumper = "off", bonnet = "off", misc_engine = "on", fenders = "left off", misc_sides = "on" }, stance = { front = -70, rear = -70, camberFront = 8, camberRear = 8, widthFront = 20, widthRear = 20 } },
+			},
+			steps = {
+				{ id = "fender_left", name = "FENDER OFF", from = 283, to = 58, set = { fenders = "left off" }, spot = { aim = "box", box = { x = -0.95, y = 0.5, z = 0.62 } } },
+				{ id = "black", name = "BLACK BONNET", from = 308, to = 180, set = { bonnet_finish = "satin black" }, spot = { aim = "box", box = { x = -0.3, y = 0.6, z = 0.7 } } },
+				{ id = "nose", name = "BARRED NOSE", from = 333, to = 172, set = { misc_front = "on" }, spot = { aim = "box", box = { x = 0, y = 0.44, z = 1 } } },
+				{ id = "front", name = "FRONT BUMPER OFF", from = 358, to = 166, set = { front_bumper = "off" }, spot = { aim = "box", box = { x = 0.2, y = 0.2, z = 0.98 } } },
+				{ id = "bonnet", name = "BONNET OFF", from = 23, to = 178, set = { bonnet = "off" }, spot = { aim = "box", box = { x = 0.3, y = 0.58, z = 0.68 } } },
+				{ id = "engine", name = "TWIN RED FILTERS", from = 47, to = 178, set = { misc_engine = "on" }, spot = { aim = "box", box = { x = 0.35, y = 0.58, z = 0.72 } } },
+				{ id = "low", name = "LOWERED", from = 72, to = 262, stance = { front = -70, rear = -70, camberFront = 7, camberRear = 7, widthFront = 20, widthRear = 20 }, spot = { aim = "hub", hub = "FR", box = { x = 1, y = 0.2, z = 0.6 } } },
+				{ id = "flaps", name = "RED MUD FLAPS", from = 98, to = 345, set = { misc_sides = "on" }, spot = { aim = "box", box = { x = 0.9, y = 0.12, z = -0.78 } } },
+				{ id = "rear", name = "REAR BUMPER OFF", from = 124, to = 325, set = { rear_bumper = "off" }, spot = { aim = "box", box = { x = 0.3, y = 0.24, z = -0.98 } } },
+				{ id = "bare", name = "BARE BACK END", from = 150, to = 325, set = { misc_rear = "on" }, spot = { aim = "box", box = { x = 0, y = 0.2, z = -0.98 } } },
+				{ id = "boot", name = "BOOT FILM", from = 178, to = 335, set = { film_boot = "fresh" }, spot = { aim = "box", box = { x = -0.2, y = 0.62, z = -0.85 } } },
+				{ id = "roof", name = "ROOF FILM", from = 194, to = 335, set = { film_roof = "fresh" }, spot = { aim = "box", box = { x = -0.3, y = 0.98, z = -0.15 } } },
+				{ id = "wide", name = "WHEELS LEANED", from = 214, to = 262, stance = { front = -70, rear = -70, camberFront = 12, camberRear = 12, widthFront = 50, widthRear = 50 }, spot = { aim = "hub", hub = "RL", box = { x = -1, y = 0.2, z = -0.6 } } },
+				{ id = "high", name = "LIFTED", from = 258, to = 300, stance = { front = 55, rear = 55 }, spot = { aim = "hub", hub = "FL", box = { x = -1, y = 0.3, z = 0.6 } } },
+			},
+		},
+	} :: { [string]: ModShow },
+	fly = { outM = 0.85, seconds = 0.75, stand = 0.9, tint = 0.6 },
 	-- The pack's car in Arabic, after its name and on the pack's previews (the
 	-- owner, 2026-12-23: "for the ghost thing it would be cool if u put the
 	-- arabic name also"): al-shabah, "the ghost", what the car is called there

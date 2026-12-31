@@ -131,6 +131,17 @@ function Shop.packOf(carId: string): string?
 	return nil
 end
 
+-- A car set aside (ShopConfig.aside): only whoever has it already sees it.
+function Shop.isAside(carId: string): boolean
+	return table.find(ShopConfig.aside, carId) ~= nil
+end
+
+-- Whether cash buys, rents or tries a car: not one only a pack has, nor one
+-- set aside.
+function Shop.forCash(carId: string): boolean
+	return Shop.packOf(carId) == nil and not Shop.isAside(carId)
+end
+
 -- Whether cash earned at `now` (os.time seconds) counts double: the 2x Cash
 -- pass, or a pack's time still running. Never more than double.
 function Shop.doubled(pass: boolean, boostUntil: number, now: number): boolean

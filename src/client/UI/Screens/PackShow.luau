@@ -21,6 +21,7 @@
 --     name when they are tapped, and have no line: they are not on the car.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
@@ -48,6 +49,7 @@ export type Perk = {
 	only: boolean, -- nothing else sells it
 	item: CosmeticsConfig.Item?,
 	image: string?, -- its tile's picture, when it is not an item's
+	car: string?, -- the car its tile draws (Prize.Thing)
 	mark: string?, -- a word over that picture ("2x"), or alone
 	-- The name counts up to `to` as it is shown: `say` words the number.
 	count: { to: number, say: (n: number) -> string }?,
@@ -77,6 +79,8 @@ export type View = {
 	scale: number,
 	light: (key: string, quiet: boolean?) -> (),
 	show: (key: string) -> (),
+	-- Another name for the thing shown: the mod now going on.
+	name: (text: string) -> (),
 	opened: () -> (),
 	paint: () -> (),
 	destroy: () -> (),
@@ -107,6 +111,9 @@ local POP = 0.8
 -- The line from the name to the thing: its thickness, the ring on the thing,
 -- and how fast it draws itself (seconds).
 local LINE = { thick = 1.5, ring = 9, seconds = 0.28 }
+
+-- A mod's name coming in: from this many pixels to the left, seconds.
+local RENAME = { from = -14, seconds = 0.45 }
 
 function PackShow.build(gui: ScreenGui, model: Model): View
 	local touch = model.touch
@@ -175,6 +182,7 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 			name = perk.label,
 			picture = if item then ItemPicture.of(item, model.base) else nil,
 			image = perk.image,
+			car = perk.car,
 			mark = perk.mark,
 			only = perk.only,
 		}
@@ -365,6 +373,20 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 		end
 	end
 
+	-- (Softer than a tap's: these follow one another all the while.)
+	local function rename(text: string)
+		if title.Text == text then
+			return
+		end
+		title.Text = text
+		shownAt = os.clock()
+		if not Motion.calm() then
+			title.Position = UDim2.new(0, RENAME.from, 1, 0)
+			title.TextTransparency = 1
+			TweenService:Create(title, TweenInfo.new(RENAME.seconds, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0, 1), TextTransparency = 0 }):Play()
+		end
+	end
+
 	-- A card filled as its part goes on.
 	local function light(key: string, quiet: boolean?)
 		local t = tiles[key]
@@ -388,6 +410,7 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 		scale = s,
 		light = light,
 		show = show,
+		name = rename,
 		opened = function()
 			local b = skip
 			skip = nil

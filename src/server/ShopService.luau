@@ -218,7 +218,7 @@ local function buyCar(player: Player, carId: any): Reply
 	if Economy.ownsCar(player, carId) then
 		return { status = "owned" }
 	end
-	if Shop.packOf(carId) then
+	if not Shop.forCash(carId) then
 		return { status = "notforsale" }
 	end
 	local price = Shop.price(Shop.carPrice(carId), player:GetAttribute("PassVip") == true)

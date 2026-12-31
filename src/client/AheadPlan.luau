@@ -10,6 +10,9 @@ local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
 local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
+local Shop = require(Shared:WaitForChild("Shop"))
+local ModShow = require(Shared:WaitForChild("ModShow"))
+local BodyBuilder = require(Shared:WaitForChild("BodyBuilder"))
 
 local Client = script.Parent
 local Ahead = require(Client:WaitForChild("Ahead"))
@@ -18,6 +21,7 @@ local Dealer = require(Client:WaitForChild("Dealer"))
 local Menu = require(Client:WaitForChild("Menu"))
 local Packs = require(Client:WaitForChild("Menu"):WaitForChild("Packs"))
 local GarageInterior = require(Client:WaitForChild("Garage"):WaitForChild("GarageInterior"))
+local ModsPlay = require(Client:WaitForChild("Garage"):WaitForChild("ModsPlay"))
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
 local CaseFace = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("CaseFace"))
 local ClassMark = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ClassMark"))
@@ -78,6 +82,20 @@ local function plan(): { Ahead.Job }
 				CarCosmetics.fetchTips(pack.look.exhaust)
 			end,
 		})
+	end
+	-- What the mods show in its showroom puts on it (Garage/ModsPlay).
+	for _, id in ShopConfig.packOrder do
+		local pack = ShopConfig.packs[id]
+		if ModShow.of(id) then
+			table.insert(out, {
+				id = `mods {id}`,
+				run = function()
+					if not Ahead.short() then
+						BodyBuilder.fetchIds(ModsPlay.meshes(id, pack.car, Shop.packLook(pack) :: any))
+					end
+				end,
+			})
+		end
 	end
 	table.insert(out, Ahead.pictures("store packs", Packs.pictures))
 	for _, job in out do

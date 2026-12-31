@@ -30,6 +30,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleRig = require(Shared.VehicleRig)
+local Shop = require(Shared.Shop)
 local LoadCover = require(script.Parent.LoadCover)
 local Welcome = require(script.Parent.Welcome)
 local TouchControls = require(script.Parent.TouchControls)
@@ -80,7 +81,12 @@ end
 
 local function sortedCars(): { { id: string, entry: VehicleRig.CarEntry } }
 	local out = {}
+	local mine = string.split(tostring(game:GetService("Players").LocalPlayer:GetAttribute("Cars") or ""), ",")
 	for id, entry in ConfigLoader.catalog().cars do
+		-- One set aside is on nobody's menu but its owner's.
+		if Shop.isAside(id) and not Shop.ownsCar(mine, id) then
+			continue
+		end
 		-- A hidden entry stays spawnable by id but is off the menu (the
 		-- generated-body Kamri, since the store-body one replaced it).
 		if not (entry :: any).hidden then

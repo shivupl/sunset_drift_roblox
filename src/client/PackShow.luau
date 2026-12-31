@@ -35,6 +35,7 @@ local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
+local ModShow = require(Shared:WaitForChild("ModShow"))
 
 local Client = script.Parent
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
@@ -44,6 +45,7 @@ local Borrowed = require(Client:WaitForChild("Borrowed"))
 local Packs = require(Client:WaitForChild("Menu"):WaitForChild("Packs"))
 local Garage = Client:WaitForChild("Garage")
 local GarageView = require(Garage:WaitForChild("GarageView"))
+local ModsPlay = require(Garage:WaitForChild("ModsPlay"))
 local GarageSounds = require(Garage:WaitForChild("GarageSounds"))
 local Rev = require(Garage:WaitForChild("Rev"))
 local UI = Client:WaitForChild("UI")
@@ -51,6 +53,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
+local PackCar = require(UI:WaitForChild("Components"):WaitForChild("PackCar"))
 local Reveal = require(UI:WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local Screen = require(UI:WaitForChild("Screens"):WaitForChild("PackShow"))
 
@@ -131,7 +134,7 @@ local function perks(): { Screen.Perk }
 	local arabic = GarageConfig.packs.arabic[packId]
 	local named = carName(p.car) .. (if arabic then " " .. arabic else "")
 	local out: { Screen.Perk } = {
-		{ key = "car", name = named, label = named, under = onlyHere, only = true, image = if art then art.image else Make.art.packCar[packId] },
+		{ key = "car", name = named, label = named, under = onlyHere, only = true, image = if art then art.image else Make.art.packCar[packId], car = Packs.car(packId) },
 		{
 			key = "boost",
 			name = "2x CASH",
@@ -141,6 +144,10 @@ local function perks(): { Screen.Perk }
 			image = Make.art.coin,
 		},
 	}
+	local mods = Packs.mods(packId)
+	if mods then
+		table.insert(out, 2, { key = "mods", name = mods.name, label = mods.name, under = mods.name, only = false, image = mods.image, car = mods.car })
+	end
 	for _, slot in GarageConfig.packs.order do
 		local id = p.look[slot]
 		local item = if id then CosmeticsConfig.find(id) else nil
@@ -258,6 +265,32 @@ local function breathe()
 	end
 end
 
+-- The mods show (Garage/ModsPlay): begun by itself once the car stands
+-- finished, and by its card; any other card ends it, a hand on the car does not.
+local modSpot: GarageConfig.Spot? = nil
+local function endMods(back: boolean)
+	modSpot = nil
+	if ModsPlay.playing() then
+		ModsPlay.stop(back)
+		GarageView.spin(nil)
+	end
+end
+local function startMods()
+	local show = ModShow.of(packId)
+	if not show or ModsPlay.playing() then
+		return
+	end
+	GarageView.focus(GarageConfig.FULL)
+	GarageView.spin(show.spin)
+	ModsPlay.start(packId, pack().car, GarageView.preview, lookNow, function(step: ModShow.Step)
+		modSpot = step.spot
+		local v = view
+		if v then
+			v.name(step.name)
+		end
+	end)
+end
+
 -- The camera to a part, and what the part does there.
 local function goTo(key: string)
 	GarageView.focus(GarageConfig.packs.shots[key] or GarageConfig.FULL)
@@ -271,7 +304,9 @@ end
 
 -- The whole pack on, every tile filled, the car turning.
 local function finish()
+	endMods(false)
 	run += 1
+	local mine = run
 	opening = false
 	seen[packId] = true
 	on = table.clone(pack().look)
@@ -286,10 +321,20 @@ local function finish()
 		v.paint()
 	end
 	GarageView.focus(GarageConfig.FULL)
+	local show = ModShow.of(packId)
+	if show then
+		task.delay(show.after, function()
+			if run == mine and view == v and v and not celebrating then
+				v.show("mods")
+				startMods()
+			end
+		end)
+	end
 end
 
 -- The car from the factory to the pack, a part at a time.
 local function open()
+	endMods(false)
 	run += 1
 	local mine = run
 	opening = true
@@ -454,6 +499,7 @@ local function pick(id: string)
 		return
 	end
 	run += 1
+	endMods(false)
 	GarageSounds.play("tab")
 	-- Under a quick black: another place, not the same one dressed again.
 	working = true
@@ -501,8 +547,17 @@ local function tap(key: string)
 	if opening then
 		finish()
 	end
+	run += 1 -- (the show does not begin by itself after a tap)
 	GarageSounds.play("tap")
 	local v = view
+	if key == "mods" then
+		if v and not ModsPlay.playing() then
+			v.show(key)
+			startMods()
+		end
+		return
+	end
+	endMods(true)
 	if v then
 		v.show(key)
 		v.paint()
@@ -549,7 +604,7 @@ function build(dressed: boolean?)
 			}
 		end,
 		spot = function(key: string): Vector2?
-			local sp = GarageConfig.packs.spots[key]
+			local sp = if key == "mods" then modSpot else GarageConfig.packs.spots[key]
 			return if sp then GarageView.spot(sp) else nil
 		end,
 		pick = pick,
@@ -576,6 +631,7 @@ end
 -- The pass has come while its showroom is up: the reveal, then the car is
 -- dressed again, now the player's.
 local function celebrate()
+	endMods(false)
 	run += 1
 	opening = false
 	celebrating = true
@@ -590,6 +646,10 @@ local function celebrate()
 			tile.BackgroundColor3 = Theme.color.panel
 			local glow = Make.image(tile, "Glow", Make.art.glow, Theme.color.gold, 0.45)
 			glow.Size = UDim2.fromScale(1, 1)
+			if PackCar.has(mine) then
+				PackCar.alone(tile, mine)
+				return
+			end
 			local i = Make.image(tile, "Scene", Make.art.packCar[mine])
 			i.ScaleType = Enum.ScaleType.Fit
 			i.Size = UDim2.fromScale(1, 1)
@@ -651,6 +711,9 @@ local function onEnter(_carId: string, _preview: Model)
 			back()
 		end
 	end))
+	table.insert(conns, RunService.RenderStepped:Connect(function()
+		ModsPlay.step(GarageView.facing())
+	end))
 	flameAt = 0
 	local acc = 0
 	table.insert(conns, RunService.Heartbeat:Connect(function(dt: number)
@@ -666,6 +729,7 @@ end
 
 local function onLeave()
 	playerList(true)
+	endMods(false)
 	run += 1
 	opening = false
 	celebrating = false

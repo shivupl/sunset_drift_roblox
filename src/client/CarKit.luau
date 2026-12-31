@@ -211,93 +211,10 @@ local function made(kit: CarMods.Kit, entry: VehicleRig.CarEntry, name: string):
 	return out
 end
 
--- The first half, before the look's paint and rims go on: the kit's pieces
--- mounted, the car's own put back as they were, the stance, the lamps' unlit
--- colours. Returns the kit pieces that wear the car's paint, those that are
--- rims, and those that are glass by the car's piece they are like, for the
--- look to paint.
-export type Glass = { part: BasePart, like: string }
-function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.Look, again: () -> ()): ({ BasePart }, { BasePart }, { Glass }, CarMods.Built?)
-	local kit = CarMods.kitOf(carId)
-	local had = states[model]
-	if not kit then
-		return {}, {}, {}, nil
-	end
-	if not had then
-		model.Destroying:Once(function()
-			states[model] = nil
-		end)
-	end
-	local s: State = if had and had.body == body then had else {
-		body = body,
-		built = nil,
-		parts = {},
-		was = {},
-		-- (The same rig under a body built again: its hubs may be leaned already.)
-		hubs = if had then had.hubs else nil,
-	}
-	states[model] = s
-	local built = plan(s, model, carId, look, again)
-	s.built = built
-
-	for part, was in s.was do
-		part.Color, part.Material, part.Transparency = was.color, was.material, was.transparency
-		part:SetAttribute(CarKit.HIDDEN, nil)
-	end
-	table.clear(s.was)
-
-	local handles = VehicleRig.handles(model)
-	local entry = ConfigLoader.entry(carId)
-	local mps = ConfigLoader.forCar(carId).units.metersPerStud
-	local k = VehicleRig.scaleOf(entry)
-	local stance = if built then built.stance else CarMods.level(kit)
-	local still: { [string]: boolean } = {}
-	for _, name in kit.caliperPieces do
-		still[name] = true
-	end
-	setMount(model, handles, body, stance, k / mps, still)
-
-	-- The pieces: what is no longer wanted goes, what is new is made.
-	local wanted: { [string]: boolean } = {}
-	local painted: { BasePart }, rims: { BasePart }, glass: { Glass } = {}, {}, {}
-	local function add(key: string, name: string, at: Attachment, wheel: VehicleRig.WheelDef?)
-		wanted[key] = true
-		local piece = made(kit, entry, name)
-		local like = kit.pieces[name].like
-		local there = s.parts[key]
-		local part: BasePart
-		if there and there.Parent then
-			part = there
-		else
-			part = BodyBuilder.piece(piece, CarMods.meshId(carId, name) :: number, entry, mps, key)
-			BodyBuilder.place(part, at, VehicleRig.pieceCFrame(piece, mps, wheel ~= nil and not wheel.left, k), body)
-			s.parts[key] = part
-		end
-		if piece.paint then
-			table.insert(painted, part)
-		elseif wheel and (string.find(name, "Rim", 1, true) or name == "D_Mesh" or name == "B_Steel") then
-			table.insert(rims, part)
-		elseif like then
-			table.insert(glass, { part = part, like = like })
-		end
-	end
-	if built then
-		for _, name in built.pieces do
-			add(name, name, handles.bodyMount, nil)
-		end
-		for _, name in (built.wheel or {}) :: { string } do
-			for _, w in VehicleRig.WHEELS do
-				add(`{name}_{w.name}`, name, handles.hubs[w.name].mount, w)
-			end
-		end
-	end
-	for key, part in s.parts do
-		if not wanted[key] then
-			part:Destroy()
-			s.parts[key] = nil
-		end
-	end
-
+-- The wheels in a stance, and what stays with them (`lit`: the kit's pieces
+-- now on the car).
+local function setWheels(model: Model, handles: VehicleRig.Handles, s: State, kit: CarMods.Kit, entry: VehicleRig.CarEntry, built: CarMods.Built?, stance: CarMods.Stance, mps: number, k: number, still: { [string]: boolean })
+	local body = s.body
 	-- The wheels: out along the axle (on the spinning hub that is the same
 	-- place whatever way it is turned), leaning.
 	for _, w in VehicleRig.WHEELS do
@@ -352,6 +269,118 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 			end
 		end
 	end
+end
+
+local function stillOf(kit: CarMods.Kit): { [string]: boolean }
+	local still: { [string]: boolean } = {}
+	for _, name in kit.caliperPieces do
+		still[name] = true
+	end
+	return still
+end
+
+-- Only the stance of a car already dressed, to go from one to another: the whole
+-- look put on again for each frame of that took 7 to 10 ms on a Mac.
+function CarKit.pose(model: Model, carId: string, values: CarMods.Values)
+	local s, kit = states[model], CarMods.kitOf(carId)
+	if not s or not kit or not s.body.Parent then
+		return
+	end
+	local handles = VehicleRig.handles(model)
+	local entry = ConfigLoader.entry(carId)
+	local mps = ConfigLoader.forCar(carId).units.metersPerStud
+	local k = VehicleRig.scaleOf(entry)
+	local stance = CarMods.stanceOf(kit, values)
+	local still = stillOf(kit)
+	setMount(model, handles, s.body, stance, k / mps, still)
+	setWheels(model, handles, s, kit, entry, s.built, stance, mps, k, still)
+end
+
+-- The first half, before the look's paint and rims go on: the kit's pieces
+-- mounted, the car's own put back as they were, the stance, the lamps' unlit
+-- colours. Returns the kit pieces that wear the car's paint, those that are
+-- rims, and those that are glass by the car's piece they are like, for the
+-- look to paint.
+export type Glass = { part: BasePart, like: string }
+function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.Look, again: () -> ()): ({ BasePart }, { BasePart }, { Glass }, CarMods.Built?)
+	local kit = CarMods.kitOf(carId)
+	local had = states[model]
+	if not kit then
+		return {}, {}, {}, nil
+	end
+	if not had then
+		model.Destroying:Once(function()
+			states[model] = nil
+		end)
+	end
+	local s: State = if had and had.body == body then had else {
+		body = body,
+		built = nil,
+		parts = {},
+		was = {},
+		-- (The same rig under a body built again: its hubs may be leaned already.)
+		hubs = if had then had.hubs else nil,
+	}
+	states[model] = s
+	local built = plan(s, model, carId, look, again)
+	s.built = built
+
+	for part, was in s.was do
+		part.Color, part.Material, part.Transparency = was.color, was.material, was.transparency
+		part:SetAttribute(CarKit.HIDDEN, nil)
+	end
+	table.clear(s.was)
+
+	local handles = VehicleRig.handles(model)
+	local entry = ConfigLoader.entry(carId)
+	local mps = ConfigLoader.forCar(carId).units.metersPerStud
+	local k = VehicleRig.scaleOf(entry)
+	local stance = if built then built.stance else CarMods.level(kit)
+	local still = stillOf(kit)
+	setMount(model, handles, body, stance, k / mps, still)
+
+	-- The pieces: what is no longer wanted goes, what is new is made.
+	local wanted: { [string]: boolean } = {}
+	local painted: { BasePart }, rims: { BasePart }, glass: { Glass } = {}, {}, {}
+	local function add(key: string, name: string, at: Attachment, wheel: VehicleRig.WheelDef?)
+		wanted[key] = true
+		local piece = made(kit, entry, name)
+		local like = kit.pieces[name].like
+		local there = s.parts[key]
+		local part: BasePart
+		if there and there.Parent then
+			part = there
+		else
+			part = BodyBuilder.piece(piece, CarMods.meshId(carId, name) :: number, entry, mps, key)
+			BodyBuilder.place(part, at, VehicleRig.pieceCFrame(piece, mps, wheel ~= nil and not wheel.left, k), body)
+			s.parts[key] = part
+		end
+		if piece.paint then
+			table.insert(painted, part)
+		elseif wheel and (string.find(name, "Rim", 1, true) or name == "D_Mesh" or name == "B_Steel") then
+			table.insert(rims, part)
+		elseif like then
+			table.insert(glass, { part = part, like = like })
+		end
+	end
+	if built then
+		for _, name in built.pieces do
+			add(name, name, handles.bodyMount, nil)
+		end
+		for _, name in (built.wheel or {}) :: { string } do
+			for _, w in VehicleRig.WHEELS do
+				add(`{name}_{w.name}`, name, handles.hubs[w.name].mount, w)
+			end
+		end
+	end
+	for key, part in s.parts do
+		if not wanted[key] then
+			part:Destroy()
+			s.parts[key] = nil
+		end
+	end
+
+	setWheels(model, handles, s, kit, entry, built, stance, mps, k, still)
 
 	-- The lamps: CarLamps puts a lens back to its unlit look whenever it goes
 	-- out, so the new one is told to it.
