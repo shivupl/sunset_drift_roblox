@@ -1,7 +1,8 @@
 --!strict
--- The engine's ladder and sums (EngineSounds, EngineMix), the kit car's revs
+-- The engines' ladders and sums (EngineSounds, EngineMix), who has which, the kit car's revs
 -- (KitRevs) and the tyres' levels (TyreSounds).
 local Shared = script.Parent.Parent
+local CarCatalog = require(Shared.CarCatalog)
 local EngineSounds = require(Shared.EngineSounds)
 local EngineMix = require(Shared.EngineMix)
 local KitRevs = require(Shared.KitRevs)
@@ -9,43 +10,74 @@ local KitTune = require(Shared.KitTune)
 local TyreSounds = require(Shared.TyreSounds)
 
 return function(t: any)
-	local set = EngineSounds.engine
-	for side, ladder in { on = set.on, off = set.off } :: { [string]: { EngineSounds.Loop } } do
-		t.ok(#ladder >= 3, `{side} has at least three recordings`)
-		for i, loop in ladder do
-			t.ok(loop.rms > 0, `{side} {i} has a measured level`)
-			t.ok(i == 1 or loop.rpm > ladder[i - 1].rpm, `{side} {i} is higher than the one before`)
-			t.ok(i == 1 or loop.rpm / ladder[i - 1].rpm <= 2.25, `{side} {i} is not far over the one before`)
-			t.ok(loop.rpm < 5500, `{side} {i} is not one of the whining high ones`)
+	-- Every car has an engine, and no two the same one (the owner, 2027-01-02:
+	-- "have their own/different engine noise").
+	local whose: { [string]: string } = {}
+	for id in CarCatalog.cars do
+		local name = EngineSounds.cars[id]
+		-- The old Kamri is not for sale or drivable; it has the default.
+		if id ~= "kamri" then
+			t.ok(name ~= nil and EngineSounds.sets[name] ~= nil, `{id} has an engine`)
+			t.ok(name == nil or whose[name] == nil, `{id} does not share {whose[name or ""]}'s`)
+			if name then
+				whose[name] = id
+			end
+		end
+	end
+	for id in EngineSounds.cars do
+		t.ok(CarCatalog.cars[id] ~= nil, `{id} is a car`)
+	end
+	t.ok(EngineSounds.forCar("kamri07") == EngineSounds.sets.four, "the Kamri keeps the owner's own pick")
+	t.ok(EngineSounds.forCar(nil) == EngineSounds.sets.four, "a car without an id gets it too")
+
+	-- No recording is in two engines.
+	local inSet: { [string]: string } = {}
+	for name, set in EngineSounds.sets do
+		for side, ladder in { on = set.on, off = set.off } :: { [string]: { EngineSounds.Loop } } do
+			t.ok(#ladder >= 3, `{name} {side} has at least three recordings`)
+			t.ok(ladder[1].rpm <= 1700, `{name} {side} reaches down to idle`)
+			t.ok(ladder[#ladder].rpm >= (if side == "on" then 3900 else 3500), `{name} {side} reaches up`)
+			for i, loop in ladder do
+				t.ok(inSet[loop.id] == nil or inSet[loop.id] == name, `{name} {side} {i} is its own`)
+				inSet[loop.id] = name
+				t.ok(loop.region == nil or loop.region.Max - loop.region.Min > 1, `{name} {side} {i} loops most of itself`)
+				t.ok(loop.rms > 0, `{name} {side} {i} has a measured level`)
+				t.ok(i == 1 or loop.rpm > ladder[i - 1].rpm, `{name} {side} {i} is higher than the one before`)
+				t.ok(i == 1 or loop.rpm / ladder[i - 1].rpm <= 3.1, `{name} {side} {i} is not far over the one before`)
+			end
 		end
 	end
 
 	-- The pair sums to one in power everywhere, ends included, and the level
 	-- that comes out climbs without a step.
 	local out = {}
-	local last: number? = nil
-	local even, smooth = true, true
-	for rpm = 600, 7200, 20 do
-		local _, a, _, b = EngineMix.pair(set.on, rpm)
-		even = even and math.abs(a * a + b * b - 1) < 1e-6
-		EngineMix.volumes(set, rpm, 1, (rpm - 900) / 5900, out)
-		local power, n = 0, 0
-		for id, v in out do
-			n += 1
-			for _, l in set.on do
-				if l.id == id then
-					power += (v * l.rms) ^ 2
+	for name, set in EngineSounds.sets do
+		local last: number? = nil
+		local even, smooth = true, true
+		for rpm = 600, 7200, 20 do
+			local _, a, _, b = EngineMix.pair(set.on, rpm)
+			even = even and math.abs(a * a + b * b - 1) < 1e-6
+			EngineMix.volumes(set, rpm, 1, (rpm - 900) / 5900, out)
+			local power, n = 0, 0
+			for id, v in out do
+				n += 1
+				for _, l in set.on do
+					if l.id == id then
+						power += (v * l.rms) ^ 2
+					end
 				end
 			end
+			local loud = math.sqrt(power)
+			smooth = smooth and n <= 4 and (last == nil or math.abs(loud - last) < 0.002)
+			last = loud
 		end
-		local loud = math.sqrt(power)
-		smooth = smooth and n <= 4 and (last == nil or math.abs(loud - last) < 0.002)
-		last = loud
+		t.ok(even, `{name}: two neighbours always sum to one`)
+		t.ok(smooth, `{name}: no jump in level up the revs`)
+		local top = set.on[#set.on]
+		EngineMix.volumes(set, top.rpm, 0, 1, out)
+		-- (A kind with one ladder plays it on both sides.)
+		t.ok(set.on == set.off or (out[top.id] or 0) < 1e-6, `{name}: off the gas the on-gas recordings are silent`)
 	end
-	t.ok(even, "two neighbours always sum to one")
-	t.ok(smooth, "no jump in level up the revs")
-	EngineMix.volumes(set, 4955, 0, 1, out)
-	t.ok(out[set.on[4].id] == nil or out[set.on[4].id] < 1e-6, "off the gas the on-gas recordings are silent")
 	t.near(EngineMix.driveGain(0), 1, 1e-6, "no distortion, no change")
 
 	-- The kit car's revs.

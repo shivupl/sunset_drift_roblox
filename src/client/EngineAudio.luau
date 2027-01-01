@@ -1,6 +1,6 @@
 --!strict
 -- The engine you hear, on the driver's client. The note itself is
--- EngineVoice's (a ladder of recordings, Shared.EngineSounds); this
+-- EngineVoice's (the car's ladder of recordings, Shared.EngineSounds); this
 -- decides what the engine does with the revs, throttle and gear the sim (or
 -- the kit car's KitHud) reports, and when the exhaust pops.
 --
@@ -105,7 +105,7 @@ local function strike(s: Sound?, volume: number, pitch: number)
 	end
 end
 
--- `model` is a car of ours: its CarId picks the starter and its Look the
+-- `model` is a car of ours: its CarId picks the engine and starter, its Look the
 -- exhaust. `onPart`: that car is worn by a kit car (client KitHud), whose part
 -- the sounds go on.
 function EngineAudio.attach(model: Model, onPart: BasePart?)
@@ -126,7 +126,7 @@ function EngineAudio.attach(model: Model, onPart: BasePart?)
 	end
 	readLook()
 	lookConn = model:GetAttributeChangedSignal(CarLook.ATTRIBUTE):Connect(readLook)
-	voice = EngineVoice.new(chassis)
+	voice = EngineVoice.new(chassis, carId)
 
 	-- Ignition: the chime now, the starter a moment later; the engine stays
 	-- silent until it has cranked (update brings it in).

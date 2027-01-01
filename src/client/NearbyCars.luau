@@ -116,9 +116,10 @@ local function choose()
 		local cfg = KitTune.gearbox
 		if car and ours and cfg then
 			local item = CarLook.item(CarLook.decode(ours:GetAttribute(CarLook.ATTRIBUTE)), "exhaust")
+			local id = ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
 			heard[one.seat] = {
 				seat = one.seat,
-				voice = EngineVoice.new(one.seat),
+				voice = EngineVoice.new(one.seat, if type(id) == "string" then id else nil),
 				tyres = TyreVoice.new(one.seat, car),
 				box = KitGearbox.new(cfg),
 				revs = KitRevs.new(),

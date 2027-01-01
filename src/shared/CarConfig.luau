@@ -1980,8 +1980,8 @@ local config = {
 		-- 2026-12-29; here only how much wheelspin alone counts on our own cars.
 		screechSpinLevel = 0.3,
 		-- The engine. Its recordings, their levels and tone are
-		-- in Shared.EngineSounds since 2026-12-29 (seven
-		-- recordings of the owner's SR20 pick of 2026-09-23, on every car). Here is
+		-- in Shared.EngineSounds since 2026-12-29 (each car
+		-- its own set since 2027-01-02). Here is
 		-- how the engine answers the pedal, the box and the key. A car's own
 		-- `engineAudio.layers` in CarCatalog is no longer read; its starter is.
 		engineAudio = {

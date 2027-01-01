@@ -4770,7 +4770,7 @@ The owner: "really work on the exhuast and overall sounds making the engine exha
 
 | | Before | Now |
 |---|---|---|
-| The engine in HAJWALA | the owner's four-cylinder, 4 recordings | the same one, 7 recordings, two to four playing at a time |
+| The engine in HAJWALA | one four-cylinder on every car, 4 recordings | each car its own (2027-01-02), 5 to 10 recordings, two to four playing at a time |
 | Revs on the gas at 45 degrees, 90 km/h | the road's | 6,100, to 6,750 in a big swing |
 | Idle in the kit car | about 1,400 | 900 |
 | Exhaust pops and flames in HAJWALA | none | on every fast lift, flutter in a slide |
@@ -4779,14 +4779,38 @@ The owner: "really work on the exhuast and overall sounds making the engine exha
 
 How the recordings were chosen: each was read sample by sample in Studio (`AudioPlayer:GetWaveformAsync`), which gives its real revs, its cylinder count, its loudness and whether it loops cleanly. They are free community uploads; their first source is not stated.
 
-**One engine, no added parts (2026-12-30).** For a day each kind of car had its own recordings, and the desert cars a turbo's whistle and blow-off. The owner: "why does the camry sound like it has a supercharger in it", "even the kruzer 300 sounds like it has a turbo in it. make sure you dont alter the sounds themselves just upgraded how they sound/woork. stuff like adding turbos, superchargers etc dont do that". They were right about the Kamri: the V6 came from a pack named for a sports car that is often supercharged. How much of the sound over 600 Hz sits in its one strongest tone:
+**Every car its own engine (2027-01-02).** The owner: "the sounds shoudl definately be different.... like they should work the same but have their own/different engine noise". `EngineSounds.cars` says who has which, `EngineSounds.sets` holds the recordings; how an engine behaves, its loudness and its tone are still one setting for all of them.
+
+| Car | Set | Kind |
+|---|---|---|
+| Kamri | `four` | four-cylinder, the owner's own pick of 2026-09-23 (the one all cars had) |
+| Kamri SE | `fourBright` | small rev-happy four, from the engine bay |
+| Karolla | `fourDeep` | the same kind of four, from the tailpipe |
+| Akord | `fourRasp` | raspy four |
+| Sonatta | `fourHard` | harder two litre |
+| Hailuks | `fourFlat` | flat four, a burble |
+| Altema | `vSix` | 3.5 V6 |
+| Kamri Lux | `sixFlat` | smooth flat six |
+| Batrol | `sixLow` | heavy straight six |
+| Kruzer 80 | `sixOld` | older, rougher six |
+| Kruzer 300 | `sixNew` | modern six |
+| Kabris | `eightSmall` | modern small-block V8, from the engine bay |
+| Tahu | `eightTruck` | the same kind of V8, from the tailpipe |
+| Shabah | `eightMuscle` | loud V8 |
+| Lekzas | `eightSoft` | soft, even V8 |
+| Krown Vik | `eightOld` | old American V8 |
+| Krown Vik Fleet | `eightBig` | big deep V8 |
+
+They are kinds of engine, not recordings of these cars, and nothing was added to any of them. Every recording was measured first, and one that whines was left out: how much of all its sound is one single tone over 600 Hz is at most 8.1% here (the turbo six the owner heard had 27%). 14 files whose end did not meet their start loop a matched part of themselves (`region`). Nobody had heard them when they went in: the owner's ear decides.
+
+**No added parts (2026-12-30).** For a day each kind of car had its own recordings, and the desert cars a turbo's whistle and blow-off. The owner: "why does the camry sound like it has a supercharger in it", "even the kruzer 300 sounds like it has a turbo in it. make sure you dont alter the sounds themselves just upgraded how they sound/woork. stuff like adding turbos, superchargers etc dont do that". They were right about the Kamri: the V6 came from a pack named for a sports car that is often supercharged. How much of the sound over 600 Hz sits in its one strongest tone:
 
 | Recording | In one tone |
 |---|---|
-| The engine now, on the gas (988 to 4,955 rpm) | 7 to 19% |
+| `four`, on the gas (988 to 4,955 rpm) | 7 to 19% |
 | The V6 (Kamri 07, Kamri Lux, Altema, Hailuks) at 4,800 | 25% |
 | The turbo six (Batrol, Kruzers) at 5,000 to 7,000 | 40 to 43% |
-| This engine's own 6,000 rpm recording, also added that day and out again | 36% |
+| `four`'s own 6,000 rpm recording, also added that day and out again | 36% |
 
 A slide holds the revs at 6,000 to 6,750, so that last one whined in every car. The old sets are in git (ba5efc5).
 
@@ -4794,7 +4818,8 @@ A slide holds the revs at 6,000 to 6,750, so that last one whined in every car. 
 
 | Field | What it does |
 |---|---|
-| `engine.on / off` | The recordings, on and off the gas, lowest first, each with its measured revs and loudness. |
+| `cars` | Which set each car has. To change a car's engine, change its word. |
+| `sets.*.on / off` | The recordings, on and off the gas, lowest first, each with its measured revs and loudness. |
 | `lope` | How uneven the idle is, rpm up and down. |
 | `level.on / off` | Loudness at idle and at the top, on and off the gas. The whole engine up or down. |
 | `tone.off / on` | The gas opens the tone up from one to the other. The middle is lifted for phone speakers. |

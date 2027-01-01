@@ -121,7 +121,7 @@ function Rev.attach(m: Model, id: string, look: () -> CarLook.Look)
 		return
 	end
 	model, carId, lookOf = m, id, look
-	voice = EngineVoice.new(handles.chassis)
+	voice = EngineVoice.new(handles.chassis, id)
 	conn = RunService.RenderStepped:Connect(step)
 end
 

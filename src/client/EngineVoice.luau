@@ -1,5 +1,5 @@
 --!strict
--- One engine, playing: its recordings (Shared.EngineSounds) on a
+-- One engine, playing: its car's recordings (Shared.EngineSounds) on a
 -- part, at the revs, load and loudness it is told each frame. The driver's
 -- car (EngineAudio), the garage's REV (Garage/Rev) and other players' cars
 -- (NearbyCars) each have one.
@@ -46,12 +46,16 @@ local function without(ladder: { EngineSounds.Loop }): { EngineSounds.Loop }
 	return kept
 end
 
-local function sound(voice: Fields, name: string, id: string): Sound
+local function sound(voice: Fields, loop: EngineSounds.Loop): Sound
 	local s = Instance.new("Sound")
 	-- "Engine_": what KitHud leaves alone when it hushes the kit's own.
-	s.Name = "Engine_" .. name
-	s.SoundId = id
+	s.Name = "Engine_" .. tostring(loop.rpm)
+	s.SoundId = loop.id
 	s.Looped = true
+	if loop.region then
+		s.PlaybackRegionsEnabled = true
+		s.LoopRegion = loop.region
+	end
 	s.Volume = 0
 	s.RollOffMaxDistance = 120
 	s.SoundGroup = voice.group
@@ -59,9 +63,9 @@ local function sound(voice: Fields, name: string, id: string): Sound
 	return s
 end
 
--- An engine on `part`, silent until `play` is called.
-function EngineVoice.new(part: BasePart): Voice
-	local set = EngineSounds.engine
+-- `carId`'s engine on `part`, silent until `play` is called.
+function EngineVoice.new(part: BasePart, carId: string?): Voice
+	local set = EngineSounds.forCar(carId)
 	local group = Instance.new("SoundGroup")
 	group.Name = "EngineVoice"
 	group.Volume = 1
@@ -90,7 +94,7 @@ function EngineVoice.new(part: BasePart): Voice
 	for _, ladder in { fields.set.on, fields.set.off } do
 		for _, l in ladder do
 			if not fields.loops[l.id] then
-				local s = sound(fields, tostring(l.rpm), l.id)
+				local s = sound(fields, l)
 				fields.loops[l.id] = { sound = s, rpm = l.rpm }
 				table.insert(made, s)
 			end

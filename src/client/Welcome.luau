@@ -95,7 +95,7 @@ local PLATE_ATTRIBUTE = "WelcomePlate"
 -- CarConfig.effects.engineAudio), at this share of its volume in a drive:
 -- it is a menu's answer, not a car you are sitting in.
 local STARTER_GAIN = 0.55
--- A starter driving off the scene is heard pulling away: the engine's
+-- A starter driving off the scene is heard pulling away: its own engine's
 -- second recording on the gas (EngineSounds), rising from `from` to
 -- `to` of its speed and dying away over `seconds`, at `gain` of its volume
 -- in a drive (`others`: the two that are not the player's, quieter still).
@@ -488,8 +488,8 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		return list
 	end
 	-- A car of the scene sets off (`own`: the player's): heard pulling away.
-	local function pullAway(_id: string, own: boolean)
-		local loop = EngineSounds.engine.on[2]
+	local function pullAway(id: string, own: boolean)
+		local loop = EngineSounds.forCar(id).on[2]
 		local pull = Instance.new("Sound")
 		pull.Name = "PullAway"
 		pull.SoundId = loop.id

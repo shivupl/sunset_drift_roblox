@@ -58,7 +58,7 @@ current: when the standard changes, change it here in the same commit.
 
 | Keep | Where it goes |
 |---|---|
-| Engine sound set (the loops and the rpm they were recorded at) | None per car since 2026-12-30: every car has the owner's four-cylinder (`EngineSounds.engine`, TUNING.md "Engines, exhaust and tyres"). Never a car's own loops with a turbo or supercharger in them |
+| Engine sound set (the loops and the rpm they were recorded at) | One of our sets per car since 2027-01-02 (`EngineSounds.cars`, TUNING.md "Engines, exhaust and tyres"): a new car needs a line there, or it has the Kamri's. Never a car's own loops with a turbo or supercharger in them |
 | Ignition: start chime, starter, engine off | `effects.engineAudio` (`chimeSoundId`, `startSoundId`, `offSoundId`); the defaults are the store Camry's |
 | Horn | the car's `tuning.effects.horn.soundId` (server `CarControls`, H to hold) |
 | Lights | **the car's own lamp parts, our script.** The store model's built-in lamp meshes are kept and given the lamp roles; our `CarLamps` switches them (below). The store's light script is not run, but it is the best guide to which parts are the lamps (the parts it switches) and their colours, so read it to assign the roles. The Kamri and Batrol lamps are their store lamps this way |
