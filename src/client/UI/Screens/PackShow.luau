@@ -357,7 +357,8 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 		end
 		local perk = t.perk
 		plate.Visible = perk.only
-		under.Text = if perk.only then "" else perk.under or ""
+		-- (Not the same words over themselves.)
+		under.Text = if perk.only or perk.under == perk.name then "" else perk.under or ""
 		local count = perk.count
 		if count then
 			stopCount = Motion.count(0, count.to, function(v: number)
@@ -380,6 +381,10 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 			return
 		end
 		title.Text = text
+		local t = if showing then tiles[showing] else nil
+		if t and not t.perk.only then
+			under.Text = if t.perk.under == text then "" else t.perk.under or ""
+		end
 		shownAt = os.clock()
 		if not Motion.calm() then
 			title.Position = UDim2.new(0, RENAME.from, 1, 0)

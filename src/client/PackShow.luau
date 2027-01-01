@@ -281,12 +281,13 @@ local function startMods()
 		return
 	end
 	GarageView.focus(GarageConfig.FULL)
-	GarageView.spin(show.spin)
-	ModsPlay.start(packId, pack().car, GarageView.preview, lookNow, function(step: ModShow.Step)
-		modSpot = step.spot
+	ModsPlay.start(packId, pack().car, GarageView.preview, lookNow, function(name: string, spot: GarageConfig.Spot)
+		modSpot = spot
 		local v = view
 		if v then
-			v.name(step.name)
+			-- (The whole car is called as its card is, the count with it.)
+			local mods = Packs.mods(packId)
+			v.name(if name == show.name and mods then mods.name else name)
 		end
 	end)
 end
@@ -551,7 +552,9 @@ local function tap(key: string)
 	GarageSounds.play("tap")
 	local v = view
 	if key == "mods" then
-		if v and not ModsPlay.playing() then
+		if ModsPlay.playing() then
+			ModsPlay.again()
+		elseif v then
 			v.show(key)
 			startMods()
 		end
@@ -713,6 +716,9 @@ local function onEnter(_carId: string, _preview: Model)
 	end))
 	table.insert(conns, RunService.RenderStepped:Connect(function()
 		ModsPlay.step(GarageView.facing())
+		if ModsPlay.playing() then
+			GarageView.spin(ModsPlay.spin())
+		end
 	end))
 	flameAt = 0
 	local acc = 0

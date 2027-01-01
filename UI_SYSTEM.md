@@ -3930,18 +3930,23 @@ than just that shine pass animation". So:
   for the starter, set the lux corolla to the side for now, make some cool
   animation to indicate all the customizations you can make to the caprice with
   the mods. smooth, createice and continuous"). Two things show its mods:
-  - **In the showroom the car's own turn is the show** (`Shared.ModShow` the
-    rules, `Garage/ModsPlay` what is drawn, `GarageConfig.packs.mods` the steps).
-    It turns 15 degrees a second, and each mod is on for a stretch of the turn:
-    it goes on as its side comes round and goes back while that side is away, so
-    the loop never shows itself being reset. Panels slide off and on their own
-    way (`packs.fly`), paint runs from colour to colour, the body sinks and
-    lifts on its wheels. A hand on the car runs it back and forth. The card 25
-    BODY MODS is picked as the opening ends, the title says the part changing
-    and the gold line points at it; another card stops the show and puts the
-    parts back, the MODS card begins it again. At once, with no flight, under
-    Reduce Motion. (The garage's own options have no such flight: "makes it too
-    slow to cycle between options".)
+  - **In the showroom the car does 6a for real** (the owner, 2027-01-01: "it
+    should be really cool 3d version of 6a, lift and land ... jus a quick
+    lift"). `Shared.ModShow` the rules, `Garage/ModsPlay` what is drawn,
+    `GarageConfig.packs.mods` the looks. The opening ends at the tail, so the
+    car swings round to its front first, and as it slows every panel lifts off
+    at once (bonnet up, bumpers out, wings aside), hangs over the engine, and
+    drops back on; the body gives on its springs. It first lands as it was, then
+    each time in another mod, the one nearest the side facing you, and the title
+    and the gold line say which. Over and over while the car turns. What flies
+    is copies of the panels: the car itself is changed only as they leave and as
+    they touch down, so nothing is seen to swap. A panel the next look leaves
+    off shoots away whole instead of fading. Another card, even in mid-air,
+    drops them back on; the MODS card starts it, or lifts at once if it is
+    already going. Under Reduce Motion the looks change with no flight. (It
+    replaced parts coming off one at a time as their side came round. The
+    garage's own options have no such flight: "makes it too slow to cycle
+    between options".)
   - **In the store it is a photograph** (2027-01-01, of the Kabris drawn from the
     real car in the dunes: "the main image for it should be an image, not a 3d
     render. and it should like just like the corola lux looked"): the same place

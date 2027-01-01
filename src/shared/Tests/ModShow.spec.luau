@@ -1,7 +1,6 @@
 --!strict
 -- The mods show of a pack's car (ModShow, GarageConfig.packs.mods): every step
--- is a part the car really has, the turn closes without a jump, and the pictures
--- in the store wear only what the garage sells.
+-- is a part the car really has, and every look comes round.
 local Shared = script.Parent.Parent
 local CarMods = require(Shared.CarMods)
 local ConfigLoader = require(Shared.ConfigLoader)
@@ -36,42 +35,46 @@ return function(t: T)
 			end
 		end
 		real(show.face, "the card")
+		real(show.off, "the panels off")
+		t.ok(show.whole ~= nil, "mods show: a whole car's line ends somewhere")
 		local ids: { [string]: boolean } = {}
-		for _, step in show.steps do
-			t.ok(ids[step.id] == nil, `mods show: {step.id} once`)
-			ids[step.id] = true
-			t.ok(step.name ~= "" and step.name == string.upper(step.name), `mods show: {step.id} is named`)
-			t.ok(step.set ~= nil or step.stance ~= nil, `mods show: {step.id} does something`)
-			if step.set then
-				real(step.set, step.id)
+		for _, look in show.looks do
+			t.ok(ids[look.id] == nil, `mods show: {look.id} once`)
+			ids[look.id] = true
+			t.ok(look.name ~= "" and look.name == string.upper(look.name), `mods show: {look.id} is named`)
+			t.ok(ModShow.word(carId, look.set, look.stance) ~= nil, `mods show: {look.id} is not the plain car`)
+			t.ok(look.deg >= 0 and look.deg < 360, `mods show: {look.id} faces somewhere`)
+			real(look.set, look.id)
+			-- Under its panels: every one off, its own parts on.
+			local bare = ModShow.bare(show, look.set)
+			for slot, option in show.off do
+				t.eq(bare[slot], option, `mods show: {look.id} has its {slot} off in the air`)
 			end
-			local long = (step.to - step.from) % 360
-			t.ok(long >= 40, `mods show: {step.id} stays long enough to be seen`)
-			t.ok(ModShow.isOn(step, step.from), `mods show: {step.id} is on where it begins`)
-			t.ok(not ModShow.isOn(step, step.to), `mods show: {step.id} is off where it ends`)
-			t.ok(not ModShow.isOn(step, step.from - 1), `mods show: {step.id} is off before it begins`)
+			for slot, option in look.set do
+				t.ok(show.off[slot] ~= nil or bare[slot] == option, `mods show: {look.id} keeps its {slot} in the air`)
+			end
 		end
 
-		-- All the way round: something is always named, a whole turn on is the
-		-- same look, and no more than two parts change in sight at once (the nose's go
-		-- back together while the tail is to you).
-		local last: CarMods.Choices? = nil
-		for deg = 0, 360 do
-			local choices, stance, named = ModShow.at(show, deg)
-			t.ok(named ~= nil, `mods show: something is named at {deg}`)
-			local again, stanceAgain = ModShow.at(show, deg + 360)
-			t.eq(ModShow.word(carId, choices, stance), ModShow.word(carId, again, stanceAgain), `mods show: a turn on, the same look at {deg}`)
-			if last then
-				local changed = 0
-				for slot, option in choices do
-					changed += if last[slot] ~= option then 1 else 0
+		-- From wherever it starts, turning as it does: every look comes once, each
+		-- with its own side to you, and then none is left.
+		local every = show.spin * (GarageConfig.packs.fly.up + GarageConfig.packs.fly.down + GarageConfig.packs.fly.rest)
+		for start = 0, 330, 30 do
+			local done: { [string]: boolean } = {}
+			local deg, n = start, 0
+			while true do
+				local look = ModShow.next(show, deg, done)
+				if not look then
+					break
 				end
-				for slot in last do
-					changed += if choices[slot] == nil then 1 else 0
-				end
-				t.ok(changed <= (if math.abs(deg - 180) < 30 then 4 else 2), `mods show: at most two parts change at {deg} (it was {changed})`)
+				t.ok(not done[look.id], `mods show: {look.id} comes once`)
+				done[look.id] = true
+				n += 1
+				deg += every
 			end
-			last = choices
+			t.eq(n, #show.looks, `mods show: all of them from {start}`)
 		end
+		local first = show.looks[1]
+		local picked = ModShow.next(show, first.deg + 360, {})
+		t.eq(if picked then picked.id else nil, first.id, "mods show: the one facing you first")
 	end
 end
