@@ -1373,7 +1373,7 @@ casts, and dune life casts only within `shadows.sceneryReachM` of the road.
 and runs when a server starts, which for a solo tester is every join. The
 server now creates `Remotes` before the build and sets the ReplicatedStorage
 attribute `WorldReady` after it; the client boots at once, shows
-`LoadCover` until the flag is true, and starts `WorldLights` only then
+`LoadCover` (since 2027-01-02 the loading screen, `src/first`) until the flag is true, and starts `WorldLights` only then
 (it reads `WorldSettings`, which the build creates). Terrain chunks are written
 nearest the spawn first. Shadow stats read 0 in Edit, so shadow cost can only
 be measured in Play.
@@ -1390,6 +1390,36 @@ its stand-in. Measured in Play: WorldReady at 2.7 s after boot (was about
 18 s), the scenery complete at 20.8 s, one server frame over 0.25 s while
 it built (0.99 s). `ReplicatedStorage.WorldComplete` turns true when the
 scenery is done.
+
+**The join, 2027-01-02** (the owner: "when in game some things spawn in later
+and take a while"). Since the old road the scenery took over a minute on a
+fresh server. Same world, built sooner:
+
+- The terrain is worked out by `build.reliefWorkers` Actors side by side
+  (`ReliefWorker.server.luau`; `Relief.survey` is the plan both they and the
+  main thread read, and it must stay pure). Written with
+  `WriteVoxelChannels`, whose rounding differs from `WriteVoxels`: the
+  occupancy is rounded first, or the sand lies 1.5 cm lower. Workers that
+  stall are given up and their share is done on the main thread.
+- The city is built beside the sand, all cuts of one roundabout at once.
+  The fence, scatter, old road and dune life still wait for the sand: they
+  raycast it (`Relief.surfaceY`). `City.sweep` then takes scatter off the
+  rings.
+- For the first `build.rushSeconds` the builder takes longer turns.
+- On the client the far dunes and Riyadh's towers are cut side by side
+  (they were cut one after another).
+
+| Studio, fresh server, seconds from the client's start | Before | After |
+|---|---|---|
+| Sand, fence, trees, camels | 61 | 20 to 27 |
+| WorldComplete | 69 | 24 to 28 |
+| Far dunes and skyline, server already built | about 20 | 7 |
+
+Single runs on a Mac that was short of memory (the same code varied by 2x).
+Checked equal to the old build: every folder's part count and a hash of its
+positions, 19,364,046 terrain cells and a sample of their occupancy. A server
+that is already running has all of it; only the first player in sees it
+arrive. Not measured on a phone or a live server.
 
 **Draw calls at the spawn, 2026-12-16** (driver's seat, in the kit car):
 about 557, of which the engine's own passes (sky, atmosphere, shadows)

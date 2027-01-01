@@ -19,6 +19,19 @@ local City = {}
 
 export type Tally = { label: string, parts: number, tris: number }
 
+-- The plan of the city that stands, for sweep.
+local built: any = nil
+
+-- Takes the scatter's props out of the roundabouts. The city goes up beside
+-- the sand and the scatter comes after both, so the rings cannot clear it as
+-- they are carved.
+function City.sweep(ctx: Context, root: Instance): number
+	if not built then
+		return 0
+	end
+	return Roundabouts.sweep(ctx, CityConfig, built, root)
+end
+
 function City.build(ctx: Context, parent: Instance): { Tally }
 	local c = CityConfig
 	local counts: { Tally } = {}
@@ -27,6 +40,7 @@ function City.build(ctx: Context, parent: Instance): { Tally }
 	end
 	local folder = Build.folder("City", parent)
 	local plan, streets, detail = Streets.build(ctx, c, folder)
+	built = plan
 	table.insert(counts, { label = "city streets", parts = Build.countParts(streets), tris = Build.estimateTriangles(streets) })
 	table.insert(counts, { label = "city detail", parts = Build.countParts(detail), tris = Build.estimateTriangles(detail) })
 	AssetRegistry.preload()

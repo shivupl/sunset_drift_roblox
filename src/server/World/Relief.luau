@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- The near desert and the edge of the world, as one continuous surface.
 --
 -- Low dunes over all the sand between a flat strip beside the road and the
@@ -21,8 +23,16 @@
 -- Cost is kept down two ways: the sand is a shell a few metres thick rather
 -- than solid down to the plane (nothing digs), and each chunk writes only
 -- the vertical band its own surface occupies.
+--
+-- Time is too (2027-01-02, the owner: "when in game some things spawn in
+-- later and take a while"): this pass stood between a fresh server's first
+-- player and every prop in the desert for 55 s. Native code, the road's
+-- points as plain arrays of numbers, the voxel tables kept from chunk to
+-- chunk, and no time spared for a game nobody is driving in yet
+-- (WorldConfig.build.rushSeconds). The surface is the same to the voxel.
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 local MaterialService = game:GetService("MaterialService")
 local WorldConfig = require(script.Parent.WorldConfig)
 local Build = require(script.Parent.Build)
@@ -44,6 +54,12 @@ local Relief = {}
 local VOXEL = 4
 -- The border's along-road lookup resolution, metres.
 local STEP = 5
+-- A voxel keeps its fill in 1/256ths. WriteVoxels rounds to the nearest (and
+-- never to nothing), WriteVoxelChannels takes floor(x * 255), which stood the
+-- sand 1.5 cm lower: the fill is handed over as the middle of the step the
+-- first would have taken (both read off a sweep, 2027-01-02). The step under
+-- full cannot be said that way and goes full.
+local TOP = 254.5 / 256
 
 type Hummock = { x: number, z: number, r: number, h: number }
 
@@ -135,10 +151,9 @@ type Mound = {
 
 local borders: { [Path]: Border } = {}
 
--- Squared flat distance from path point k to (x, z).
-local function dist2(points: { PathPoint }, k: number, x: number, z: number): number
-	local q = points[k].position
-	local dx, dz = q.X - x, q.Z - z
+-- Squared flat distance from point k of (xs, zs) to (x, z).
+local function dist2(xs: { number }, zs: { number }, k: number, x: number, z: number): number
+	local dx, dz = xs[k] - x, zs[k] - z
 	return dx * dx + dz * dz
 end
 
@@ -264,6 +279,11 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 	local mounds: { Mound } = {}
 	local BUCKET = 40
 	local buckets: { [number]: { Mound } } = {}
+	-- The same again cut across the road too, for the height at a spot: it is
+	-- asked 2.5 million times, and a strip's list holds every mound from one
+	-- fence to the other. Each list keeps the order they were laid in, so the
+	-- sum comes out the same to the last digit.
+	local cells: { [number]: { [number]: { Mound } } } = {}
 	local maxReach, capReach = 0, 0
 	local function between(range: { number }): number
 		return rng:NextNumber(range[1], range[2])
@@ -271,7 +291,8 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 
 	-- Raw summed height of the mounds placed so far.
 	local function sumAt(along: number, lateral: number): number
-		local list = buckets[math.floor(along / BUCKET)]
+		local strip = cells[math.floor(along / BUCKET)]
+		local list = strip and strip[math.floor(lateral / BUCKET)]
 		if not list then
 			return 0
 		end
@@ -416,6 +437,19 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 				buckets[kb] = list
 			end
 			table.insert(list, m)
+			local strip = cells[kb]
+			if not strip then
+				strip = {}
+				cells[kb] = strip
+			end
+			for kl = math.floor((m.lateral - m.reach) / BUCKET), math.floor((m.lateral + m.reach) / BUCKET) do
+				local cell = strip[kl]
+				if not cell then
+					cell = {}
+					strip[kl] = cell
+				end
+				table.insert(cell, m)
+			end
 		end
 		maxReach = math.max(maxReach, math.abs(m.lateral) + m.reach)
 	end
@@ -475,7 +509,7 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 		-- mounds that would lie across it, and lay its own.
 		startM = roadStartM
 		local first = mounds
-		mounds, buckets, maxReach = {}, {}, 0
+		mounds, buckets, cells, maxReach = {}, {}, {}, 0
 		for _, m in first do
 			if m.along > 0 or fits(m) then
 				keep(m)
@@ -519,8 +553,13 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 		if not wavesOn or along > farAlongM then
 			return 0
 		end
+		-- (Nothing this near the road, whatever the wander: most of what is asked.)
+		local clear = clearOf(along, lateral)
+		if clear <= 0 then
+			return 0
+		end
 		local wander = math.clamp(math.noise(along / wv.startWanderWavelengthM, lateral / wv.startWanderWavelengthM, seedWave + 5.3) + 0.5, 0, 1)
-		local wIn = smoothstep((clearOf(along, lateral) - wander * wv.startWanderM) / wv.rampM)
+		local wIn = smoothstep((clear - wander * wv.startWanderM) / wv.rampM)
 		if wIn <= 0 then
 			return 0
 		end
@@ -621,25 +660,41 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 	return border
 end
 
-function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, deferred: boolean?): (number, number, number)
+-- One chunk worked out and not yet written: its voxel tables, by how many
+-- voxels tall it is, kept from chunk to chunk (the engine copies what it is
+-- handed). `held` is what each layer of a kept table holds throughout, when
+-- it is all one thing: 1 under the whole surface, 0 over all of it.
+export type Slot = {
+	ny: number,
+	from: Vector3,
+	to: Vector3,
+	fills: { [number]: { { { number } } } },
+	held: { [number]: { number } },
+}
+export type Survey = {
+	count: number, -- chunks, nearest the spawn first
+	shape: (index: number, slot: Slot) -> boolean,
+	write: (slot: Slot) -> (),
+	tallest: { [number]: number },
+	hummocks: { Hummock },
+	rng: Random,
+	groundY: number,
+	border: Border,
+	borderSeconds: number,
+}
+
+function Relief.slot(): Slot
+	return { ny = 0, from = Vector3.zero, to = Vector3.zero, fills = {}, held = {} }
+end
+
+-- The terrain's whole shape, ready to be worked out a chunk at a time, by
+-- whoever asks: this module's own loop, or a worker (ReliefWorker) with the
+-- same config in a memory of its own. Touches nothing in the world, so a
+-- worker may call it and `shape` in the parallel phase. `bay`: where players
+-- stand.
+function Relief.survey(cfg: Config, ctx: Context, path: Path, bay: Vector3?): Survey
 	local r = cfg.relief
 	local b = r.berm
-	local terrain = Workspace.Terrain
-	terrain:SetMaterialColor(Enum.Material.Sand, r.sandColor)
-	terrain:SetMaterialColor(r.gravel.material, r.gravelColor)
-	-- The dunes are the same sand as the desert plane: the plane's parts
-	-- name the sand MaterialVariant, and terrain takes it through the base
-	-- material override, so the grain and the tone carry straight across
-	-- the dune's foot.
-	if cfg.ground.sand.enabled and MaterialService:FindFirstChild(Materials.SAND) then
-		local ok, err = pcall(function()
-			MaterialService:SetBaseMaterialOverride(Enum.Material.Sand, Materials.SAND)
-		end)
-		if not ok then
-			warn(`[World] could not give the terrain the sand variant ({err}); the dunes use stock sand`)
-		end
-	end
-
 	local rng = Build.rng(r.seed)
 	local totalM = RoadNetwork.lengthM(path)
 	local groundY = ctx.surfaceY - ctx.s(cfg.ground.dropM)
@@ -721,28 +776,45 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, d
 		minZ, maxZ = math.min(minZ, p.position.Z - reach), math.max(maxZ, p.position.Z + reach)
 	end
 
+	-- How far from the station's site anything still changes for it: the
+	-- feather in from its edge, and the ramp its waves ease out over.
+	local stationReachM = math.max(r.featherM, b.clearanceGapM + b.waves.rampM) + 1
+
 	local chunk = r.chunkStuds
 	local n = chunk // VOXEL
-	local chunks = 0
 	local surfaces = table.create(n) -- reused per chunk: [ix][iz] = surface Y, or -math.huge
-	local mats = table.create(n)
 	for ix = 1, n do
 		surfaces[ix] = table.create(n)
-		mats[ix] = table.create(n)
 	end
-	local tallest = { [-1] = 0, [1] = 0 } -- crest angle from the road, degrees
+	local tallest = { [-1] = 0, [1] = 0 } -- the steepest crest from the road, rise over distance
 	local GRID = VOXEL * 2
 	local grid = table.create(n // 2 + 1) -- reused per chunk: [gx][gz] = height above the sunk base, studs
 	for gx = 0, n // 2 do
 		grid[gx] = table.create(n // 2 + 1, 0)
 	end
 
-	-- The whole field is a few seconds of solid work, and Roblox kills a
-	-- script that never yields ("exhausted allowed execution time"); an
-	-- unfocused Studio, or a busy server, stretches it past the limit. Give
-	-- the scheduler a frame every yieldSeconds of work.
-	local YIELD_SECONDS = if deferred then cfg.build.deferredYieldSeconds else 1.5
-	local lastYield = os.clock()
+	-- The road's points as plain numbers, and the ones a chunk could be
+	-- nearest to (reused per chunk).
+	local px, pz = table.create(#path), table.create(#path)
+	for i, p in path do
+		px[i], pz[i] = p.position.X, p.position.Z
+	end
+	local candX: { number }, candZ: { number } = {}, {}
+	-- The voxel tables, by how many voxels tall the chunk is. The engine
+	-- copies what it is handed, and a voxel of sand with nothing in it is air
+	-- (measured 2027-01-02), so one material table serves them all.
+	local function cube(ny: number, v: any): { { { any } } }
+		local out = table.create(n)
+		for ix = 1, n do
+			local col = table.create(ny)
+			for iy = 1, ny do
+				col[iy] = table.create(n, v)
+			end
+			out[ix] = col
+		end
+		return out
+	end
+	local sandOf: { [number]: any } = {}
 	-- Nearest the spawn first. The build runs with players already in the
 	-- server (a solo tester's join is what starts it), so the sand they are
 	-- standing on should be the first to take its final shape, not the last.
@@ -759,9 +831,7 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, d
 		end
 		-- The bay, where players stand (the start line until 2026-12-16,
 		-- which has been 1.3 km from the spawn since the pad moved).
-		local road = workspace:FindFirstChild("Road")
-		local bay = road and road:GetAttribute("BayCFrame")
-		local spawn = if typeof(bay) == "CFrame" then bay.Position else path[1].position
+		local spawn = bay or path[1].position
 		local function d2(o: Vector3): number
 			local dx, dz = o.X + chunk / 2 - spawn.X, o.Z + chunk / 2 - spawn.Z
 			return dx * dx + dz * dz
@@ -770,191 +840,364 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, d
 			return d2(a) < d2(b)
 		end)
 	end
-	for _, origin in origins do
+	-- Works one chunk out into `slot`; false when there is no dune in it.
+	local function shape(index: number, slot: Slot): boolean
+		local origin = origins[index]
 		local cx, cz = origin.X, origin.Z
-		do
-			-- Path points this chunk could be nearest to: none further from
-			-- its centre than the nearest one plus the chunk's width. Scanning
-			-- only these per column keeps the lateral distance exact through
-			-- a curve, where one frame for the whole chunk would step.
-			local candidates: { PathPoint } = {}
-			local ccx, ccz = cx + chunk / 2, cz + chunk / 2
-			local centreBest, centreD = path[1], math.huge
-			for _, p in path do
-				local dx, dz = p.position.X - ccx, p.position.Z - ccz
-				local d = dx * dx + dz * dz
-				if d < centreD then
-					centreBest, centreD = p, d
+		-- Path points this chunk could be nearest to: none further from
+		-- its centre than the nearest one plus the chunk's width. Scanning
+		-- only these per column keeps the lateral distance exact through
+		-- a curve, where one frame for the whole chunk would step.
+		local candidates: { PathPoint } = {}
+		local ccx, ccz = cx + chunk / 2, cz + chunk / 2
+		local centreAt, centreD = 1, math.huge
+		for i = 1, #px do
+			local dx, dz = px[i] - ccx, pz[i] - ccz
+			local d = dx * dx + dz * dz
+			if d < centreD then
+				centreAt, centreD = i, d
+			end
+		end
+		local centreBest = path[centreAt]
+		local span = math.sqrt(centreD) + chunk * 1.42 + VOXEL
+		-- Only where a mound is near: most of the sand is flat.
+		local cRel = Vector3.new(ccx - centreBest.position.X, 0, ccz - centreBest.position.Z)
+		local cAlong = centreBest.distanceM + cRel:Dot(centreBest.cframe.LookVector) * ctx.mps
+		local cLateral = cRel:Dot(centreBest.cframe.RightVector) * ctx.mps
+		if dunesOn and math.sqrt(centreD) < reach + behind and border.anyNear(cAlong, cLateral, chunk * 0.71 * ctx.mps + 20) then
+			table.clear(candX)
+			table.clear(candZ)
+			for i = 1, #px do
+				local dx, dz = px[i] - ccx, pz[i] - ccz
+				if dx * dx + dz * dz < span * span then
+					table.insert(candidates, path[i])
+					table.insert(candX, px[i])
+					table.insert(candZ, pz[i])
 				end
 			end
-			local span = math.sqrt(centreD) + chunk * 1.42 + VOXEL
-			-- Only where a mound is near: most of the sand is flat.
-			local cRel = Vector3.new(ccx - centreBest.position.X, 0, ccz - centreBest.position.Z)
-			local cAlong = centreBest.distanceM + cRel:Dot(centreBest.cframe.LookVector) * ctx.mps
-			local cLateral = cRel:Dot(centreBest.cframe.RightVector) * ctx.mps
-			if dunesOn and math.sqrt(centreD) < reach + behind and border.anyNear(cAlong, cLateral, chunk * 0.71 * ctx.mps + 20) then
-				for _, p in path do
-					local dx, dz = p.position.X - ccx, p.position.Z - ccz
-					if dx * dx + dz * dz < span * span then
-						table.insert(candidates, p)
-					end
+		end
+		local hint = 1
+		-- The station only matters where its keep-out could touch the chunk.
+		local stationNear = #candidates > 0
+			and stationDistance(Vector3.new(ccx, groundY, ccz)) < stationReachM + chunk * 0.71 * ctx.mps
+
+		local lo, hi = math.huge, -math.huge
+		local bare = 0 -- columns with no dune
+		if #candidates > 0 then
+			local touching: { Hummock } = {}
+			for _, h in hummocks do
+				if h.x + h.r > cx and h.x - h.r < cx + chunk and h.z + h.r > cz and h.z - h.r < cz + chunk then
+					table.insert(touching, h)
 				end
 			end
-			local hint = 1
 
-			local lo, hi = math.huge, -math.huge
-			if #candidates > 0 then
-				local touching: { Hummock } = {}
-				for _, h in hummocks do
-					if h.x + h.r > cx and h.x - h.r < cx + chunk and h.z + h.r > cz and h.z - h.r < cz + chunk then
-						table.insert(touching, h)
+			-- Heights on a grid two voxels apart (shared along chunk
+			-- edges, so neighbours agree), each column interpolated
+			-- between its four: the dunes are smooth at that scale, and
+			-- the height function is most of the cost of the pass.
+			local g = n // 2
+			for gx = 0, g do
+				local wx = cx + gx * GRID
+				local grow = grid[gx]
+				for gz = 0, g do
+					local wz = cz + gz * GRID
+					-- The nearest candidate, walked downhill from the last
+					-- point's: distance along the road to a point is
+					-- one-dipped, and neighbouring points share a nearest.
+					local bestD = dist2(candX, candZ, hint, wx, wz)
+					while hint > 1 and dist2(candX, candZ, hint - 1, wx, wz) < bestD do
+						hint -= 1
+						bestD = dist2(candX, candZ, hint, wx, wz)
 					end
-				end
+					while hint < #candidates and dist2(candX, candZ, hint + 1, wx, wz) < bestD do
+						hint += 1
+						bestD = dist2(candX, candZ, hint, wx, wz)
+					end
+					local best = candidates[hint]
+					local relX, relZ = wx - candX[hint], wz - candZ[hint]
+					local right, look = best.cframe.RightVector, best.cframe.LookVector
+					local lateral = relX * right.X + relZ * right.Z
+					local latAbs = math.abs(lateral)
+					local along = best.distanceM + (relX * look.X + relZ * look.Z) * ctx.mps
+					local behindStart = (border.startM - along) / ctx.mps -- studs behind the road's beginning (negative ahead of it)
 
-				-- Heights on a grid two voxels apart (shared along chunk
-				-- edges, so neighbours agree), each column interpolated
-				-- between its four: the dunes are smooth at that scale, and
-				-- the height function is most of the cost of the pass.
-				local g = n // 2
-				for gx = 0, g do
-					local wx = cx + gx * GRID
-					local grow = grid[gx]
-					for gz = 0, g do
-						local wz = cz + gz * GRID
-						-- The nearest candidate, walked downhill from the last
-						-- point's: distance along the road to a point is
-						-- one-dipped, and neighbouring points share a nearest.
-						local bestD = dist2(candidates, hint, wx, wz)
-						while hint > 1 and dist2(candidates, hint - 1, wx, wz) < bestD do
-							hint -= 1
-							bestD = dist2(candidates, hint, wx, wz)
+					local moundM, waveM = 0, 0
+					if dunesOn then
+						moundM, waveM = border.layersAt(along, lateral * ctx.mps)
+					end
+					local duneM = moundM + waveM
+					local value = 0
+					if duneM > 0 then
+						-- Distance in from the strip's inner edge: the shoulder,
+						-- or behind the start line where there is no road. Past
+						-- the road's end there is no shoulder; the city's margin
+						-- (in the height function) keeps the sand off it.
+						local innerD = if along > totalM then math.huge else latAbs - (edgeStuds(best.halfWidth, along) + innerGap)
+						if behindStart > 0 then
+							innerD = math.max(innerD, behindStart - innerGap)
 						end
-						while hint < #candidates and dist2(candidates, hint + 1, wx, wz) < bestD do
-							hint += 1
-							bestD = dist2(candidates, hint, wx, wz)
-						end
-						local best = candidates[hint]
-						local relX, relZ = wx - best.position.X, wz - best.position.Z
-						local right, look = best.cframe.RightVector, best.cframe.LookVector
-						local lateral = relX * right.X + relZ * right.Z
-						local latAbs = math.abs(lateral)
-						local along = best.distanceM + (relX * look.X + relZ * look.Z) * ctx.mps
-						local behindStart = (border.startM - along) / ctx.mps -- studs behind the road's beginning (negative ahead of it)
-
-						local moundM, waveM = 0, 0
-						if dunesOn then
-							moundM, waveM = border.layersAt(along, lateral * ctx.mps)
-						end
-						local duneM = moundM + waveM
-						local value = 0
-						if duneM > 0 then
-							-- Distance in from the strip's inner edge: the shoulder,
-							-- or behind the start line where there is no road. Past
-							-- the road's end there is no shoulder; the city's margin
-							-- (in the height function) keeps the sand off it.
-							local innerD = if along > totalM then math.huge else latAbs - (edgeStuds(best.halfWidth, along) + innerGap)
-							if behindStart > 0 then
-								innerD = math.max(innerD, behindStart - innerGap)
+						if innerD > 0 then
+							local stationM = if stationNear then stationDistance(Vector3.new(wx, groundY, wz)) else math.huge
+							innerD = math.min(innerD, ctx.s(stationM))
+							-- The waves ease out round the station's site.
+							if waveM > 0 then
+								duneM = moundM + waveM * smoothstep((stationM - b.clearanceGapM) / b.waves.rampM)
 							end
-							if innerD > 0 then
-								local stationM = stationDistance(Vector3.new(wx, groundY, wz))
-								innerD = math.min(innerD, ctx.s(stationM))
-								-- The waves ease out round the station's site.
-								if waveM > 0 then
-									duneM = moundM + waveM * smoothstep((stationM - b.clearanceGapM) / b.waves.rampM)
-								end
-								local floor = 0
-								for _, h in touching do
-									local dx, dz = wx - h.x, wz - h.z
-									local d2 = dx * dx + dz * dz
-									if d2 < h.r * h.r then
-										local t = 1 - d2 / (h.r * h.r)
-										floor += h.h * t * t
-									end
-								end
-								-- The feather is only a safety for the pad and the
-								-- station; the dunes are faded out well before either.
-								value = (floor + ctx.s(duneM)) * math.clamp(innerD / feather, 0, 1)
-								if along >= border.startM and along <= totalM and value - sink > 0 then
-									local eyeM = 1.5
-									local angle = math.deg(math.atan(((value - sink) * ctx.mps - eyeM) / math.max(latAbs * ctx.mps, 1)))
-									local side = if lateral >= 0 then 1 else -1
-									tallest[side] = math.max(tallest[side], angle)
+							local floor = 0
+							for _, h in touching do
+								local dx, dz = wx - h.x, wz - h.z
+								local d2 = dx * dx + dz * dz
+								if d2 < h.r * h.r then
+									local t = 1 - d2 / (h.r * h.r)
+									floor += h.h * t * t
 								end
 							end
+							-- The feather is only a safety for the pad and the
+							-- station; the dunes are faded out well before either.
+							value = (floor + ctx.s(duneM)) * math.clamp(innerD / feather, 0, 1)
+							if along >= border.startM and along <= totalM and value - sink > 0 then
+								local eyeM = 1.5
+								local rise = ((value - sink) * ctx.mps - eyeM) / math.max(latAbs * ctx.mps, 1)
+								local side = if lateral >= 0 then 1 else -1
+								tallest[side] = math.max(tallest[side], rise)
+							end
 						end
-						grow[gz] = value
 					end
-				end
-
-				-- Terrain is the dunes and nothing else: the flat sand between
-				-- the road and them is the desert plane itself, so it is dead
-				-- flat and the same sand. Sunk sinkM, so a mound breaks the
-				-- plane where its slope has already begun: a surface only just
-				-- above the plane renders as a voxel-high ledge.
-				for ix = 1, n do
-					local srow, mrow = surfaces[ix], mats[ix]
-					local fx = (ix - 0.5) / 2
-					local gx0 = math.floor(fx)
-					local tx = fx - gx0
-					local row0, row1 = grid[gx0], grid[gx0 + 1]
-					for iz = 1, n do
-						local fz = (iz - 0.5) / 2
-						local gz0 = math.floor(fz)
-						local tz = fz - gz0
-						local a0 = row0[gz0] + (row0[gz0 + 1] - row0[gz0]) * tz
-						local a1 = row1[gz0] + (row1[gz0 + 1] - row1[gz0]) * tz
-						local value = a0 + (a1 - a0) * tx
-						local surface = -math.huge
-						if value > 0 then
-							surface = groundY - sink + value
-							lo, hi = math.min(lo, surface), math.max(hi, surface)
-						end
-						srow[iz] = surface
-						mrow[iz] = Enum.Material.Sand
-					end
+					grow[gz] = value
 				end
 			end
 
-			if hi > -math.huge then
-				-- Every chunk writes down to the same depth. A per-chunk floor
-				-- left the voxels under neighbouring chunks different, and the
-				-- smoothing drew a seam up the dune face at every chunk edge.
-				local yLo = math.floor((groundY - sink - shell) / VOXEL) * VOXEL
-				local yHi = math.ceil((hi + VOXEL) / VOXEL) * VOXEL
-				local ny = (yHi - yLo) // VOXEL
-				local materials, occupancy = table.create(n), table.create(n)
-				for ix = 1, n do
-					local mCol, oCol = table.create(ny), table.create(ny)
-					for iy = 1, ny do
-						mCol[iy], oCol[iy] = table.create(n), table.create(n)
+			-- Terrain is the dunes and nothing else: the flat sand between
+			-- the road and them is the desert plane itself, so it is dead
+			-- flat and the same sand. Sunk sinkM, so a mound breaks the
+			-- plane where its slope has already begun: a surface only just
+			-- above the plane renders as a voxel-high ledge.
+			for ix = 1, n do
+				local srow = surfaces[ix]
+				local fx = (ix - 0.5) / 2
+				local gx0 = math.floor(fx)
+				local tx = fx - gx0
+				local row0, row1 = grid[gx0], grid[gx0 + 1]
+				for iz = 1, n do
+					local fz = (iz - 0.5) / 2
+					local gz0 = math.floor(fz)
+					local tz = fz - gz0
+					local a0 = row0[gz0] + (row0[gz0 + 1] - row0[gz0]) * tz
+					local a1 = row1[gz0] + (row1[gz0 + 1] - row1[gz0]) * tz
+					local value = a0 + (a1 - a0) * tx
+					local surface = -math.huge
+					if value > 0 then
+						surface = groundY - sink + value
+						lo, hi = math.min(lo, surface), math.max(hi, surface)
+					else
+						bare += 1
 					end
-					local srow, mrow = surfaces[ix], mats[ix]
-					for iz = 1, n do
-						local surface, material = srow[iz], mrow[iz]
-						for iy = 1, ny do
-							-- Terrain renders a column's surface half a voxel above
-							-- where its occupancy says (measured: filling to t
-							-- draws the top at t + 2 studs, exactly, on flats), so
-							-- fill to half a voxel under the surface wanted. The
-							-- old berm stood 0.56 m proud everywhere, which is
-							-- the ledge its foot always had.
-							local bottom = yLo + (iy - 1) * VOXEL
-							local occ = math.clamp((surface - VOXEL / 2 - bottom) / VOXEL, 0, 1)
-							oCol[iy][iz] = occ
-							mCol[iy][iz] = if occ > 0 then material else Enum.Material.Air
+					srow[iz] = surface
+				end
+			end
+		end
+
+		if hi == -math.huge then
+			return false
+		end
+		-- Every chunk writes down to the same depth. A per-chunk floor
+		-- left the voxels under neighbouring chunks different, and the
+		-- smoothing drew a seam up the dune face at every chunk edge.
+		local yLo = math.floor((groundY - sink - shell) / VOXEL) * VOXEL
+		local yHi = math.ceil((hi + VOXEL) / VOXEL) * VOXEL
+		local ny = (yHi - yLo) // VOXEL
+		local fill, held = slot.fills[ny], slot.held[ny]
+		if not fill then
+			fill, held = cube(ny, 0), table.create(ny, 0)
+			slot.fills[ny], slot.held[ny] = fill, held
+		end
+		for iy = 1, ny do
+			-- Terrain renders a column's surface half a voxel above
+			-- where its occupancy says (measured: filling to t
+			-- draws the top at t + 2 studs, exactly, on flats), so
+			-- fill to half a voxel under the surface wanted. The
+			-- old berm stood 0.56 m proud everywhere, which is
+			-- the ledge its foot always had.
+			local foot = yLo + (iy - 1) * VOXEL + VOXEL / 2
+			local whole = if bare == 0 and (lo - foot) / VOXEL >= 1 then 1 elseif hi <= foot then 0 else -1
+			if whole >= 0 then
+				if held[iy] ~= whole then
+					for ix = 1, n do
+						local row = fill[ix][iy]
+						for iz = 1, n do
+							row[iz] = whole
 						end
 					end
-					materials[ix], occupancy[ix] = mCol, oCol
 				end
-				terrain:WriteVoxels(Region3.new(Vector3.new(cx, yLo, cz), Vector3.new(cx + chunk, yHi, cz + chunk)), VOXEL, materials, occupancy)
+			else
+				for ix = 1, n do
+					local row, srow = fill[ix][iy], surfaces[ix]
+					for iz = 1, n do
+						local occ = (srow[iz] - foot) / VOXEL
+						row[iz] = if occ <= 0 then 0 elseif occ >= TOP then 1 else (math.max(1, math.floor(occ * 256 + 0.5)) + 0.5) / 255
+					end
+				end
+			end
+			held[iy] = whole
+		end
+		slot.ny = ny
+		slot.from, slot.to = Vector3.new(cx, yLo, cz), Vector3.new(cx + chunk, yHi, cz + chunk)
+		return true
+	end
+	-- Writes it. In the serial phase only, in a worker.
+	local function write(slot: Slot)
+		local ny = slot.ny
+		local sand = sandOf[ny]
+		if not sand then
+			sand = cube(ny, Enum.Material.Sand)
+			sandOf[ny] = sand
+		end
+		-- (The channels call, not WriteVoxels: 0.15 ms a chunk against
+		-- 0.60, measured 2027-01-02.)
+		Workspace.Terrain:WriteVoxelChannels(Region3.new(slot.from, slot.to), VOXEL, {
+			SolidMaterial = sand,
+			SolidOccupancy = slot.fills[ny],
+		})
+	end
+
+	return {
+		count = #origins,
+		shape = shape,
+		write = write,
+		tallest = tallest,
+		hummocks = hummocks,
+		rng = rng,
+		groundY = groundY,
+		border = border,
+		borderSeconds = borderClock,
+	}
+end
+
+-- Hands the terrain to `n` workers, each every n-th chunk, and waits for them.
+-- Returns the chunks they wrote, the shares that came to nothing (for the
+-- caller to do itself) and the seconds of work they did between them.
+function Relief.share(cfg: Config, bay: Vector3?, n: number, rushUntil: number, tallest: { [number]: number }): (number, { number }, number)
+	local actors: { Actor } = {}
+	for i = 1, n do
+		local actor = Instance.new("Actor")
+		actor.Name = `ReliefActor{i}`
+		local worker = script.Parent.ReliefWorker:Clone()
+		worker.Parent = actor
+		actor.Parent = script
+		actors[i] = actor
+	end
+	local sent: { [Actor]: boolean } = {}
+	-- Stalled is so many seconds AND so many frames without a step: a server
+	-- (or Studio) frozen for twenty seconds has not had a worker stop.
+	local moved, frames = os.clock(), 0
+	local before = -1
+	while os.clock() - moved < cfg.build.workerStallSeconds or frames < 120 do
+		frames += 1
+		local done, steps = 0, 0
+		for i, actor in actors do
+			if not sent[actor] and actor:GetAttribute("Ready") then
+				sent[actor] = true
+				actor:SendMessage("Shape", i, n, bay, rushUntil)
+			end
+			steps += (actor:GetAttribute("Steps") :: number?) or 0
+			if actor:GetAttribute("Done") then
+				done += 1
+			end
+		end
+		if done == n then
+			break
+		end
+		if steps ~= before then
+			before, moved, frames = steps, os.clock(), 0
+		end
+		task.wait()
+	end
+	local chunks, worked = 0, 0
+	local left: { number } = {}
+	for i, actor in actors do
+		if actor:GetAttribute("Done") then
+			chunks += actor:GetAttribute("Done") :: number
+			for _, side in { -1, 1 } do
+				tallest[side] = math.max(tallest[side], actor:GetAttribute(if side < 0 then "TallLeft" else "TallRight") :: number)
+			end
+		else
+			warn(`[World] terrain worker {i} did not finish (ready {actor:GetAttribute("Ready") == true}, {actor:GetAttribute("Steps") or 0} turns); the server does its share itself`)
+			table.insert(left, i)
+		end
+		worked += (actor:GetAttribute("Worked") :: number?) or 0
+		actor:Destroy()
+	end
+	return chunks, left, worked
+end
+
+function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, deferred: boolean?): (number, number, number)
+	local r = cfg.relief
+	local b = r.berm
+	local terrain = Workspace.Terrain
+	terrain:SetMaterialColor(Enum.Material.Sand, r.sandColor)
+	terrain:SetMaterialColor(r.gravel.material, r.gravelColor)
+	-- The dunes are the same sand as the desert plane: the plane's parts
+	-- name the sand MaterialVariant, and terrain takes it through the base
+	-- material override, so the grain and the tone carry straight across
+	-- the dune's foot.
+	if cfg.ground.sand.enabled and MaterialService:FindFirstChild(Materials.SAND) then
+		local ok, err = pcall(function()
+			MaterialService:SetBaseMaterialOverride(Enum.Material.Sand, Materials.SAND)
+		end)
+		if not ok then
+			warn(`[World] could not give the terrain the sand variant ({err}); the dunes use stock sand`)
+		end
+	end
+
+	local road = workspace:FindFirstChild("Road")
+	local bayAt = road and road:GetAttribute("BayCFrame")
+	local bay = if typeof(bayAt) == "CFrame" then bayAt.Position else nil
+	local survey = Relief.survey(cfg, ctx, path, bay)
+	local border, hummocks, rng, groundY = survey.border, survey.hummocks, survey.rng, survey.groundY
+	local dunesOn = border.enabled
+	local hm = r.hummocks
+
+	-- While the first player is still at the loading screen the frames are
+	-- nobody's: longer turns for the first rushSeconds.
+	local began = os.clock()
+	local rushUntil = began + (if deferred then cfg.build.rushSeconds else math.huge)
+	local chunks, worked = 0, 0
+	local tallest = survey.tallest
+	local left: { number } = {} -- shares nobody has done
+	local shares = 1
+	if deferred and cfg.build.reliefWorkers > 1 and RunService:IsRunning() then
+		shares = cfg.build.reliefWorkers
+		local done
+		done, left, worked = Relief.share(cfg, bay, shares, rushUntil, tallest)
+		chunks += done
+	else
+		left = { 1 }
+	end
+	-- Alone: all of it in Edit's preview, and whatever a worker did not do.
+	-- Roblox kills a script that never yields ("exhausted allowed execution
+	-- time"), and an unfocused Studio or a busy server stretches the work, so
+	-- the scheduler gets a frame every so often.
+	local slot = Relief.slot()
+	local lastYield = os.clock()
+	for _, share in left do
+		for i = share, survey.count, shares do
+			if survey.shape(i, slot) then
+				survey.write(slot)
 				chunks += 1
 			end
-			if os.clock() - lastYield > YIELD_SECONDS then
+			local turn = if not deferred then 1.5 elseif os.clock() < rushUntil then cfg.build.rushYieldSeconds else cfg.build.deferredYieldSeconds
+			if os.clock() - lastYield > turn then
+				worked += os.clock() - lastYield
 				task.wait()
 				lastYield = os.clock()
 			end
 		end
+	end
+	if #left > 0 then
+		worked += os.clock() - lastYield
+	end
+	if cfg.debug.report then
+		print(string.format("[World] relief terrain: %.1f s of work in %.1f s (%d workers, %d shares done alone)", worked, os.clock() - began, if shares > 1 then shares else 0, #left))
 	end
 
 	-- Voxels written this frame are not raycastable until the next one, and
@@ -1034,9 +1277,9 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, d
 		print(string.format(
 			"[World] border dunes: %d mounds laid out in %.1f s; tallest crest %.1f deg above the driver's eye on the sun side, %.1f deg on the skyline side; sun at %.1f deg",
 			border.moundCount,
-			borderClock,
-			tallest[sunSide],
-			tallest[-sunSide],
+			survey.borderSeconds,
+			math.deg(math.atan(tallest[sunSide])),
+			math.deg(math.atan(tallest[-sunSide])),
 			sunDeg
 		))
 	end

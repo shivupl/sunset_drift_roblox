@@ -575,7 +575,9 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 	end
 end
 
-function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
+-- Where the road runs, and nothing built: what the terrain's workers work
+-- from, each in a memory of its own (ReliefWorker).
+function RoadNetwork.plan(cfg: Config, world: Folder): (Path, Context)
 	local mps = cfg.units.metersPerStud
 	local function s(m: number): number
 		return Units.mToStuds(m, mps)
@@ -585,6 +587,13 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 	local preset = cfg.presets[cfg.preset] or cfg.presets.testRoad
 	local waypoints = RoadNetwork.expand(preset, cfg)
 	local path = RoadNetwork.toPath(waypoints, ctx, preset.backM)
+	return path, ctx
+end
+
+function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
+	local path, ctx = RoadNetwork.plan(cfg, world)
+	local s = ctx.s
+	local preset = cfg.presets[cfg.preset] or cfg.presets.testRoad
 	local totalM = RoadNetwork.lengthM(path)
 	local startM = RoadNetwork.startM(path)
 	local r = cfg.road

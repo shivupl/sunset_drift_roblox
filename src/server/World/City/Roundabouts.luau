@@ -287,12 +287,47 @@ local function carve(ctx: Context, c: CCfg, roots: { Instance }, centre: Vector3
 			carved += clipStrip(job.part, centre, job.radius)
 		end
 	end
+	-- All of one ring's cuts at once: each is a wait on the CSG kernel, which
+	-- cuts on its own threads, and one after another they were most of the
+	-- city's build (2027-01-02). Ring by ring still, as a long slab can run
+	-- through two rings.
+	local left = #toCarve
+	local waiting: thread? = nil
 	for _, job in toCarve do
-		if job.part.Parent and subtract(ctx, job.part, centre, job.radius) then
-			carved += 1
-		end
+		task.spawn(function()
+			local ok, cut = pcall(function()
+				return job.part.Parent ~= nil and subtract(ctx, job.part, centre, job.radius)
+			end)
+			if ok and cut then
+				carved += 1
+			elseif not ok then
+				warn(`[City] a roundabout's cut broke off: {cut}`)
+			end
+			left -= 1
+			if left == 0 and waiting then
+				task.spawn(waiting)
+			end
+		end)
+	end
+	if left > 0 then
+		waiting = coroutine.running()
+		coroutine.yield()
 	end
 	return carved, removed
+end
+
+-- The rings' places cleared of what was set down after they were built.
+-- Returns how many props went.
+function Roundabouts.sweep(ctx: Context, c: CCfg, plan: Plan, root: Instance): number
+	local total = 0
+	for _, node in plan.nodes do
+		if node.roundabout then
+			local R = if node.gateway then c.roundabout.gatewayRadiusM else c.roundabout.radiusM
+			local _, removed = carve(ctx, c, { root }, Vector3.new(ctx.s(node.x), ctx.surfaceY, ctx.s(node.z)), R)
+			total += removed
+		end
+	end
+	return total
 end
 
 --------------------------------------------------------------------------

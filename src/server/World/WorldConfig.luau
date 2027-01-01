@@ -1843,6 +1843,21 @@ local config = {
 		-- While deferred, the terrain writer yields after this much work so
 		-- a running server keeps its frame (1.5 s before anyone is in).
 		deferredYieldSeconds = 0.015,
+		-- And for the first rushSeconds, after this much: the player who
+		-- started the server is still at the loading screen (src/first), and
+		-- what is built by the time it lifts is there instead of arriving
+		-- round them (2027-01-02, the owner: "some things spawn in later and
+		-- take a while"). Turns of 0.12 s were done no sooner and held up
+		-- what the server sends them.
+		rushSeconds = 30,
+		rushYieldSeconds = 0.03,
+		-- The terrain is worked out on this many cores' worth of workers
+		-- (ReliefWorker; more than a server has is harmless, 1 is none), each
+		-- writing at most workerBatch chunks a frame. A worker not heard from
+		-- for workerStallSeconds is given up, and its share done without it.
+		reliefWorkers = 6,
+		workerBatch = 16, -- (96 froze it for 0.6 to 0.9 s a frame and was done no sooner)
+		workerStallSeconds = 15,
 	},
 
 	debug = {

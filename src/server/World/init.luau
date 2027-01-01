@@ -166,6 +166,32 @@ function World.build(): Result
 		-- The near desert and the berm, one terrain surface. After the lighting,
 		-- which decides which side the sun is on, and before anything is
 		-- scattered on it.
+		-- The city stands on its own ground and asks nothing of the sand, so
+		-- behind the join it goes up beside it (until 2027-01-02 it came after
+		-- everything, over a minute into the game). The fence, the scatter, the
+		-- old road and the dune life are set down on the sand by raycast
+		-- (Relief.surfaceY), so they wait for all of it.
+		local cityDone = false
+		local waiting: thread? = nil
+		local function city()
+			-- Its own config; it reads the road only through ctx (units, surface
+			-- height).
+			local ok, err = pcall(function()
+				for _, row in City.build(ctx, world) do
+					table.insert(counts, row)
+				end
+			end)
+			cityDone = true
+			if not ok then
+				warn(`[World] the city broke off: {err}`)
+			end
+			if waiting then
+				task.spawn(waiting)
+			end
+		end
+		if deferred then
+			task.spawn(city)
+		end
 		if cfg.relief.enabled then
 			local t0 = os.clock()
 			local chunks, tufts, walls = Relief.build(cfg, ctx, path, world, deferred)
@@ -211,10 +237,19 @@ function World.build(): Result
 			end
 		end
 
-		-- The city section, off the highway. Its own config; it reads the road
-		-- only through ctx (units, surface height).
-		for _, row in City.build(ctx, world) do
-			table.insert(counts, row)
+		-- The city section, off the highway.
+		if cfg.debug.report and deferred then
+			print(string.format("[World] the sand and all that stands on it in %.1f s", os.clock() - started))
+		end
+		if not deferred then
+			city()
+		elseif not cityDone then
+			waiting = coroutine.running()
+			coroutine.yield()
+		end
+		local scattered = world:FindFirstChild("Scatter")
+		if deferred and scattered then
+			City.sweep(ctx, scattered)
 		end
 
 		-- One material for every grain of sand and every metre of asphalt.
