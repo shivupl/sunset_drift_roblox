@@ -170,9 +170,11 @@ function Shop.grantPack(p: PackProfile, packId: string, now: number): boolean
 		return false
 	end
 	local changed = false
+	local dress = not table.find(p.packs, packId)
 	if not table.find(p.cars, pack.car) then
 		table.insert(p.cars, pack.car)
 		changed = true
+		dress = true -- (also for who had the pack when another car was in it)
 	end
 	for _, id in pack.look do
 		if not table.find(p.cosmetics, id) then
@@ -183,10 +185,10 @@ function Shop.grantPack(p: PackProfile, packId: string, now: number): boolean
 	if not table.find(p.packs, packId) then
 		table.insert(p.packs, packId)
 		p.boostUntil = math.max(p.boostUntil, now) + pack.boost
-		if p.looks[pack.car] == nil then
-			p.looks[pack.car] = Shop.packLook(pack)
-		end
 		changed = true
+	end
+	if dress and p.looks[pack.car] == nil then
+		p.looks[pack.car] = Shop.packLook(pack)
 	end
 	return changed
 end
