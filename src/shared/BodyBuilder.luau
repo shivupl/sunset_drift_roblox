@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = script.Parent
 local CarConfig = require(Shared.CarConfig)
 local VehicleRig = require(Shared.VehicleRig)
+local CarShadows = require(Shared.CarShadows)
 local MeshData = require(Shared.MeshData)
 
 type Config = CarConfig.Config
@@ -393,6 +394,7 @@ end
 function BodyBuilder.mount(model: Model, cfg: Config, entry: VehicleRig.CarEntry, seconds: number?): Folder
 	BodyBuilder.preload(entry, seconds)
 	local handles = VehicleRig.handles(model)
+	local carId = model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE) :: string?
 	local mps = cfg.units.metersPerStud
 	local k = VehicleRig.scaleOf(entry)
 	local folder = Instance.new("Folder")
@@ -429,6 +431,7 @@ function BodyBuilder.mount(model: Model, cfg: Config, entry: VehicleRig.CarEntry
 			continue
 		end
 		local part = makePiece(piece, t, entry.body, mps, k, piece.name)
+		CarShadows.apply(part, carId, piece.name)
 		mount(part, handles.bodyMount, VehicleRig.pieceCFrame(piece, mps, false, k), folder)
 	end
 	for _, w in VehicleRig.WHEELS do

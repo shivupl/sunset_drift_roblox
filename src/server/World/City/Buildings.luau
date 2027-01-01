@@ -202,13 +202,17 @@ local function shopfront(ctx: Context, c: CCfg, parent: Instance, f: Face, y: nu
 		local counterW, counterH = rng:NextNumber(0.45, 0.9), rng:NextNumber(0.2, 0.42)
 		local shelfW = rng:NextNumber(0.4, 0.85)
 		for _, g in { { counterW, counterH, 1 - counterH }, { shelfW, rng:NextNumber(0.06, 0.14), rng:NextNumber(0.26, 0.4) } } do
+			-- On the gui and over every pane, not inside its own: drawn pane,
+			-- goods, pane, goods, each was a draw of its own, and the city's
+			-- shop windows were 220 of its 690 draws (2027-01-01; 120 so).
 			local goods = Instance.new("Frame")
 			goods.BorderSizePixel = 0
-			goods.Position = UDim2.fromScale(rng:NextNumber(0, 1 - g[1]), g[3])
-			goods.Size = UDim2.fromScale(g[1], g[2])
+			goods.ZIndex = 2
+			goods.Position = UDim2.fromScale(pane.Position.X.Scale + rng:NextNumber(0, 1 - g[1]) * pane.Size.X.Scale, pane.Position.Y.Scale + g[3] * pane.Size.Y.Scale)
+			goods.Size = UDim2.fromScale(g[1] * pane.Size.X.Scale, g[2] * pane.Size.Y.Scale)
 			goods.BackgroundColor3 = sf.goodsColor
 			goods.BackgroundTransparency = 0.25
-			goods.Parent = pane
+			goods.Parent = gui
 		end
 	end
 end

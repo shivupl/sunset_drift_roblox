@@ -1401,6 +1401,37 @@ longer texture the backs of the skyline's buildings (474 Textures no one
 could see). The city itself is 266 to 290 in total, lighter than the
 spawn.
 
+**Shadows and shop windows, 2027-01-01** (branch `temp-optimize`; the owner:
+"optimize the map without visually chaning or braking anything"). Shadows were
+half or more of the draws nearly everywhere, and nearly all of them were the
+cars', not the scenery's. What changed, none of it meant to be seen:
+- a car casts from the pieces that make its outline (`Shared.CarShadows`, made
+  by `tools/carbody/shadows.py`): the Kamri 41 pieces for 90, the Kruzer 80
+  41 for 73, the Shabah 28 for 49;
+- whoever sits in a car casts none, and neither does a player's own car while
+  it waits under the road (client `CarShade`). First person has all of the
+  cabin's shadows back;
+- the shop windows' shelves are drawn after all the panes (City/Buildings):
+  220 draws from 31 shopfronts became about 120;
+- the menu's blur is off, not at size 0, while no menu is open.
+
+Shadow draws from the driver's view, the two car changes switched off and on
+in one session (two turns each, 16 readings a turn; the windows are already in
+both columns):
+
+| Spot | Shadow draws before | after | All draws before | after |
+|---|---|---|---|---|
+| The spawn | 356 | 252 | 699 | 669 |
+| The bay, looking to the old road | 281 | 224 | 642 | 623 |
+| Highway at 600 m, to the city | 374 | 152 | 746 | 540 |
+| The hamlet on the old road | 367 | 199 | 704 | 554 |
+| Into the city | 337 | 162 | 718 | 549 |
+| Middle of the city | 353 | 167 | 665 | 472 |
+
+Another player nearby should save about the same again. Not measured on a phone, nor
+with a second player. Left alone because it would show or is risky: the
+terrain, the streaming distances, the lamps' lights.
+
 Triangle counts for the meshes are the honest gap. Roblox does not expose
 them to Lua, and `EditableMesh` refuses assets the place owner did not upload,
 so the date palms, scrub and rocks cannot be counted from here. Read them from

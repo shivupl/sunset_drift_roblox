@@ -45,6 +45,7 @@ local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local KitTune = require(Shared:WaitForChild("KitTune"))
 local FreeLook = require(script.Parent.FreeLook)
 local CameraViews = require(script.Parent.CameraViews)
+local CarShade = require(script.Parent.CarShade)
 local CameraRig = require(script.Parent.CameraRig)
 local KitCockpit = require(script.Parent.KitCockpit)
 local CockpitArms = require(script.Parent.CockpitArms)
@@ -203,6 +204,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		if inside then
 			inside = false
 			hideCharacter(false)
+			CarShade.inside(nil)
 			if cockpit then
 				clearGlass(cockpit.shell, 0)
 			end
@@ -337,6 +339,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 				-- scripts can set it back.
 				hideCharacter(true)
 				clearGlass(c.shell, fp.glassClear)
+				CarShade.inside(c.shell)
 				inside = true
 				return
 			end

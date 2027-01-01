@@ -1154,6 +1154,12 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 	local b = Instance.new("BlurEffect")
 	b.Name = "HajwalaMenuBlur"
 	b.Size = 0
+	-- Off while there is nothing to blur: on, a phone may still draw the
+	-- whole screen again for it, all the way down the highway.
+	b.Enabled = false
+	b:GetPropertyChangedSignal("Size"):Connect(function()
+		b.Enabled = b.Size > 0
+	end)
 	b.Parent = Lighting
 	blur = b
 

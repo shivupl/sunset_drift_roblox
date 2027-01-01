@@ -25,6 +25,7 @@ local ConfigLoader = require(Shared.ConfigLoader)
 local Types = require(Shared.Types)
 local SpeedFeel = require(script.Parent.SpeedFeel)
 local CameraViews = require(script.Parent.CameraViews)
+local CarShade = require(script.Parent.CarShade)
 local FreeLook = require(script.Parent.FreeLook)
 local VehicleRig = require(Shared.VehicleRig)
 local CarCockpits = require(Shared.CarCockpits)
@@ -376,10 +377,12 @@ function CameraRig.start(model: Model)
 			-- default camera scripts, can set it back.
 			hideCharacter(true)
 			clearGlass(model, fp.glassClear)
+			CarShade.inside(model:FindFirstChild(VehicleRig.BODY))
 			return
 		end
 		if hidden then
 			hideCharacter(false)
+			CarShade.inside(nil)
 		end
 		if cleared then
 			clearGlass(cleared, 0)
@@ -443,6 +446,7 @@ function CameraRig.stop()
 	FreeLook.stop()
 	if hidden then
 		hideCharacter(false)
+		CarShade.inside(nil)
 	end
 	if cleared then
 		clearGlass(cleared, 0)

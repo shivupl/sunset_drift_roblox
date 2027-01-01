@@ -344,6 +344,17 @@ wheel in Play and look for anything left behind on the dash. `--fit` fits a
 wheel that is already parts of its own (the Kamri). Every car with a cabin
 has first person now.
 
+## Shadows: which pieces cast
+
+A car's shadow is drawn four times a frame, one draw for each piece that
+casts, seen or not. `shadows.py` holds every car's outline against the light
+from 42 sides, with its mods' panels on and off, and lists the pieces that can
+stop casting without the outline moving (`src/shared/CarShadows.luau`, which
+`BodyBuilder` reads). Painted panels, glass and wheels always cast. After
+adding a car or changing its pieces, run it again (the steps are at the top of
+the file; it needs Blender, nothing is downloaded). A car it has not seen casts
+as its catalogue entry says, so skipping it costs frames, not looks.
+
 ## Uploading generated pieces
 
 `python3 tools/carbody/upload_objs.py` writes `assets/cars/upload/<Car>.obj`,

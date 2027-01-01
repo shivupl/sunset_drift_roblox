@@ -28,6 +28,7 @@ local Busy = require(script.Parent.Busy)
 local CarCosmetics = require(script.Parent.CarCosmetics)
 local CarPlates = require(script.Parent.CarPlates)
 local CarKit = require(script.Parent.CarKit)
+local CarShade = require(script.Parent.CarShade)
 local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
 local TouchControls = require(script.Parent.TouchControls)
@@ -426,6 +427,7 @@ local function dress(car: Model)
 				end
 			end
 			looksOnly(c)
+			CarShade.wake(c) -- ours may be waiting under the road, its shadow off
 			if lampPiece(d.Name) then
 				table.insert(lenses, { from = d, to = c })
 			end
@@ -490,6 +492,7 @@ local function dress(car: Model)
 			end
 			c.Parent = shell
 		end
+		CarShade.refilled(shell)
 		settle()
 	end
 	fill()
@@ -549,6 +552,7 @@ local function dress(car: Model)
 				end
 			end
 			looksOnly(c)
+			CarShade.wake(c)
 			c.CFrame = to * from:ToObjectSpace(p.CFrame)
 			hang(c, c.CFrame)
 			c:SetAttribute("KitPlate", true)
