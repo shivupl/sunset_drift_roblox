@@ -4794,7 +4794,7 @@ How the recordings were chosen: each was read sample by sample in Studio (`Audio
 | Batrol | `sixLow` | heavy straight six |
 | Kruzer 80 | `sixOld` | older, rougher six |
 | Kruzer 300 | `sixNew` | modern six |
-| Kabris | `eightSmall` | modern small-block V8, from the engine bay |
+| Kabris | `vSix` | the Altema's (the owner, the same day; its starter is still its own). Its V8 before, `eightSmall`, is on no car now |
 | Tahu | `eightTruck` | the same kind of V8, from the tailpipe |
 | Shabah | `eightMuscle` | loud V8 |
 | Lekzas | `eightSoft` | soft, even V8 |

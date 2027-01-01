@@ -11,12 +11,15 @@ local TyreSounds = require(Shared.TyreSounds)
 
 return function(t: any)
 	-- Every car has an engine, and no two the same one (the owner, 2027-01-02:
-	-- "have their own/different engine noise").
+	-- "have their own/different engine noise"), but the Kabris, which has the
+	-- Altema's by their word.
 	local whose: { [string]: string } = {}
 	for id in CarCatalog.cars do
 		local name = EngineSounds.cars[id]
 		-- The old Kamri is not for sale or drivable; it has the default.
-		if id ~= "kamri" then
+		if id == "kabris" then
+			t.ok(name == EngineSounds.cars.altema, "the Kabris has the Altema's engine")
+		elseif id ~= "kamri" then
 			t.ok(name ~= nil and EngineSounds.sets[name] ~= nil, `{id} has an engine`)
 			t.ok(name == nil or whose[name] == nil, `{id} does not share {whose[name or ""]}'s`)
 			if name then

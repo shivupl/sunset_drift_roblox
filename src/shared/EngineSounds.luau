@@ -286,7 +286,7 @@ EngineSounds.sets = {
 	},
 } :: { [string]: Set }
 
--- Which engine each car has, no two the same. To change a car's, change its
+-- Which engine each car has, no two the same but the Kabris and the Altema. To change a car's, change its
 -- word here; "four" is the one they all had.
 EngineSounds.cars = {
 	kamri07 = "four",
@@ -300,7 +300,10 @@ EngineSounds.cars = {
 	batrol = "sixLow",
 	kruzer80 = "sixOld",
 	kruzer300 = "sixNew",
-	kabris = "eightSmall",
+	-- The owner, 2027-01-02: "for the cabris, use the altema engine sound as
+	-- well but its startup can remain the same" (the starter is CarCatalog's).
+	-- Its V8 before, eightSmall, is on no car now.
+	kabris = "vSix",
 	tahu = "eightTruck",
 	ghawwasa = "eightMuscle",
 	lekzas = "eightSoft",
