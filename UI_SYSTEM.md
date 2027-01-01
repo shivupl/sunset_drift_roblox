@@ -3930,28 +3930,36 @@ than just that shine pass animation". So:
   for the starter, set the lux corolla to the side for now, make some cool
   animation to indicate all the customizations you can make to the caprice with
   the mods. smooth, createice and continuous"). Two things show its mods:
-  - **In the showroom the car does 6a for real** (the owner, 2027-01-01: "it
-    should be really cool 3d version of 6a, lift and land ... jus a quick
-    lift"). `Shared.ModShow` the rules, `Garage/ModsPlay` what is drawn,
+  - **In the showroom the car does 6a for real, once round** (the owner,
+    2027-01-01: "it should be really cool 3d version of 6a, lift and land ...
+    jus a quick lift", then "while it rotates it should show each thing like 1/2
+    times and be respective of what the angle is at that point of the rotiation -
+    not go on endlessly. also it should show the stance briefly").
+    `Shared.ModShow` the rules, `Garage/ModsPlay` what is drawn,
     `GarageConfig.packs.mods` the looks. The opening ends at the tail, so the
-    car swings round to its front first, and as it slows every panel lifts off
-    at once (bonnet up, bumpers out, wings aside), hangs over the engine, and
-    drops back on; the body gives on its springs. It first lands as it was, then
-    each time in another mod, the one nearest the side facing you, and the title
-    and the gold line say which. Over and over while the car turns. What flies
-    is copies of the panels: the car itself is changed only as they leave and as
-    they touch down, so nothing is seen to swap. A panel the next look leaves
-    off shoots away whole instead of fading. Another card, even in mid-air,
-    drops them back on; the MODS card starts it, or lifts at once if it is
-    already going. Under Reduce Motion the looks change with no flight. (It
-    replaced parts coming off one at a time as their side came round. The
-    garage's own options have no such flight: "makes it too slow to cycle
-    between options".)
+    car swings round to its front, every panel lifts off at once, hangs over the
+    engine and lands. Then one slow turn: each mod goes on as its own side faces
+    you and stays on, only the panels it is about leaving the car. Nose, engine,
+    LOWERED, WHEELS LEANED, bare back end, mud flaps, fender off, LIFTED; at the
+    front again every panel flies back on, and it ends on KABRIS with the plain
+    turntable. What flies is copies of the panels, so nothing is seen to swap.
+    The MODS card plays it again from the front (not in mid-air); another card,
+    the other pack or BACK stops it, in mid-air too, the car whole. If the car is
+    turned by hand past a mod, it swings round to it. Under Reduce Motion the
+    looks change with no flight. (The garage's own options have no such flight:
+    "makes it too slow to cycle between options".)
   - **In the store it is a photograph** (2027-01-01, of the Kabris drawn from the
     real car in the dunes: "the main image for it should be an image, not a 3d
     render. and it should like just like the corola lux looked"): the same place
     and light, lamps on. Option 6a of the ones shown: its tail, wing, bonnet and
     front bumper come off, hang and go back on ("make it liftoff but not fade").
+    Its loose ends, the same day ("looks good but just needs some ends tied up"):
+    a panel stays drawn for as long as the bare car under it is (it blinked as it
+    left and as it landed), none of them crosses the card's gold line, the PASSES
+    cards' list is two lines so none stands on the front wheel (the VIP's too),
+    a drawn car keeps clear of its words and fades with its line, and the
+    pictures are kept ready (`Ahead.keep` the banner's, `Ahead.hold` the cards')
+    so neither comes up as words over nothing.
     Only the purchase's sheet, the reveal and the MODS tile still draw the real
     car (`Components/PackCar.alone`, `UI/OwnCar`).
 - **What the shut banner says: four looks, the owner choosing** (2026-12-23, of

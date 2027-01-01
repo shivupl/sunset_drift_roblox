@@ -36,6 +36,9 @@ local ART, WORDS, GAP = 1.05, 0.74, 0.26
 -- 0.40 on "+1,500 CASH DAILY", 0.44 on "CHAMPAGNE WHEELS").
 local EM = 0.455
 
+-- A drawn car's picture, of its square.
+local CAR = UDim2.fromScale(1.16, 0.75)
+
 local function spring(t: number): number
 	local function at(x: number): number
 		return 1 - (1 + PULL * x) * math.exp(-PULL * x)
@@ -46,7 +49,16 @@ end
 -- A thing's picture in a square this wide, with no ground of its own.
 function PackRoll.picture(art: Frame, t: Prize.Thing, side: number)
 	Prize.picture(art, t, side * 0.8, Theme.color.gold)
-	local image = art:FindFirstChild("Image")
+	local image, car = art:FindFirstChild("Image"), art:FindFirstChild("Car")
+	if car and car:IsA("GuiObject") then
+		-- (The real car, drawn: a card's is wider than its square and ran into
+		-- the name beside it here.)
+		car.Size = CAR
+		if image and image:IsA("GuiObject") then
+			image.Size = CAR
+		end
+		return
+	end
 	if t.key == "car" and image and image:IsA("GuiObject") then
 		image.Size = UDim2.fromScale(1.2, 1.2)
 	elseif t.key == "cabin" and image and image:IsA("ImageLabel") then
@@ -77,7 +89,7 @@ function PackRoll.new(parent: Instance, things: { Prize.Thing }, w: number, tall
 	local size = math.max(9, math.floor(math.min(mid * WORDS, (w - textX) / (longest * EM))))
 	-- Its parts, and how see-through each is when it stands in the middle.
 	type Part = { o: Instance, key: string, base: number }
-	type Line = { frame: Frame, scale: UIScale, parts: { Part } }
+	type Line = { frame: Frame, scale: UIScale, parts: { Part }, shown: number }
 	local lines: { Line } = {}
 	for i, t in things do
 		local line = Make.frame(root, "Row_" .. t.key)
@@ -97,18 +109,40 @@ function PackRoll.new(parent: Instance, things: { Prize.Thing }, w: number, tall
 		name.Position = UDim2.fromOffset(textX, 0)
 		name.Size = UDim2.new(1, -textX, 1, 0)
 		local parts: { Part } = {}
-		for _, o in line:GetDescendants() do
-			if o:IsA("ImageLabel") then
-				table.insert(parts, { o = o :: Instance, key = "ImageTransparency", base = o.ImageTransparency })
-			elseif o:IsA("TextLabel") then
-				table.insert(parts, { o = o :: Instance, key = "TextTransparency", base = o.TextTransparency })
-			elseif o:IsA("UIStroke") then
-				table.insert(parts, { o = o :: Instance, key = "Transparency", base = o.Transparency })
-			elseif o:IsA("Frame") and o.BackgroundTransparency < 1 then
-				table.insert(parts, { o = o :: Instance, key = "BackgroundTransparency", base = o.BackgroundTransparency })
+		local entry: Line = { frame = line, scale = scale, parts = parts, shown = 1 }
+		local function take(o: Instance): (string?, number)
+			local key: string? = if o:IsA("ImageLabel") or o:IsA("ViewportFrame")
+				then "ImageTransparency"
+				elseif o:IsA("TextLabel") then "TextTransparency"
+				elseif o:IsA("UIStroke") then "Transparency"
+				elseif o:IsA("Frame") and o.BackgroundTransparency < 1 then "BackgroundTransparency"
+				else nil
+			if key then
+				local base = (o :: any)[key]
+				table.insert(parts, { o = o, key = key, base = base })
+				return key, base
 			end
+			return nil, 0
 		end
-		lines[i] = { frame = line, scale = scale, parts = parts }
+		for _, o in line:GetDescendants() do
+			take(o)
+		end
+		-- (A real car is drawn a little later, and again at another size: it goes
+		-- as faint as its line. Left out, the last of it stood over the clear one.)
+		line.DescendantAdded:Connect(function(o: Instance)
+			local key, base = take(o)
+			if key then
+				(o :: any)[key] = 1 - (1 - base) * entry.shown
+			end
+		end)
+		line.DescendantRemoving:Connect(function(o: Instance)
+			for k = #parts, 1, -1 do
+				if parts[k].o == o then
+					table.remove(parts, k)
+				end
+			end
+		end)
+		lines[i] = entry
 	end
 	local n = #things
 	local function draw(up: number)
@@ -124,6 +158,7 @@ function PackRoll.new(parent: Instance, things: { Prize.Thing }, w: number, tall
 				if pair and at < 0 then
 					shown = math.clamp(1 - off / PAIR_GONE, 0, 1)
 				end
+				line.shown = shown
 				for _, p in line.parts do
 					(p.o :: any)[p.key] = 1 - (1 - p.base) * shown
 				end

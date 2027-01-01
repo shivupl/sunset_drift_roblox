@@ -52,11 +52,12 @@ local LIT = { dark = 0.8, up = 1.1, on = 7, down = 1.6 }
 local STRIP = 512
 -- The panels, the back one first: how far each goes, in the photograph's pixels
 -- (5504 wide), and its turn: they leave in that order and come back in the other.
+-- (The tail's and the bumper's keep them inside the card's gold line.)
 local PIECES: { { name: string, turn: number, go: Vector2 } } = {
-	{ name = "tail", turn = 3, go = Vector2.new(144, 100) },
+	{ name = "tail", turn = 3, go = Vector2.new(96, 112) },
 	{ name = "wing", turn = 2, go = Vector2.new(-125, 154) },
 	{ name = "bonnet", turn = 0, go = Vector2.new(48, -328) },
-	{ name = "bumper", turn = 1, go = Vector2.new(-264, 115) },
+	{ name = "bumper", turn = 1, go = Vector2.new(-205, 90) },
 }
 -- Seconds: the whole round, when they start off and back, how long one is on its
 -- way, how far after each other; how the picture under them comes up (`under`:
@@ -232,8 +233,10 @@ function PackLife.new(parent: Instance, id: string, cut: string, z: number): Lif
 			for _, p in pieces do
 				local off = glide((k - APART.out - p.turn * APART.turn) / APART.way) * (1 - glide((k - APART.back - (#pieces - 1 - p.turn) * APART.turn) / APART.way))
 				local float = math.sin(t * APART.rate + p.turn) * APART.float / tall
-				-- (At home it is the picture's own: seen only while it is off.)
-				p.image.ImageTransparency = if off > 0 then 0 else 0.99
+				-- (At home it is the picture's own. Seen for as long as the one
+				-- under it is, or the car stands without it a moment before it
+				-- leaves and after it is back.)
+				p.image.ImageTransparency = if off > 0 or there > 0 then 0 else 0.99
 				p.image.Position = UDim2.fromScale(p.home.X + p.go.X * off, p.home.Y + (p.go.Y + float) * off)
 			end
 		end

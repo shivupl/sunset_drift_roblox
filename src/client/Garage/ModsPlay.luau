@@ -1,13 +1,14 @@
 --!strict
 -- The mods show played on the car in a pack's showroom (Shared ModShow has
--- what it lands in, GarageConfig.packs.mods and .fly the numbers): every panel
--- lifts off at once, floats a moment over what is under it and drops back on,
--- and the body gives on its springs as they land.
+-- what goes on when, GarageConfig.packs.mods and .fly the numbers): panels lift
+-- off, float a moment over what is under them and drop back on, and the body
+-- gives on its springs as they land. All of them at the start and at the end; in
+-- between only those the mod is about, as its side faces the eye. Then it is over.
 --
 -- What the car wears is always the garage's own (CarCosmetics.apply), changed
--- twice a round: bare as the panels leave, the next look as they touch down,
--- when nothing can be seen to swap. In between copies of the panels fly, made
--- once from the whole car.
+-- twice a flight: bare under them as they leave, the next look as they touch
+-- down, when nothing can be seen to swap. In between copies of the panels fly,
+-- made once from the whole car.
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -39,6 +40,11 @@ local WAYS: { [string]: Way } = {
 	fenders = { to = Vector3.new(0.5, 0.2, -0.05), turn = Vector3.new(0, 0, -9), up = 0.11, down = 0 },
 }
 local LAST_UP, LAST_DOWN = 0.11, 0.12
+-- One that is gone for good shoots on out, one that comes back from nowhere comes
+-- in from as far: this many times its way more.
+local BEYOND = 1.6
+-- The last of that way, in which it goes.
+local GONE = 0.2
 -- The small parts (the barred nose, the filters, the flaps) slide this way.
 local PARTS: { [string]: Vector3 } = {
 	misc_front = Vector3.new(0, 0.05, -0.4),
@@ -73,6 +79,7 @@ type Panel = {
 	centre: Vector3, -- turned about
 	to: Vector3, -- studs
 	side: number,
+	flies: boolean, -- up now, or about to be
 }
 type Bit = { copy: BasePart, real: BasePart?, at: CFrame, away: Vector3, from: number, clear: number }
 type Play = {
@@ -81,6 +88,7 @@ type Play = {
 	model: () -> Model?,
 	look: () -> CarLook.Look,
 	named: (name: string, spot: GarageConfig.Spot) -> (),
+	ended: () -> (),
 	folder: Folder,
 	ready: boolean,
 	on: Model?, -- the car the look below is on
@@ -88,6 +96,11 @@ type Play = {
 	bits: { Bit },
 	warm: { { part: BasePart, at: CFrame } },
 	done: { [string]: boolean },
+	begin: boolean, -- the whole car's lift is next
+	begun: boolean, -- it has been
+	home: boolean, -- the last one is
+	hurry: boolean, -- what comes next is far round
+	all: boolean, -- every panel is in this flight
 	was: ModShow.Look?, -- landed in; nil: the car as it came
 	next: ModShow.Look?,
 	restUntil: number,
@@ -169,24 +182,23 @@ local function mountOf(m: Model): CFrame
 	return h.chassis.CFrame * h.bodyMount.CFrame
 end
 
--- Whether a look has the panel on.
-local function wears(look: ModShow.Look?, slot: string): boolean
-	local option = setOf(look)[slot]
-	return option == nil or option == CarMods.STOCK
-end
-local function panelOn(p: Play, look: ModShow.Look?, panel: Panel): boolean
-	if wears(look, panel.slot) then
+-- Whether what is worn has the panel on.
+local function panelIn(set: CarMods.Choices, panel: Panel): boolean
+	local option = set[panel.slot]
+	if option == nil or option == CarMods.STOCK then
 		return true
 	end
 	-- (One wing of the two.)
-	local option = setOf(look)[panel.slot]
 	return (option == "left off" and panel.side > 0) or (option == "right off" and panel.side < 0)
+end
+local function panelOn(look: ModShow.Look?, panel: Panel): boolean
+	return panelIn(setOf(look), panel)
 end
 
 local function hide(p: Play)
 	for _, panel in p.panels do
 		for _, c in panel.copies do
-			local on = c.gui ~= nil and panelOn(p, p.was, panel)
+			local on = c.gui ~= nil and panelOn(p.was, panel)
 			c.part.Transparency = if on then 0 else 1
 			if c.gui then
 				c.gui.Enabled = on
@@ -214,7 +226,7 @@ local function copyPanels(p: Play, m: Model)
 		if by[key] then
 			panel = by[key]
 		else
-			panel = { copies = {}, slot = slot, way = way, centre = at.Position, to = Vector3.new(way.to.X * side, way.to.Y, way.to.Z) / mps, side = side }
+			panel = { copies = {}, slot = slot, way = way, centre = at.Position, to = Vector3.new(way.to.X * side, way.to.Y, way.to.Z) / mps, side = side, flies = false }
 			by[key] = panel
 			table.insert(p.panels, panel)
 		end
@@ -258,7 +270,7 @@ local function copyPanels(p: Play, m: Model)
 		end
 	end
 	table.insert(p.todo, function()
-		apply(p, m, ModShow.bare(p.show, {}))
+		apply(p, m, (ModShow.air(p.show, {}, {}, true)))
 		local body = VehicleRig.handles(m).body
 		local kit = CarMods.kitOf(p.carId)
 		local under: { Instance } = if body then body:GetChildren() else {}
@@ -362,6 +374,7 @@ local function stand(p: Play, m: Model, now: number)
 	local t = math.clamp((now - p.stanceAt) / F.stand, 0, 1)
 	local k = t * t * (3 - 2 * t)
 	local rise = 0
+	local give = F.bounceMm * (if p.all then 1 else F.some)
 	local since = now - p.hitAt
 	if p.liftAt then
 		rise = 1 - (1 - math.clamp((now - p.liftAt) / F.up, 0, 1)) ^ 4
@@ -372,7 +385,7 @@ local function stand(p: Play, m: Model, now: number)
 	local moved = p.posed == nil
 	for id, v in p.stanceTo do
 		at[id] = p.stanceFrom[id] + (v - p.stanceFrom[id]) * k
-		drawn[id] = at[id] + (if id == "front" or id == "rear" then rise * F.bounceMm else 0)
+		drawn[id] = at[id] + (if id == "front" or id == "rear" then rise * give else 0)
 		moved = moved or math.abs(drawn[id] - (p.posed :: any)[id]) > 0.3
 	end
 	p.stance = at
@@ -386,28 +399,46 @@ local function stand(p: Play, m: Model, now: number)
 	p.poseNext = now + (os.clock() - now) * STANCE_REST
 end
 
-local function lift(p: Play, m: Model, now: number, facing: number)
-	local F = GarageConfig.packs.fly
-	-- (Facing as it will be once they are in the air.)
-	local at = facing + p.show.spin * F.up
-	local look = ModShow.next(p.show, at, p.done)
-	if look then
-		p.done[look.id] = true
-	else
-		table.clear(p.done)
-	end
-	p.next = look
-	p.liftAt, p.landAt = now, now + F.up + LAST_UP
-	swapParts(p, m, ModShow.bare(p.show, setOf(look)))
-	p.named(if look then look.name else p.show.name, if look then look.spot else p.show.whole)
-end
-
 local function land(p: Play, m: Model, now: number)
 	p.was = p.next
 	p.liftAt, p.landAt = nil, nil
 	p.hitAt, p.coverAt, p.restUntil = now, now, now + GarageConfig.packs.fly.rest
+	for _, panel in p.panels do
+		panel.flies = false
+	end
 	apply(p, m, setOf(p.was))
 	hide(p)
+end
+
+-- To the next look: the panels it is about leave for it (`all`: every one).
+local function go(p: Play, m: Model, now: number, look: ModShow.Look?, all: boolean)
+	local F = GarageConfig.packs.fly
+	p.next, p.all = look, all
+	p.named(if look then look.name else p.show.name, if look then look.spot else p.show.whole)
+	if Motion.calm() then
+		land(p, m, now)
+		p.hitAt = -math.huge
+		p.stance = stanceOf(p, look)
+		p.stanceFrom, p.stanceTo = p.stance, p.stance
+		return
+	end
+	local air, leave = ModShow.air(p.show, setOf(p.was), setOf(look), all)
+	for _, panel in p.panels do
+		panel.flies = leave and not panelIn(air, panel) and (panelOn(p.was, panel) or panelOn(look, panel))
+	end
+	swapParts(p, m, air)
+	-- (The plates still down were turned on again with the rest of the car.)
+	p.coverAt = now
+	if leave then
+		p.liftAt, p.landAt = now, now + F.up + LAST_UP
+	else
+		p.was, p.restUntil = look, now + F.rest
+	end
+	-- (All of them land with the body on its way; for one mod the stance is the
+	-- thing to see, and goes at once.)
+	if not all then
+		settleTo(p, look, now)
+	end
 end
 
 -- The panels and the small parts where they are now.
@@ -418,19 +449,22 @@ local function draw(p: Play, m: Model, now: number)
 	local liftAt, landAt = p.liftAt, p.landAt
 	if liftAt and landAt then
 		for _, panel in p.panels do
+			if not panel.flies then
+				continue
+			end
 			local way = panel.way
 			-- Off fast and slowing all the way, so it never quite stops; then
 			-- let go of.
 			local up = math.clamp((now - liftAt - way.up) / F.up, 0, 1)
 			local drop = math.clamp((now - landAt - way.down) / F.down, 0, 1)
 			local out = 1 - (1 - up) ^ 4
-			local had, has = panelOn(p, p.was, panel), panelOn(p, p.next, panel)
+			local had, has = panelOn(p.was, panel), panelOn(p.next, panel)
 			-- One that does not come back shoots off and is gone at the end of it
 			-- (whole till then: "make it liftoff but not fade"); one that was not
-			-- there comes in on the way.
-			local k = if has then out * (1 - drop ^ 2.2) else out + 1.6 * drop * drop
-			local there = (if had then 1 else math.clamp(up * 4, 0, 1)) * (if has then 1 else math.clamp((1 - drop) / 0.35, 0, 1))
-			local c = math.clamp((now - liftAt - 0.15) / F.tint, 0, 1)
+			-- there comes in from as far out.
+			local k = if has then (if had then out else 1 + BEYOND * (1 - out)) * (1 - drop ^ 2.2) else out + BEYOND * drop * drop
+			local there = (if had then 1 else math.clamp(up * 4, 0, 1)) * (if has then 1 else math.clamp((1 - drop) / GONE, 0, 1))
+			local c = if had then math.clamp((now - liftAt - 0.15) / F.tint, 0, 1) else 1
 			c = c * c * (3 - 2 * c)
 			local turn = way.turn * k
 			local about = CFrame.new(panel.centre + panel.to * k) * CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z * panel.side)) * CFrame.new(-panel.centre)
@@ -461,15 +495,13 @@ local function draw(p: Play, m: Model, now: number)
 			table.clear(p.warm)
 		end
 	end
-	if not liftAt then
-		local mps = ConfigLoader.forCar(p.carId).units.metersPerStud
-		local out = if now - p.coverAt < PLATE.cover then PLATE.front else -PLATE.behind
-		for _, panel in p.panels do
-			for _, piece in panel.copies do
-				if piece.gui and piece.gui.Enabled then
-					table.insert(parts, piece.part)
-					table.insert(cfs, mount * piece.at * CFrame.new(0, 0, -out / mps))
-				end
+	local mps = ConfigLoader.forCar(p.carId).units.metersPerStud
+	local cover = if now - p.coverAt < PLATE.cover then PLATE.front else -PLATE.behind
+	for _, panel in p.panels do
+		for _, piece in panel.copies do
+			if not panel.flies and piece.gui and piece.gui.Enabled then
+				table.insert(parts, piece.part)
+				table.insert(cfs, mount * piece.at * CFrame.new(0, 0, -cover / mps))
 			end
 		end
 	end
@@ -495,7 +527,7 @@ local function advance(p: Play, m: Model, now: number)
 	local F = GarageConfig.packs.fly
 	local landAt = p.landAt
 	if landAt then
-		if now >= landAt and p.stanceAt < landAt then
+		if p.all and now >= landAt and p.stanceAt < landAt then
 			settleTo(p, p.next, now)
 		end
 		if now >= landAt + F.down + LAST_DOWN then
@@ -507,9 +539,10 @@ local function advance(p: Play, m: Model, now: number)
 end
 
 -- Begins the show on the car `model` gives; `look`: what it wears besides;
--- `named`: told each look as its panels leave. Waits for its pieces first (they
--- are asked for here, and ahead of the visit by AheadPlan).
-function ModsPlay.start(packId: string, carId: string, model: () -> Model?, look: () -> CarLook.Look, named: (name: string, spot: GarageConfig.Spot) -> ())
+-- `named`: told each look as it begins; `ended`: the show is over, the car as it
+-- came. Waits for its pieces first (they are asked for here, and ahead of the
+-- visit by AheadPlan).
+function ModsPlay.start(packId: string, carId: string, model: () -> Model?, look: () -> CarLook.Look, named: (name: string, spot: GarageConfig.Spot) -> (), ended: () -> ())
 	ModsPlay.stop(false)
 	local show = ModShow.of(packId)
 	if not show then
@@ -524,6 +557,7 @@ function ModsPlay.start(packId: string, carId: string, model: () -> Model?, look
 		model = model,
 		look = look,
 		named = named,
+		ended = ended,
 		folder = folder,
 		ready = false,
 		on = nil,
@@ -531,6 +565,11 @@ function ModsPlay.start(packId: string, carId: string, model: () -> Model?, look
 		bits = {},
 		warm = {},
 		done = {},
+		begin = true,
+		begun = false,
+		home = false,
+		hurry = false,
+		all = false,
 		was = nil,
 		next = nil,
 		restUntil = 0,
@@ -574,13 +613,30 @@ function ModsPlay.meshes(packId: string, carId: string, look: CarLook.Look): { n
 		for _, set in WHOLE do
 			add(set)
 		end
-		add(ModShow.bare(show, {}))
+		add((ModShow.air(show, {}, {}, true)))
+		local was: CarMods.Choices = {}
 		for _, at in show.looks do
 			add(at.set)
-			add(ModShow.bare(show, at.set))
+			add((ModShow.air(show, was, at.set, false)))
+			was = at.set
 		end
 	end
 	return out
+end
+
+local function clear(p: Play)
+	for _, b in p.bits do
+		settleBit(b)
+	end
+	table.clear(p.bits)
+	p.folder:Destroy()
+end
+
+-- Over: the car is as it came already.
+local function finish(p: Play)
+	play = nil
+	clear(p)
+	p.ended()
 end
 
 -- Each frame, once the car stands as it is turned (`facing`: degrees).
@@ -592,7 +648,7 @@ function ModsPlay.step(facing: number)
 	end
 	local now = os.clock()
 	if p.on ~= m then
-		-- (Just begun, or another car on the plate.) The first round is the whole
+		-- (Just begun, or another car on the plate.) The first flight is the whole
 		-- car's: its panels up, and down as they were.
 		for _, panel in p.panels do
 			for _, c in panel.copies do
@@ -613,9 +669,7 @@ function ModsPlay.step(facing: number)
 		else
 			copyPanels(p, m)
 		end
-		for _, look in p.show.looks do
-			p.done[look.id] = true
-		end
+		p.begin, p.begun, p.home, p.all = true, false, false, false
 		p.liftAt, p.landAt, p.restUntil = nil, nil, now + WARM.first
 		p.firstBy, p.todoAt = nil, now
 	end
@@ -634,25 +688,33 @@ function ModsPlay.step(facing: number)
 		end
 	elseif p.firstBy and now >= p.restUntil then
 		local first = p.show.first
-		if facing >= first.from or facing <= first.to or now > p.firstBy then
+		if (facing - first.from) % 360 <= (first.to - first.from) % 360 or now > p.firstBy then
 			p.firstBy = nil
 		end
 	end
+	p.hurry = false
 	if not p.liftAt and not p.firstBy and not p.todo[1] and now >= p.restUntil then
-		if Motion.calm() then
-			p.next = ModShow.next(p.show, facing, p.done)
-			if p.next then
-				p.done[p.next.id] = true
-			else
-				table.clear(p.done)
+		if p.begin then
+			table.clear(p.done)
+			p.begin, p.begun = false, true
+			go(p, m, now, nil, true)
+		elseif p.home then
+			-- (Once the body is still.)
+			if now >= math.max(p.hitAt + SPRING.seconds, p.stanceAt + GarageConfig.packs.fly.stand) then
+				finish(p)
+				return
 			end
-			p.named(if p.next then p.next.name else p.show.name, if p.next then p.next.spot else p.show.whole)
-			land(p, m, now)
-			p.hitAt = -math.huge
-			p.stance = stanceOf(p, p.next)
-			p.stanceFrom, p.stanceTo = p.stance, p.stance
 		else
-			lift(p, m, now, facing)
+			local look = ModShow.next(p.show, facing, p.done)
+			if look then
+				p.done[look.id] = true
+				go(p, m, now, look, false)
+			elseif ModShow.home(p.show, facing, p.done) then
+				p.home = true
+				go(p, m, now, nil, true)
+			else
+				p.hurry = ModShow.ahead(p.show, facing, p.done) > p.show.hurry
+			end
 		end
 	end
 	advance(p, m, now)
@@ -665,14 +727,16 @@ end
 -- How fast the car turns now, degrees a second.
 function ModsPlay.spin(): number?
 	local p = play
-	return if p then (if p.firstBy then p.show.first.spin else p.show.spin) else nil
+	return if p then (if p.firstBy or p.hurry then p.show.first.spin else p.show.spin) else nil
 end
 
--- The next round now, if the panels are on (and the first is over).
+-- From the start again: round to the front and every panel off, if they are on
+-- (and the first flight is over).
 function ModsPlay.again()
 	local p = play
-	if p and p.hitAt > 0 then
-		p.restUntil = 0
+	if p and p.begun and not p.liftAt then
+		p.begin, p.home, p.restUntil = true, false, 0
+		p.firstBy = os.clock() + p.show.first.wait
 	end
 end
 
@@ -685,19 +749,12 @@ function ModsPlay.stop(back: boolean)
 		return
 	end
 	local m = p.model()
-	local function clear()
-		for _, b in p.bits do
-			settleBit(b)
-		end
-		table.clear(p.bits)
-		p.folder:Destroy()
-	end
 	if not back or not m or not m.Parent or p.on ~= m then
-		clear()
+		clear(p)
 		return
 	end
 	local now = os.clock()
-	p.next = nil
+	p.next, p.home = nil, false
 	if p.liftAt then
 		p.landAt = math.min(p.landAt or now, now)
 	elseif p.was then
@@ -713,7 +770,7 @@ function ModsPlay.stop(back: boolean)
 		if m.Parent and not play and p.model() == m then
 			apply(p, m, {})
 		end
-		clear()
+		clear(p)
 	end)
 end
 

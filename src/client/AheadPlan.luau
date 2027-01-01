@@ -98,6 +98,12 @@ local function plan(): { Ahead.Job }
 		end
 	end
 	table.insert(out, Ahead.pictures("store packs", Packs.pictures))
+	table.insert(out, {
+		id = "store banner",
+		run = function()
+			Ahead.keep(Packs.banner())
+		end,
+	})
 	for _, job in out do
 		job.first = true
 	end
@@ -151,7 +157,9 @@ local function hint(now: string?)
 	Ahead.streamGarage()
 	local cars: { string } = {}
 	if now == "store" then
-		Ahead.hold(packRooms())
+		local images = packRooms()
+		table.move(Packs.cards(), 1, #Packs.cards(), #images + 1, images)
+		Ahead.hold(images)
 		for _, id in ShopConfig.packOrder do
 			table.insert(cars, ShopConfig.packs[id].car)
 		end

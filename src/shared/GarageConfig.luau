@@ -788,8 +788,21 @@ GarageConfig.dealer = {
 --   shots    the shot a part is shown in (GarageConfig.shots, or FULL)
 --   sounds   what a part going on sounds like (GarageConfig.sounds); an
 --            exhaust or a flame revs the car instead
-export type ModLook = { id: string, name: string, deg: number, set: { [string]: string }, stance: { [string]: number }?, spot: Spot }
-export type ModShow = { name: string, spin: number, after: number, first: { spin: number, from: number, to: number, wait: number }, face: { [string]: string }, off: { [string]: string }, whole: Spot, looks: { ModLook } }
+export type ModLook = { id: string, name: string, at: number, set: { [string]: string }, stance: { [string]: number }?, spot: Spot }
+export type ModShow = {
+	name: string,
+	spin: number,
+	after: number,
+	first: { spin: number, from: number, to: number, wait: number },
+	face: { [string]: string },
+	off: { [string]: string },
+	tints: { [string]: string },
+	whole: Spot,
+	span: number,
+	hurry: number,
+	home: { at: number, span: number },
+	looks: { ModLook },
+}
 GarageConfig.packs = {
 	rooms = { starter = "packStarter", vip = "packVip" } :: { [string]: string },
 	framing = 0.9,
@@ -833,54 +846,72 @@ GarageConfig.packs = {
 	-- indicate all the customizations you can make to the caprice with the mods.
 	-- smooth, createice and continuous"; 2027-01-01, of the picture whose panels
 	-- float off: "it should be really cool 3d version of 6a, lift and land ...
-	-- jus a quick lift and" land). The car turns without stopping; all its
-	-- panels come off at once, hang a moment over what is under them and drop
-	-- back on, and it has landed in other mods. Before this each part came off
-	-- by itself as its side came round.
+	-- jus a quick lift and" land; then, of it lifting every panel for every mod
+	-- without end: "while it rotates it should show each thing like 1/2 times and
+	-- be respective of what the angle is at that point of the rotiation - not go
+	-- on endlessly. also it should show the stance briefly"). One turn: seen from
+	-- the front all its panels lift off at once and land; then each mod goes on as
+	-- its own side comes round, only the panels it is about leaving the car, and
+	-- stays on; at the front again all of them fly back on together, and that is
+	-- the end of it.
 	--   name     its card's; `count` is put before it (every part the garage
 	--            has for the car). Also what a whole car's landing is called
-	--   spin     degrees a second: a round is 24 s
+	--   spin     degrees a second: a round is 30 s
 	--   after    seconds the finished car stands named before the show begins
 	--   first    the first lift is seen from the front, where the bonnet and the
 	--            nose are (the opening ends at the tail): the car swings round at
 	--            `spin` degrees a second until its front is `from` to `to` the
-	--            eye, and the panels leave as it slows. Lifts anyway after
-	--            `wait` seconds (a hand holding the car)
+	--            eye, and the panels leave as it slows (past 325 they would land
+	--            too late for the nose, and it a whole turn away). Lifts anyway
+	--            after `wait` seconds (a hand holding the car)
+	--   hurry    it swings round like that too when the next mod is further off
+	--            than this many degrees (the car turned by hand, one missed)
 	--   face     what the car wears on the card's picture
-	--   off      every panel off: what the car wears while they are up
+	--   off      every panel off: what the car wears while all are up
+	--   tints    a finish, and the panel that leaves to come back in it
 	--   whole    where the name's line ends with the car as it came
-	--   looks    what it lands in, in the order it happens to face them (Shared
-	--            ModShow.next): the side it is seen from, `deg` (0 the nose to
-	--            the eye, 90 its right side, 180 the tail, 270 its left), the parts
-	--            chosen (CarMods), the `stance` in mm and degrees
-	--            (CarMods.sliders), and where the line from the name ends
+	--   span     a mod begins while the car is at its `at` or this many degrees
+	--            past it (a hand may turn the car: what was missed comes the next
+	--            time its side does)
+	--   home     the same for the last lift, once all of them have been on
+	--   looks    one after another: the side facing the eye as it begins, `at`
+	--            (0 the nose, 90 its right side, 180 the tail, 270 its left), the
+	--            parts on from there (CarMods; each keeps the ones before it), the
+	--            `stance` in mm and degrees (CarMods.sliders), and where the line
+	--            from the name ends. Leave 36 degrees between two whose panels
+	--            fly: 3 s, a flight and a second to look
 	mods = {
 		starter = {
 			name = "BODY MODS",
-			spin = 15,
+			spin = 12,
 			after = 1.6,
-			first = { spin = 130, from = 270, to = 50, wait = 5 },
+			first = { spin = 130, from = 270, to = 325, wait = 5 },
 			face = { misc_front = "on", front_bumper = "off", bonnet_finish = "satin black" },
 			off = { front_bumper = "off", rear_bumper = "off", fenders = "both off", bonnet = "off" },
+			tints = { bonnet_finish = "bonnet" },
 			whole = { aim = "box", box = { x = 0.3, y = 0.58, z = 0.68 } },
+			span = 34,
+			hurry = 60,
+			home = { at = 338, span = 50 },
 			looks = {
-				{ id = "nose", name = "BARRED NOSE", deg = 5, set = { misc_front = "on", front_bumper = "off", bonnet_finish = "satin black" }, spot = { aim = "box", box = { x = 0, y = 0.44, z = 1 } } },
-				{ id = "engine", name = "TWIN RED FILTERS", deg = 40, set = { misc_engine = "on", bonnet = "off" }, spot = { aim = "box", box = { x = 0.35, y = 0.58, z = 0.72 } } },
-				{ id = "low", name = "LOWERED", deg = 80, set = { bonnet_finish = "satin black" }, stance = { front = -70, rear = -70, camberFront = 7, camberRear = 7, widthFront = 20, widthRear = 20 }, spot = { aim = "hub", hub = "FR", box = { x = 1, y = 0.2, z = 0.6 } } },
-				{ id = "flaps", name = "RED MUD FLAPS", deg = 125, set = { misc_sides = "on" }, spot = { aim = "box", box = { x = 0.9, y = 0.12, z = -0.78 } } },
-				{ id = "bare", name = "BARE BACK END", deg = 180, set = { misc_rear = "on", rear_bumper = "off" }, spot = { aim = "box", box = { x = 0, y = 0.2, z = -0.98 } } },
-				{ id = "wide", name = "WHEELS LEANED", deg = 235, set = {}, stance = { front = -70, rear = -70, camberFront = 12, camberRear = 12, widthFront = 50, widthRear = 50 }, spot = { aim = "hub", hub = "RL", box = { x = -1, y = 0.2, z = -0.6 } } },
-				{ id = "fender", name = "FENDER OFF", deg = 285, set = { fenders = "left off", bonnet_finish = "satin black" }, spot = { aim = "box", box = { x = -0.95, y = 0.5, z = 0.62 } } },
-				{ id = "high", name = "LIFTED", deg = 320, set = { misc_sides = "on" }, stance = { front = 55, rear = 55 }, spot = { aim = "hub", hub = "FL", box = { x = -1, y = 0.3, z = 0.6 } } },
+				{ id = "nose", name = "BARRED NOSE", at = 335, set = { misc_front = "on", front_bumper = "off", bonnet_finish = "satin black" }, spot = { aim = "box", box = { x = 0, y = 0.44, z = 1 } } },
+				{ id = "engine", name = "TWIN RED FILTERS", at = 20, set = { misc_front = "on", front_bumper = "off", misc_engine = "on", bonnet = "off" }, spot = { aim = "box", box = { x = 0.35, y = 0.58, z = 0.72 } } },
+				{ id = "low", name = "LOWERED", at = 65, set = { misc_front = "on", front_bumper = "off", misc_engine = "on", bonnet = "off" }, stance = { front = -70, rear = -70 }, spot = { aim = "hub", hub = "FR", box = { x = 1, y = 0.2, z = 0.6 } } },
+				{ id = "wide", name = "WHEELS LEANED", at = 108, set = { misc_front = "on", front_bumper = "off", misc_engine = "on", bonnet = "off" }, stance = { front = -70, rear = -70, camberFront = 12, camberRear = 12, widthFront = 50, widthRear = 50 }, spot = { aim = "hub", hub = "RR", box = { x = 1, y = 0.2, z = -0.6 } } },
+				{ id = "bare", name = "BARE BACK END", at = 152, set = { misc_front = "on", front_bumper = "off", misc_engine = "on", bonnet = "off", misc_rear = "on", rear_bumper = "off" }, stance = { front = -70, rear = -70, camberFront = 12, camberRear = 12, widthFront = 50, widthRear = 50 }, spot = { aim = "box", box = { x = 0, y = 0.2, z = -0.98 } } },
+				{ id = "flaps", name = "RED MUD FLAPS", at = 207, set = { misc_front = "on", front_bumper = "off", misc_engine = "on", bonnet = "off", misc_rear = "on", rear_bumper = "off", misc_sides = "on" }, spot = { aim = "box", box = { x = -0.9, y = 0.12, z = -0.78 } } },
+				{ id = "fender", name = "FENDER OFF", at = 246, set = { misc_front = "on", front_bumper = "off", misc_engine = "on", bonnet = "off", misc_rear = "on", rear_bumper = "off", misc_sides = "on", fenders = "left off" }, spot = { aim = "box", box = { x = -0.95, y = 0.5, z = 0.62 } } },
+				{ id = "high", name = "LIFTED", at = 292, set = { misc_front = "on", front_bumper = "off", misc_engine = "on", bonnet = "off", misc_rear = "on", rear_bumper = "off", misc_sides = "on", fenders = "left off" }, stance = { front = 55, rear = 55 }, spot = { aim = "hub", hub = "FL", box = { x = -1, y = 0.3, z = 0.6 } } },
 			},
 		},
 	} :: { [string]: ModShow },
 	-- How it is played (client Garage/ModsPlay). Seconds: `up` the panels off and
 	-- floating (they leave quickly and slow all the way), `down` the drop,
-	-- `rest` landed, `stand` the body to another stance, `tint` a panel's new
-	-- colour in the air, `part` a small part going on or off. `bounceMm`
-	-- how far the body comes up as they leave and dips under them landing.
-	fly = { up = 0.95, down = 0.36, rest = 2.4, stand = 0.9, tint = 0.5, part = 0.6, bounceMm = 14 },
+	-- `rest` landed, at the least, `stand` the body to another stance, `tint` a
+	-- panel's new colour in the air, `part` a small part going on or off.
+	-- `bounceMm` how far the body comes up as they all leave and dips under them
+	-- landing; `some` of it when only a panel or two do.
+	fly = { up = 0.95, down = 0.36, rest = 1.1, stand = 0.9, tint = 0.5, part = 0.6, bounceMm = 14, some = 0.5 },
 	-- The pack's car in Arabic, after its name and on the pack's previews (the
 	-- owner, 2026-12-23: "for the ghost thing it would be cool if u put the
 	-- arabic name also"): al-shabah, "the ghost", what the car is called there

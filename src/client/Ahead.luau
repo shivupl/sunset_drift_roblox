@@ -115,14 +115,13 @@ end
 -- Pictures kept ready to draw while the menu they are one tap from is up.
 local holder: ScreenGui? = nil
 
-function Ahead.hold(images: { string })
-	Ahead.letGo()
+local function kept(name: string, images: { string }): ScreenGui?
 	local pg = player:FindFirstChildOfClass("PlayerGui")
 	if not pg then
-		return
+		return nil
 	end
 	local g = Instance.new("ScreenGui")
-	g.Name = "HajwalaAhead"
+	g.Name = name
 	g.ResetOnSpawn = false
 	g.DisplayOrder = -1000
 	for i, image in images do
@@ -137,7 +136,18 @@ function Ahead.hold(images: { string })
 		label.Parent = g
 	end
 	g.Parent = pg
-	holder = g
+	return g
+end
+
+function Ahead.hold(images: { string })
+	Ahead.letGo()
+	holder = kept("HajwalaAhead", images)
+end
+
+-- And a few for good: what the store opens on. Fetched is not enough, each was
+-- drawn half a second after the words that stand on it (2027-01-01).
+function Ahead.keep(images: { string })
+	kept("HajwalaKept", images)
 end
 
 function Ahead.letGo()

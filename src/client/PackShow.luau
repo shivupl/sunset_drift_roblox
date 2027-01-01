@@ -266,7 +266,8 @@ local function breathe()
 end
 
 -- The mods show (Garage/ModsPlay): begun by itself once the car stands
--- finished, and by its card; any other card ends it, a hand on the car does not.
+-- finished, and by its card; over after one turn, and by any other card. A hand
+-- on the car does not end it.
 local modSpot: GarageConfig.Spot? = nil
 local function endMods(back: boolean)
 	modSpot = nil
@@ -288,6 +289,14 @@ local function startMods()
 			-- (The whole car is called as its card is, the count with it.)
 			local mods = Packs.mods(packId)
 			v.name(if name == show.name and mods then mods.name else name)
+		end
+	end, function()
+		-- (Over: the car itself, as it stood before.)
+		modSpot = nil
+		GarageView.spin(nil)
+		local v = view
+		if v then
+			v.show("car")
 		end
 	end)
 end

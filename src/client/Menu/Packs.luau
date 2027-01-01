@@ -162,8 +162,37 @@ function Packs.pictures(): { string }
 		for _, image in own do
 			table.insert(out, image)
 		end
-		for _, image in { Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packTabMask } do
+		for _, image in { Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packTabMask, Make.art.todayBannerMask, Make.art.todayBannerEdge, Make.art.todaySetMask, Make.art.todaySetEdge } do
 			table.insert(out, image)
+		end
+	end
+	return out
+end
+
+-- TODAY's banner, which the store opens on (Ahead.keep): a few megabytes.
+function Packs.banner(): { string }
+	local out: { string } = { Make.art.todayBannerMask, Make.art.todayBannerEdge, Make.art.todaySetEdge }
+	for _, id in ShopConfig.packOrder do
+		local scene = Make.art.packScene[id]
+		table.insert(out, scene.banner)
+		local apart = scene.apart
+		if apart then
+			table.insert(out, apart.bare.banner)
+			table.insert(out, apart.parts)
+		end
+	end
+	return out
+end
+
+-- PASSES' two cards, one tap from it: kept only while the store is up
+-- (Ahead.hold), being larger.
+function Packs.cards(): { string }
+	local out: { string } = { Make.art.packCardMask, Make.art.packCardEdge }
+	for _, id in ShopConfig.packOrder do
+		local scene = Make.art.packScene[id]
+		table.insert(out, scene.card)
+		if scene.apart then
+			table.insert(out, scene.apart.bare.card)
 		end
 	end
 	return out

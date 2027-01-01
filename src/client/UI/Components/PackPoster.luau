@@ -48,7 +48,9 @@ local K = {
 	pad = 0.045, -- of the width
 	-- The dark at the foot, and what stands on it.
 	dark = 0.55, foot = 0.05,
-	roll = 0.27,
+	-- (The clear name and the next under it. With the one before it over them,
+	-- as at first, that one stood on the Kabris's front wheel.)
+	roll = 0.215,
 	buyW = 0.29, -- of the width
 	-- The light on its line: seconds a round.
 	round = 5,
@@ -121,7 +123,7 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 	buy.root.Position = UDim2.fromOffset(buyX, foot - buyH)
 	local rollH = math.floor(h * K.roll)
 	local rollX = math.floor(leanAt(foot) + pad)
-	local roll = PackRoll.new(root, props.things, buyX - rollX - math.floor(pad / 2), rollH)
+	local roll = PackRoll.new(root, props.things, buyX - rollX - math.floor(pad / 2), rollH, true)
 	roll.root.Position = UDim2.fromOffset(rollX, foot - rollH)
 	roll.root.ZIndex = 5
 	roll.set(true)

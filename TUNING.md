@@ -4503,26 +4503,31 @@ Creator Dashboard: not listed in a live game).
   offered (the Kamri Lux since 2026-12-31: "set the lux corolla to the side for
   now"): not in the dealership, not for cash, rent or a test drive. Whoever has
   one keeps it. Take it off the list to bring it back.
-- **The mods show** (`GarageConfig.packs.mods.starter`): `spin` 15 degrees a
-  second (a turn is 24 s), `after` the wait once the opening is done, `first`
-  the swing to the front before the first lift (130 degrees a second, until the
-  front is 270 to 50 degrees round; lifts anyway after 5 s), `looks` what it
-  lands in, each with the side it is seen from (`deg`: 0 the nose, 90 the right
-  side, 180 the tail), `face` the MODS card's. `packs.fly`, seconds: `up` 0.95
-  the panels off and floating, `down` 0.36 the drop (lower is a harder landing),
-  `rest` 2.4 landed before the next, `stand` 0.9 the body to another height,
-  `tint` a colour's, `part` a small part's; `bounceMm` 14 how far the body gives.
-  How far each panel goes and which leaves first: `WAYS` in client
-  `Garage/ModsPlay`. Measured in Studio on the owner's Mac (2027-01-01): 1.5 s in
-  the air, a lift about every 4 s; the copies are made over four steps before the
-  first lift, the longest frame 139 ms (230 to 560 all at once); the frames a
-  lift or landing falls on, mostly under 45 ms. Not measured on a phone.
+- **The mods show** (`GarageConfig.packs.mods.starter`): one turn, then it ends.
+  `spin` 12 degrees a second (up is a shorter show; the sides then come round
+  faster than the panels can land), `after` the wait once the opening is done,
+  `first` the swing to the front before the first lift (130 degrees a second,
+  until the front is 270 to 325 degrees round; lifts anyway after 5 s), `looks`
+  the mods in order, each with the side it goes on at (`at`: 0 the nose, 90 the
+  right side, 180 the tail) and its `stance`, `span` 34 how far past that side it
+  may still begin, `hurry` 60 how far off the next may be before the car swings
+  round to it, `home` the last lift, `face` the MODS card's. `packs.fly`,
+  seconds: `up` 0.95 the panels off and floating, `down` 0.36 the drop (lower is
+  a harder landing), `rest` 1.1 landed before the next, `stand` 0.9 the body to
+  another stance, `tint` a colour's, `part` a small part's; `bounceMm` 14 how far
+  the body gives, `some` 0.5 of it when only a panel or two fly. How far each
+  panel goes and which leaves first: `WAYS` in client `Garage/ModsPlay`.
+  In Studio on the owner's Mac (2027-01-01), before and after: lifts of every
+  panel, one about every 4 s without end / two; each mod shown over and over /
+  once; stance LIFTED alone / lowered, wheels leaned and lifted; the whole show
+  endless / 35.6 s. Not measured on a phone.
 - **The packs' names turning by** (`UI/Components/PackRoll`): `STAND` 1.25 s
   one stands clear, `MOVE` 0.75 s the next takes to come, `PULL` 9 how taut its
   spring is (higher sets off faster), `SMALL` 0.74 and `FAINT` 0.62 the size and
   clearness of the ones beside it. `Prize.TAIL` 0.82 is the lighter word's size.
   Each pack's colours are `Theme.pack`. A banner slide stands
-  `Slides.EVERY` 9 s (5.5 before the names rolled).
+  `Slides.EVERY` 9 s (5.5 before the names rolled). `CAR` is a drawn car's
+  picture beside its name: wider and it runs into the word.
 - **What moves on the packs' pictures** (`UI/Components/PackLife`): `BURN` the
   flame's seconds, `LAMP` its lights' strength, low and high; `LIT` the
   Kamri Lux's lamps' seconds dark, coming up, on and going down; `APART` the
