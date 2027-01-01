@@ -50,6 +50,7 @@ local STANCE_REST = 3
 type Flight = { copy: BasePart, real: BasePart?, at: CFrame, away: Vector3, from: number, clear: number }
 type Tint = { part: BasePart, from: Color3, to: Color3, coat: SurfaceAppearance?, coatFrom: Color3?, coatTo: Color3?, since: number }
 type Play = {
+	facing: number?,
 	show: ModShow.Show,
 	carId: string,
 	model: () -> Model?,
@@ -96,6 +97,24 @@ local function slotOf(carId: string, name: string): string?
 		end
 	end
 	return all[name]
+end
+
+-- Whether a part changes now because its side has turned away: nearer the end of
+-- its stretch of the turn than the start.
+local function hidden(p: Play, slot: string): boolean
+	local deg = p.facing
+	if not deg then
+		return false
+	end
+	local function off(a: number): number
+		return math.abs((deg - a + 180) % 360 - 180)
+	end
+	for _, step in p.show.steps do
+		if step.set and step.set[slot] then
+			return off(step.to) < off(step.from)
+		end
+	end
+	return false
 end
 
 local function values(code: string): CarMods.Values
@@ -182,7 +201,9 @@ local function change(p: Play, m: Model, key: string, choices: CarMods.Choices)
 			land(old)
 			p.flights[name] = nil
 		end
-		if not away then
+		-- (On the car's far side it goes at once: its flight would only be a
+		-- sliver of it over the roof.)
+		if not away or (slot and hidden(p, slot)) then
 			copy:Destroy()
 			return
 		end
@@ -318,6 +339,7 @@ function ModsPlay.start(packId: string, carId: string, model: () -> Model?, look
 		flights = {},
 		tints = {},
 		ready = false,
+		facing = nil,
 	}
 	play = p
 	task.spawn(function()
@@ -355,6 +377,7 @@ function ModsPlay.step(facing: number)
 	if not p or not p.ready or not m or not m.Parent then
 		return
 	end
+	p.facing = facing
 	local now = os.clock()
 	if p.on ~= m then
 		-- (Just begun, or another car on the plate.)
@@ -397,6 +420,7 @@ function ModsPlay.stop(back: boolean)
 		return
 	end
 	local m = p.model()
+	p.facing = nil
 	if back and m and m.Parent and p.on == m then
 		change(p, m, "", {})
 		task.spawn(function()

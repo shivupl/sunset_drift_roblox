@@ -490,7 +490,9 @@ function Prize.slabs(parent: Instance, things: { Thing }, w: number, cols: numbe
 		face.ZIndex = 2
 		local art = Make.frame(box, "Art")
 		art.AnchorPoint = Vector2.new(0.5, 0.5)
-		art.Position = UDim2.fromOffset(math.floor(lean + pad + side / 2), math.floor(cell / 2))
+		-- (A car drawn live is wider than its box: room for it before the name.)
+		local more = if t.car then side * 0.5 else 0
+		art.Position = UDim2.fromOffset(math.floor(lean + pad + (side + more) / 2), math.floor(cell / 2))
 		art.Size = UDim2.fromOffset(side, side)
 		art.ZIndex = 3
 		Prize.picture(art, t, side * 0.8, Theme.color.gold)
@@ -501,7 +503,7 @@ function Prize.slabs(parent: Instance, things: { Thing }, w: number, cols: numbe
 		local name = named(box, t.name, size, if t.only then Theme.color.gold else Theme.color.text)
 		name.RichText = true
 		name.Text = Prize.words(t, size)
-		local x = math.floor(lean + side + 2 * pad)
+		local x = math.floor(lean + side + more + 2 * pad)
 		name.Position = UDim2.fromOffset(x, 0)
 		name.Size = UDim2.new(1, -x - math.floor(lean) - 2, 1, 0)
 		name.ZIndex = 3

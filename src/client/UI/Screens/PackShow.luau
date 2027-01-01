@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 
@@ -180,7 +181,7 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 		things[i] = {
 			key = perk.key,
 			name = perk.label,
-			picture = if item then ItemPicture.of(item, model.base) else nil,
+			picture = if item then ItemPicture.of(item, if item.category == "finish" then GarageConfig.packs.finishOn else model.base) else nil,
 			image = perk.image,
 			car = perk.car,
 			mark = perk.mark,

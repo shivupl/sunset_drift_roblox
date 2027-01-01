@@ -112,7 +112,8 @@ export type Outlet = { posM: { number }, dir: { number }?, factory: boolean?, pi
 export type Tips = { posM: { number }, spreadM: number, pipeLengthM: number }
 export type Exhaust = { stock: { Outlet }, tips: Tips, bumperZ: number, riseM: number, quadOuterBumperZ: number?, quadSpreadM: number? }
 export type Windows = { side: { string }, screen: { string }, whole: { string }? }
-export type Mounts = { windscreen: Windscreen?, exhaust: Exhaust?, windows: Windows?, extra: Extra? }
+-- plainRims: its rims' own picture comes off under a wheel finish.
+export type Mounts = { windscreen: Windscreen?, exhaust: Exhaust?, windows: Windows?, extra: Extra?, plainRims: boolean? }
 export type Extra = {
 	slot: "kit" | "bumper",
 	piece: string,
@@ -391,6 +392,9 @@ CarCosmeticMounts.cars = {
 		},
 	},
 	kabris = {
+		-- Its rim's picture is a black steel wheel with a bright cap: under it a
+		-- finish showed on the cap alone.
+		plainRims = true,
 		-- Windows: Glass_6 the windscreen; Glass to Glass_4 the doors; Glass_7
 		-- the rear window and Glass_5 the strip under it. Glass_8 is the
 		-- headlamp lenses.

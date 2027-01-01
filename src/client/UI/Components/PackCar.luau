@@ -26,24 +26,25 @@ local OwnCar = require(UI:WaitForChild("OwnCar"))
 local PackCar = {}
 
 -- The two paintings: where their flat sand begins and what of them is taken
--- (shares of the height), and their sky's colours from the top (read off them).
+-- (shares of the height; gone by the line the flat sand begins at, which was a
+-- hard edge behind the car), and their sky's colours from the top (read off them).
 type Key = { at: number, color: Color3 }
 type Painting = { size: Vector2, sand: number, from: number, to: number, soft: { number }, sky: { Key } }
 local PAINTINGS: { [string]: Painting } = {
-	banner = { size = Make.art.todayBannerSize, sand = 0.755, from = 0, to = 0.86, soft = { 0.05, 0.78 }, sky = { { at = 0, color = Color3.fromRGB(246, 150, 116) } } },
+	banner = { size = Make.art.todayBannerSize, sand = 0.755, from = 0, to = 0.765, soft = { 0.05, 0.6 }, sky = { { at = 0, color = Color3.fromRGB(246, 150, 116) } } },
 	panel = {
 		size = Make.art.todaySetSize,
 		sand = 0.755,
 		from = 0.24,
-		to = 0.84,
-		soft = { 0.31, 0.78 },
+		to = 0.765,
+		soft = { 0.31, 0.62 },
 		sky = { { at = 0.02, color = Color3.fromRGB(196, 119, 142) }, { at = 0.1, color = Color3.fromRGB(218, 129, 137) }, { at = 0.2, color = Color3.fromRGB(239, 138, 131) }, { at = 0.3, color = Color3.fromRGB(250, 145, 121) } },
 	},
 }
 local SAND = Color3.fromRGB(212, 148, 151)
 -- The last of the dusk over it: clear in the sky, this much at the sand's edge
 -- and at the foot, so the car and its lamps are what is bright and words read.
-local DUSK = { color = Color3.fromRGB(38, 22, 52), sky = 0.3, mid = { 0.6, 0.42 }, sand = 0.7, foot = 0.86 }
+local DUSK = { color = Color3.fromRGB(38, 22, 52), sky = 0.3, mid = { 0.6, 0.42 }, sand = 0.52, foot = 0.8 }
 -- The car's own painting (until it is drawn) in that light.
 local SHADE = Color3.fromRGB(204, 180, 194)
 

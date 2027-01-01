@@ -1480,12 +1480,17 @@ do
 			tint = Color3.fromRGB(255, 230, 180),
 			side = Color3.fromRGB(112, 74, 32),
 		},
-	}, { sky = "dark", ambient = Color3.fromRGB(44, 42, 44), reflect = { diffuse = 0.2, specular = 0.45 }, sun = Color3.fromRGB(232, 236, 255), bright = 1.3, exposure = 0.05, contrast = 0.06, saturation = 0.05, tint = Color3.fromRGB(250, 250, 255), lights = {
+	}, { sky = "dark", ambient = Color3.fromRGB(60, 56, 60), reflect = { diffuse = 0.2, specular = 0.62 }, sun = Color3.fromRGB(232, 236, 255), bright = 1.3, exposure = 0.05, contrast = 0.06, saturation = 0.05, tint = Color3.fromRGB(250, 250, 255), lights = {
 		-- A black car at night is only its edges: a soft panel on the eye's
 		-- side, long enough to run down the flank, and the letters' gold on
 		-- its roof and shoulders from behind.
 		{ type = "SurfaceLight", positionM = Vector3.new(5.5, 3.2, 5.0), brightness = 0.7, rangeM = 14, angleDeg = 90, color = Color3.fromRGB(255, 244, 230), sizeM = 4 },
 		{ type = "SurfaceLight", positionM = Vector3.new(-2.8, 3.0, -4.3), brightness = 1.5, rangeM = 11, angleDeg = 110, color = Color3.fromRGB(255, 196, 110), sizeM = 4 },
+		-- And the city's (2027-01-01: its near side went into the black of the
+		-- floor): amber low along the far edges and the roof they stand on, a
+		-- little of the cold sky over the near one.
+		{ type = "SurfaceLight", positionM = Vector3.new(-0.8, 1.7, -6.3), brightness = 1.4, rangeM = 15.4, angleDeg = 130, color = Color3.fromRGB(255, 176, 96), sizeM = 4 },
+		{ type = "SurfaceLight", positionM = Vector3.new(-0.8, 3.4, 6.5), brightness = 0.55, rangeM = 15.4, angleDeg = 130, color = Color3.fromRGB(214, 222, 255), sizeM = 4 },
 	} })
 	GarageThemes.themes.packStarter = place("Dunes", "The Starter pack: the open desert just after sundown", {
 		floor = { radiusM = 27, color = Color3.fromRGB(196, 146, 132), material = Enum.Material.Sand, transparency = 0, reflectance = 0 },
@@ -1512,7 +1517,14 @@ do
 			brightness = 1,
 			side = Color3.fromRGB(150, 98, 92),
 		},
-	}, { sky = "light", ambient = Color3.fromRGB(150, 118, 134), sun = Color3.fromRGB(255, 206, 178), bright = 1.5, exposure = -0.1, contrast = 0.08, saturation = 0.06, tint = Color3.fromRGB(255, 248, 244), lights = { FILL } })
+	}, { sky = "light", ambient = Color3.fromRGB(112, 88, 106), sun = Color3.fromRGB(255, 206, 178), bright = 1.7, exposure = -0.1, contrast = 0.08, saturation = 0.06, tint = Color3.fromRGB(255, 248, 244), lights = {
+		FILL,
+		-- The sunset behind the car, along its edges and the sand round it
+		-- (2027-01-01: under an even light alone its paint was one flat grey).
+		-- A very little: at 2 and 3 the car went pink.
+		{ type = "SurfaceLight", positionM = Vector3.new(-5.4, 2.5, 0.1), brightness = 0.28, rangeM = 14, angleDeg = 120, color = Color3.fromRGB(255, 150, 92), sizeM = 4 },
+		{ type = "SurfaceLight", positionM = Vector3.new(-0.9, 2, -5.7), brightness = 0.16, rangeM = 14, angleDeg = 120, color = Color3.fromRGB(255, 130, 110), sizeM = 4 },
+	} })
 end
 
 GarageThemes.DEALER = "bayAtriumView"

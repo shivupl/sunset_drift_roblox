@@ -51,8 +51,8 @@ local R = CosmeticsConfig.render
 local OUTLET = "ExhaustOutlet"
 local OUTLETS = "ExhaustOutlets"
 
-type Original = { part: BasePart, color: Color3, material: Enum.Material, reflectance: number, transparency: number, sa: SurfaceAppearance?, saColor: Color3?, kit: boolean? }
--- (kit: a piece of the body mods, CarKit.)
+type Original = { part: BasePart, color: Color3, material: Enum.Material, reflectance: number, transparency: number, sa: SurfaceAppearance?, saColor: Color3?, picture: string?, kit: boolean? }
+-- (kit: a piece of the body mods, CarKit. picture: its own texture.)
 -- A window piece and its role (CarCosmeticMounts windows).
 type WindowRole = "side" | "screen" | "whole"
 type Window = { o: Original, role: WindowRole }
@@ -110,6 +110,7 @@ local function remember(part: BasePart): Original
 		transparency = part.Transparency,
 		sa = sa,
 		saColor = if sa then sa.Color else nil,
+		picture = if part:IsA("MeshPart") then part.TextureID else nil,
 	}
 end
 
@@ -240,6 +241,8 @@ end
 
 local function rims(s: State, look: CarLook.Look)
 	local item = CarLook.item(look, "rims")
+	local mounts = CarCosmeticMounts.cars[s.carId]
+	local plain = mounts ~= nil and mounts.plainRims == true
 	for _, o in s.rims do
 		if o.sa then
 			o.sa.Color = item.color or (o.saColor :: Color3)
@@ -251,6 +254,9 @@ local function rims(s: State, look: CarLook.Look)
 		o.part.Color = if own then o.color else item.color or o.color
 		o.part.Material = if own then o.material else item.material or o.material
 		o.part.Reflectance = if item.material and not own then item.reflectance or 0 else o.reflectance
+		if plain and o.picture and o.part:IsA("MeshPart") then
+			o.part.TextureID = if CosmeticsConfig.isStock(item.id) then o.picture else ""
+		end
 	end
 end
 

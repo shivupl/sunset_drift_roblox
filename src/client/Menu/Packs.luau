@@ -132,7 +132,7 @@ function Packs.things(id: string): { Prize.Thing }
 	for _, slot in GarageConfig.packs.order do
 		local itemId = pack.look[slot]
 		local item = if itemId then CosmeticsConfig.find(itemId) else nil
-		local picture = if item then ItemPicture.of(item, BASE) else nil
+		local picture = if item then ItemPicture.of(item, if slot == "finish" then GarageConfig.packs.finishOn else BASE) else nil
 		if item and picture then
 			local sole = item.vipOnly == true
 			local name = Packs.partName(item, slot)

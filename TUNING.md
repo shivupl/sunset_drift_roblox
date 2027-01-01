@@ -4487,6 +4487,15 @@ Creator Dashboard: not listed in a live game).
   They are out of the daily case and not sold, `StoreConfig.sellAll` or not.
 - **Royal Black** has a `shine` of 0.06: the least its body reflects under any
   finish but Matte. At 0.22 it took the sky's blue and read navy.
+- **The rooms' light** (`GarageThemes` packVip, packStarter; 2027-01-01): each has
+  a light behind the car, for its edges. VIP: amber 1.4 behind, a cold 0.55 over the
+  near side, `reflect.specular` 0.62: before, the black car's near side went into
+  the floor (navy from about ambient 70 and 1.6 on the near light). Starter: 0.28 and
+  0.16 of sunset behind (pink at 2 to 3), ambient down a quarter for shape. A
+  stage's car has a second, closer shadow (`GarageInterior.shadow`).
+- **`plainRims`** (`CarCosmeticMounts`, the Kabris): its rims' own picture, a black
+  steel wheel with a bright cap, comes off under a wheel finish, which showed on
+  the cap alone. In the garage and on the road too.
 - **`off`** on a pack names the pieces its car comes without (none now: it was
   the Kamri Lux's back bumper). `Shop.packLook` is the whole look a pack puts on
   its car.

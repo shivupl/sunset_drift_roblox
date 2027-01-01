@@ -810,6 +810,9 @@ GarageConfig.packs = {
 	-- Names too long for a card.
 	names = { exhaust_twin = "CHROME TIPS", exhaust_titanium = "TITANIUM TIPS" } :: { [string]: string },
 	order = { "paint", "finish", "rims", "tint", "exhaust", "flame" },
+	-- What a finish's picture is laid on: a darker steel than the silver paint
+	-- beside it, or the two were the same picture twice.
+	finishOn = Color3.fromHex("#4E5866"),
 	-- The packs whose showroom offers the others, when it was opened from the
 	-- store or the dealership on that pack (the owner, 2026-12-23: "if i click
 	-- vip from store i shouldnt have the option to view starter from there ...

@@ -1831,6 +1831,16 @@ function GarageInterior.shadow(parent: Instance, sizeM: Vector2): Part
 	soft.ScaleType = Enum.ScaleType.Stretch
 	soft.Image = CAR_SHADOW
 	soft.Parent = g
+	-- On a pack's open ground it is darker close under the car, which without it
+	-- hung over the sand.
+	if (GarageThemes.themes[themeId] :: any).stage then
+		local close = soft:Clone()
+		close.AnchorPoint = Vector2.new(0.5, 0.5)
+		close.Position = UDim2.fromScale(0.5, 0.5)
+		close.Size = UDim2.fromScale(0.94, 0.96)
+		close.ImageTransparency = 0.25
+		close.Parent = g
+	end
 	p.Parent = parent
 	return p
 end
