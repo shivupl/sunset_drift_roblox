@@ -18,6 +18,7 @@ A Roblox game about Saudi hajwala: highway drifting and two-wheel ("natl") drivi
 One line per folder; UI_SYSTEM.md "Code map" has each folder's full history and every look attribute.
 | Path | Maps to | What lives there |
 |---|---|---|
+| `src/first` | ReplicatedFirst | The loading screen (`Loading/`; its `Gate` is shared with client `LoadCover` and `FirstLoad`). UI_SYSTEM.md "The loading screen" |
 | `src/server` | ServerScriptService/Server | Spawning, rigs, scoring, economy |
 | `src/server/World` | ServerScriptService/Server/World | The world build: RoadNetwork, Relief (terrain dunes and the shared `Relief.border` lookup), Fence, Scatter, Dunes (where the far dunes on the horizon stand; client `FarDunes` builds them), DuneLife, Cityscape (skyline and aura, and where Riyadh's named towers stand; client `Riyadh/` builds them), Meet (the spawn; `MeetCafe`, `MeetKit`), Station, Garage (the walk-in workshop), Lighting, City (`City/`). See WORLD.md |
 | `src/client` | StarterPlayerScripts/Client | Input, camera, vehicle controller, effects, car looks, the HUD (`HudLab/`), the menu (`Menu/`), the top row (`TopBar`), the garage (`Garage/`), the dealership (`Dealer`), the packs' showroom (`PackShow`), what loads ahead of its first tap (`Ahead`, `AheadPlan`) and the UI kit (`UI/`). See UI_SYSTEM.md "Code map" |

@@ -16,6 +16,7 @@ local Solid = require(script.Solid)
 local Towers = require(script.Towers)
 
 local ATTRIBUTE = "Riyadh"
+local AT_ONCE = 6 -- towers being cut at a time
 
 type Recipe = {
 	mps: number,
@@ -45,21 +46,44 @@ function Riyadh.build(r: Recipe, parent: Instance)
 		if not ok then
 			warn(`[Riyadh] could not build {kind}: {err}`)
 		end
-		task.wait()
 	end
+	-- A few towers at a time: each is a string of waits on the geometry kernel,
+	-- which cuts on its own threads, and behind the loading screen nobody is
+	-- driving yet (one at a time until 2027-01-02).
+	local jobs: { () -> () } = {}
 	for i, m in r.marks do
-		local model = Instance.new("Model")
-		model.Name = m.kind
-		try(m.kind, { frame = frameOf(m.at), parent = model }, m, r.seed + i * 37)
-		model.Parent = parent
+		table.insert(jobs, function()
+			local model = Instance.new("Model")
+			model.Name = m.kind
+			try(m.kind, { frame = frameOf(m.at), parent = model }, m, r.seed + i * 37)
+			model.Parent = parent
+		end)
 	end
 	-- The quarters: a few cut once, the rest copies.
 	local shapes: { Model } = {}
 	for i = 1, r.quarterShapes do
-		local model = Instance.new("Model")
-		model.Name = "Quarter"
-		try("quarter", { frame = CFrame.identity, parent = model }, r.quarter, r.seed + i * 911)
-		shapes[i] = model
+		table.insert(jobs, function()
+			local model = Instance.new("Model")
+			model.Name = "Quarter"
+			try("quarter", { frame = CFrame.identity, parent = model }, r.quarter, r.seed + i * 911)
+			shapes[i] = model
+		end)
+	end
+	local nextJob, working = 1, AT_ONCE
+	for _ = 1, AT_ONCE do
+		task.spawn(function()
+			while nextJob <= #jobs do
+				local job = jobs[nextJob]
+				nextJob += 1
+				job()
+				-- (So a frame is not all towers.)
+				task.wait()
+			end
+			working -= 1
+		end)
+	end
+	while working > 0 do
+		task.wait()
 	end
 	for i, q in r.quarters do
 		local model = shapes[q[5]]:Clone()

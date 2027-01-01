@@ -1745,6 +1745,23 @@ How the world build is ordered against the join (WorldConfig `build`, `World/ini
 |---|---|
 | deferScenery | Builds the scenery (desert terrain, fence, scatter, dune life, the city) after WorldReady, so the join waits only for the road, lamps, skyline, signs, station and garage. Measured 2026-12-16: in at 2.7 s (was about 18 s), the scenery done 20.8 s after boot. Off builds everything first, as before. |
 | deferredYieldSeconds | While deferred, the terrain writer yields after this much work so the running server keeps its frame. Larger finishes sooner and hitches more. |
+| rushSeconds, rushYieldSeconds | For this long after the start the turns are rushYieldSeconds instead: the first player is still at the loading screen. Up finishes no sooner past about 0.03 and holds up what the server sends. |
+| reliefWorkers, workerBatch | How many Actors work the terrain out side by side (1 is none), and how many chunks each writes a frame. A bigger batch freezes the server longer a frame (96: 0.6 to 0.9 s). |
+| workerStallSeconds | A worker silent this long is given up and its share done without it. |
+
+## The loading screen (`src/first/Loading/LoadingConfig.luau`, 2027-01-02)
+
+| Field | What it does |
+|---|---|
+| least, most | Seconds it is up at least (4.8), and from when on it waits only for the steps marked `must` (6.2). |
+| afterClient | What is fetched behind it gets this long once our scripts run, whatever the clock says (2). |
+| seen, frame, seenBy | It was really drawn this long (2.2) before it lifts, a frozen frame counting as `frame` at most; not waited for past `seenBy` (8). |
+| longest | It lifts after this, finished or not (40). |
+| steps | What it waits for and the share of the marks each lays. |
+| push, pushSeconds | The slow push towards the car. 0 is still. |
+| marks | The tyre marks: where, how far they swing, how many swings, how thick. |
+
+What is fetched behind it: `PreloadConfig.firstCars`, `firstPlaces`.
 
 ## cityscape.aura
 Haze and glow round the backdrop skyline (`Cityscape.luau`). Every layer is a line of invisible panels facing the road with an unlit SurfaceGui gradient.
@@ -4645,7 +4662,8 @@ pictures, the dealership's first car and its rail, your own cars, the other
 cars. It steps aside for slow frames, for the game's own fetching and for a
 view that is opening. The store up keeps the packs' rooms and cars ready to
 draw; MY CARS does it for the dealership. A car picked moves its neighbours
-on the rail up. The loading screen is not held by any of it.
+on the rail up. The loading screen is not held by any of it
+(client `FirstLoad` has the few things it does wait for).
 
 Studio, this Mac, files already on its disk (a phone's first visit was not
 measured):

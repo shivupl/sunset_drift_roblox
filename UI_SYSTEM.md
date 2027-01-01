@@ -6316,3 +6316,31 @@ A new wait: `local done = Busy.start()` ... `done()`, or `Busy.during(fn)`.
 
 Trap: a UDim2's offset is a whole number of pixels. Its pieces are placed by
 scale (`block`), or a curve steps and a small movement jumps.
+
+## The loading screen (2027-01-02)
+The owner: "it looks like we load right into the game i never see the loading
+screen on my phone? ... preload some important stuff in the loading screen ...
+a) still doesnt take that long (like ~5-7 seconds) and b) looks really
+cool/asthetic".
+
+There was none of ours: Roblox's went as soon as the place was there, and the
+old cover stood only while the server was building. Now `src/first/Loading`
+(ReplicatedFirst) draws it before anything else has arrived: TODAY's painting
+of the Kamri sliding at dusk over the whole screen with one slow push in,
+HAJWALA هجولة on the dark road, and the progress as two tyre marks swinging
+across it. No bar, no percentage, no tips. Reduce Motion stops the push.
+
+- `Gate` is the module the screen and the game share. `LoadCover.mark(id)`
+  says a step is done, `LoadCover.whenLifted(fn)` runs fn as it lifts: the
+  welcome or MY CARS build themselves under it. `LoadingConfig` is in TUNING.md.
+- Client `FirstLoad` fetches what the first minute needs: a new player's
+  welcome pictures and the three starters' meshes, a returning player's own
+  cars and their paintings, the spawn's textures. `AheadPlan` starts after it.
+- The client's start-up takes a frame between its heavy modules (`breathe` in
+  `init.client`), or the marks stand still on a phone.
+- To look at it: tick the attribute `LoadingHold` on ReplicatedStorage in Edit,
+  then Play; untick it on the client to let go. The LocalPlayer attribute
+  `LoadingLog` (Studio) says when it lifted and what was in at which second.
+- Measured in Studio as an iPhone 14 and at PC size: 7.1 s with everything in
+  on a server already built; 8 to 12 s on a fresh one, where Studio's own
+  start freezes both sides for 3 to 7 s. Not measured on a phone.

@@ -249,7 +249,7 @@ function SpawnMenu.start(remotes: Folder)
 	-- built already), a new player gets the welcome (Welcome: pick a
 	-- starter car, roll a first plate) and spawns in the car picked;
 	-- everyone else the menu, as before.
-	LoadCover.whenReady(function()
+	LoadCover.whenLifted(function()
 		-- On its own thread: the welcome waits for the profile and the player.
 		task.spawn(Welcome.run, remotes, function(carId: string)
 			currentCarId = carId

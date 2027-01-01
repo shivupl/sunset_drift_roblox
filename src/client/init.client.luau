@@ -11,7 +11,15 @@ local ConfigLoader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local ExitSpot = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ExitSpot"))
 local Capsize = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Capsize"))
 local DriveChoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DriveChoices"))
+-- The loading screen is moving while this runs, and all of it at once stood
+-- it still (0.75 s on a fast machine, far more on a phone): a frame between
+-- the heavy ones. Nothing here may count on sharing a frame with the rest.
+local function breathe()
+	task.wait()
+end
+breathe()
 local VehicleController = require(script.VehicleController)
+breathe()
 local Input = require(script.Input)
 local DebugPanel = require(script.DebugPanel)
 local Hud = require(script.Hud)
@@ -22,7 +30,9 @@ local ScoreController = require(script.ScoreController)
 local WorldLights = require(script.WorldLights)
 local FarDunes = require(script.FarDunes)
 local Riyadh = require(script.Riyadh)
+breathe()
 local SpawnMenu = require(script.SpawnMenu)
+breathe()
 local Menu = require(script:WaitForChild("Menu"))
 local StoreBubble = require(script:WaitForChild("StoreBubble"))
 local Welcome = require(script:WaitForChild("Welcome"))
@@ -52,11 +62,14 @@ local AdminPanel = require(script.AdminPanel)
 local LightSlider = require(script.LightSlider)
 local PearlShell = require(script.PearlShell)
 local TireSmoke = require(script.TireSmoke)
+breathe()
 local GarageView = require(script.Garage.GarageView)
 local GaragePanel = require(script.Garage.GaragePanel)
 local Dealer = require(script.Dealer)
 local PackShow = require(script.PackShow)
 local AheadPlan = require(script.AheadPlan)
+local FirstLoad = require(script.FirstLoad)
+local TouchControls = require(script.TouchControls)
 
 print("[Hajwala] client boot")
 -- A phone plays in landscape only (the owner, 2026-10-14: "when i startup
@@ -65,13 +78,33 @@ print("[Hajwala] client boot")
 -- every PlayerGui; it is set here as well, for one made before that
 -- property reached it. LandscapeSensor: either way up, never portrait.
 Players.LocalPlayer:WaitForChild("PlayerGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
--- Up first: the server may still be building the world this client joined.
-LoadCover.start()
+-- What a player meets first, fetched behind the loading screen; then what the
+-- menus need, a little at a time.
+FirstLoad.start(function()
+	LoadCover.whenReady(AheadPlan.start)
+end)
+-- Roblox's thumbstick is drawn over any gui of ours, the loading screen too.
+TouchControls.hide("loading")
+LoadCover.whenLifted(function()
+	TouchControls.show("loading")
+end)
 -- Lamp lights follow the camera whether or not the player is driving. They
 -- read WorldSettings once, and that folder only exists after the build.
 LoadCover.whenReady(WorldLights.start)
-task.spawn(FarDunes.start)
-task.spawn(Riyadh.start)
+-- The horizon, cut on this machine; the loading screen waits for it a while.
+do
+	local left = 2
+	for _, build in { FarDunes.start, Riyadh.start } do
+		task.spawn(function()
+			pcall(build)
+			left -= 1
+			if left == 0 then
+				LoadCover.mark("horizon")
+			end
+		end)
+	end
+end
+breathe()
 -- Every car's body is built here, and every car not driven by this client
 -- gets its wheel travel here.
 CarBodies.start()
@@ -298,6 +331,5 @@ GarageView.start()
 GaragePanel.start(remotes)
 PackShow.start(remotes)
 Dealer.start(remotes)
--- The showrooms, their cars and their pictures, fetched before they are asked
--- for: a little at a time, once the world is up.
-LoadCover.whenReady(AheadPlan.start)
+-- All there is to run is running: the loading screen may lift.
+LoadCover.mark("client")

@@ -86,7 +86,12 @@ end
 local function build(r: Recipe)
 	local shapes: { MeshPart } = {}
 	local crests: { number } = {}
-	for i = 1, r.shapes do
+	-- All of them at once: each is a wait on the geometry kernel, which cuts on
+	-- its own threads (one after another, a frame or more apiece, the dunes
+	-- came up to 20 s into the game; 2027-01-02).
+	local left = r.shapes
+	local caller = coroutine.running()
+	local function one(i: number): ()
 		local m, crest = sweep(r, i)
 		m.Name = "Dune"
 		m.Anchored = true
@@ -98,7 +103,29 @@ local function build(r: Recipe)
 		m.MaterialVariant = "HajwalaSand"
 		shapes[i] = m
 		crests[i] = crest
-		task.wait()
+	end
+	local wrong: any = nil
+	local asleep = false
+	for i = 1, r.shapes do
+		task.spawn(function()
+			local ok, err: any = pcall(function()
+				one(i)
+			end)
+			if not ok then
+				wrong = err
+			end
+			left -= 1
+			if left == 0 and asleep then
+				task.spawn(caller)
+			end
+		end)
+	end
+	if left > 0 then
+		asleep = true
+		coroutine.yield()
+	end
+	if wrong then
+		error(wrong)
 	end
 	local color = Color3.new(r.color[1], r.color[2], r.color[3])
 	local folder = Instance.new("Folder")

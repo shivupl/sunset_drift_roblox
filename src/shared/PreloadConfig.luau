@@ -4,12 +4,21 @@
 -- with the showroom for the passes ... find some way for them to load
 -- before i click it first ... optimize the preloading of each thing so that
 -- it doesnt happen for too long at the loading and is spaced out so nothing
--- lags". Nothing here holds the loading screen: it all runs behind the game.
+-- lags". Only the first few things hold the loading screen, and not for
+-- long; the rest runs behind the game.
 local PreloadConfig = {}
 
--- After the world is up, before the first thing is fetched: the player's own
--- car and the first menu come first.
-PreloadConfig.startSeconds = 3
+-- Behind the loading screen (client FirstLoad; the screen: src/first), as
+-- fast as it goes: this many of the player's own cars, the newest first (a
+-- new player's three starters), and the spawn's own folders in the World.
+-- `profileSeconds`: how long it waits to know which player it is.
+PreloadConfig.firstCars = 3
+PreloadConfig.firstPlaces = { "Meet", "Garage", "Lamps" }
+PreloadConfig.profileSeconds = 8
+-- Everything else after that: this long between FirstLoad's last and the
+-- first thing of the queue (3 s after the world was up until 2027-01-02, when
+-- nothing went before it).
+PreloadConfig.startSeconds = 1
 -- Between one thing and the next (a car, a set of pictures).
 PreloadConfig.gapSeconds = 0.4
 -- Meshes fetched at a time for a car nobody has asked for yet. Measured in
