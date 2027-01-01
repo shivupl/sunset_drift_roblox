@@ -46,12 +46,31 @@ Make.art = {
 	-- the rest is on each cut, x, y, w and h in shares (packs6_cut.py
 	-- prints them; the drift is kept inside the slant). Make them
 	-- again if a pack's look, or its car, changes.
-	-- The Starter's is drawn (Components/PackCar) since the Kabris took the
-	-- Kamri Lux's place: `packPlace`. (The Lux's: banner 131834789437214, panel
-	-- 137086122660696, card 136887358576521, their lamps lit 98430190777997,
-	-- 113516393977818, 140659372683104, its button 139364507181890, its cut-out
-	-- 83451269954422, its cabin 94903806672622.)
+	-- The Starter's is the Kabris where the Kamri Lux stood, its panels coming off
+	-- (`apart`; packs8_jobs.json, packs8_cut.py, which prints those numbers).
+	-- (The Lux's: banner 131834789437214, panel 137086122660696, card
+	-- 136887358576521, their lamps lit 98430190777997, 113516393977818,
+	-- 140659372683104, its button 139364507181890, its cut-out 83451269954422,
+	-- its cabin 94903806672622.)
 	packScene = {
+		starter = {
+			banner = "rbxassetid://140515439806215",
+			panel = "rbxassetid://101174539083098",
+			card = "rbxassetid://133573123123831",
+			lamps = {},
+			at = {},
+			apart = {
+				bare = { banner = "rbxassetid://84938203111311", panel = "rbxassetid://82021731275311", card = "rbxassetid://122225496303753" },
+				frame = { banner = { -1700, 630, 7600, 2054 }, panel = { 360, 690, 5575, 3330 }, card = { 560, -420, 4800, 3998 } },
+				parts = "rbxassetid://82866609465833",
+				pieces = {
+					bumper = { box = { 1040, 1670, 1420, 760 }, at = Vector2.new(4, 4), size = Vector2.new(398, 213) },
+					wing = { box = { 2110, 1380, 1076, 864 }, at = Vector2.new(410, 4), size = Vector2.new(301, 242) },
+					bonnet = { box = { 1170, 1380, 1760, 440 }, at = Vector2.new(4, 260), size = Vector2.new(493, 123) },
+					tail = { box = { 4630, 1480, 220, 450 }, at = Vector2.new(720, 4), size = Vector2.new(62, 126) },
+				},
+			},
+		},
 		vip = {
 			banner = "rbxassetid://91946916571350",
 			panel = "rbxassetid://82449557895857",
@@ -64,15 +83,26 @@ Make.art = {
 				tips = { banner = { 0.7109, 0.4608, 0.2075, 0.7679 }, panel = { 0.5619, 0.2567, 0.2619, 0.4384 }, card = { 0.5673, 0.4244, 0.2902, 0.3484 }, tab = { 0.597, 0.3297, 0.3333, 1.0667 } },
 			},
 		},
-	} :: { [string]: { banner: string, panel: string, card: string, lit: { [string]: string }?, lamps: { [string]: string }, at: { [string]: { [string]: { number } } } } },
-	-- The dunes with no car on them, to the banner's slant and the opened
-	-- panel's (packs3_cut.py).
-	packPlace = {
-		starter = { banner = "rbxassetid://101722256943735", panel = "rbxassetid://132593472868931" },
-	} :: { [string]: { banner: string, panel: string } },
+	} :: { [string]: {
+		banner: string,
+		panel: string,
+		card: string,
+		lit: { [string]: string }?,
+		lamps: { [string]: string },
+		at: { [string]: { [string]: { number } } },
+		-- Panels that come off (PackLife): each cut with them off and where it lies
+		-- on the photograph (x, y, w, h, its pixels); the sheet the panels are on,
+		-- and for each its box on the photograph and its place on that sheet.
+		apart: {
+			bare: { [string]: string },
+			frame: { [string]: { number } },
+			parts: string,
+			pieces: { [string]: { box: { number }, at: Vector2, size: Vector2 } },
+		}?,
+	} },
 	-- The same pictures cut close for the small buttons of the showroom
-	-- (Components/PackTabs; packs7_cut.py), and their shape (white, tinted).
-	packTab = { vip = "rbxassetid://132304902263461" } :: { [string]: string },
+	-- (Components/PackTabs; packs7_cut.py, packs8_cut.py), and their shape (white, tinted).
+	packTab = { starter = "rbxassetid://109955011766588", vip = "rbxassetid://132304902263461" } :: { [string]: string },
 	packTabMask = "rbxassetid://117712270158444",
 	packTabSize = Vector2.new(640, 200),
 	-- The PASSES card's shape and its outline (white, tinted), its size.

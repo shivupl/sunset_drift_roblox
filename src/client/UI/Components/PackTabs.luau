@@ -18,7 +18,6 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 local PackType = require(script.Parent:WaitForChild("PackType"))
-local PackCar = require(script.Parent:WaitForChild("PackCar"))
 local PackLife = require(script.Parent:WaitForChild("PackLife"))
 
 local PackTabs = {}
@@ -112,15 +111,7 @@ function PackTabs.pack(parent: Instance, id: string, name: string, h: number, pi
 		end
 	end
 	whole("Ground", mask, 3, 0, 0, Theme.color.ground)
-	-- (A drawn one is dimmed by a shade laid over it, a picture by itself.)
-	local drawn = PackCar.has(id)
-	local scene: ImageLabel
-	if drawn then
-		PackCar.scene(whole("Scene", mask, 4, 0, 0, Theme.color.ground), id, "tab")
-		scene = whole("Dusk", mask, 5, 0, 0, Theme.color.ground)
-	else
-		scene = whole("Scene", Make.art.packTab[id], 4, 0, 0)
-	end
+	local scene = whole("Scene", Make.art.packTab[id], 4, 0, 0)
 	if lives then
 		PackLife.new(root, id, "tab", 5).set(true)
 	end
@@ -133,7 +124,7 @@ function PackTabs.pack(parent: Instance, id: string, name: string, h: number, pi
 
 	local function paint(over: boolean)
 		local show = if picked or (lives and over) then 1 elseif lives then K.alive elseif over then K.over else K.dusk
-		scene.ImageTransparency = if drawn then show else 1 - show
+		scene.ImageTransparency = 1 - show
 		if not picked and not lives then
 			line.ImageColor3 = if over then Theme.color.gold else Theme.color.line
 		end

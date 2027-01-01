@@ -7,10 +7,15 @@
 --          (tools/concepts/packs4_cut.py), and its image in the wet ground.
 --          It burns, goes out a moment, and catches again; its light and the
 --          tail lamps answer it.
---   lit    the Starter's own lamps: the same photograph taken with them on
+--   lit    a car's own lamps (the Kamri Lux's, set aside): the same photograph taken with them on
 --          (packs6_cut.py) comes up over the one with them off, so the light
 --          on the road, the paint and the seats is the picture's.
 --   drift  fine sand the wind takes over the road in front of it, faint.
+--   apart  the Starter's four panels float off the car, hang there and go back
+--          on (the owner, 2027-01-01, of a page of ways to show them gone: "make
+--          it liftoff but not fade", then "6a"): each is cut out of the same
+--          photograph, and under them lies the one taken with them off
+--          (packs8_cut.py). Its lamps are always on.
 -- (The Starter first had grains off a tyre, flashing headlights and a sun
 -- that breathed: "shouldnt look so tacky". Nothing is drawn on it now that
 -- the photograph could not hold.)
@@ -45,6 +50,19 @@ local LIT = { dark = 0.8, up = 1.1, on = 7, down = 1.6 }
 -- widths it goes a second (toward the car's tail), how strong; the box leans
 -- as the road's far edge does, and the strip fades to nothing at both ends.
 local STRIP = 512
+-- The panels, the back one first: how far each goes, in the photograph's pixels
+-- (5504 wide), and its turn: they leave in that order and come back in the other.
+local PIECES: { { name: string, turn: number, go: Vector2 } } = {
+	{ name = "tail", turn = 3, go = Vector2.new(144, 100) },
+	{ name = "wing", turn = 2, go = Vector2.new(-125, 154) },
+	{ name = "bonnet", turn = 0, go = Vector2.new(48, -328) },
+	{ name = "bumper", turn = 1, go = Vector2.new(-264, 115) },
+}
+-- Seconds: the whole round, when they start off and back, how long one is on its
+-- way, how far after each other; how the picture under them comes up (`under`:
+-- after they start, and as they are all but home). `float`: the little they rise
+-- and sink as they hang, in the same pixels, and how fast.
+local APART = { round = 9.4, out = 1.2, back = 6, way = 1.3, turn = 0.16, under = { 1.3, 7.5, 0.25 }, float = 9, rate = 1.5 }
 local DRIFT = {
 	{ row = 0, speed = 0.11, strong = 0.34 },
 	{ row = 1, speed = 0.17, strong = 0.24 },
@@ -57,7 +75,8 @@ local ENDS = NumberSequence.new({
 	NumberSequenceKeypoint.new(1, 1),
 })
 
--- The moment shown where nothing may move: the flame burning, the lamps on.
+-- The moment shown where nothing may move: the flame burning, the lamps on, the
+-- car whole.
 local STILL = 3
 
 local function burning(t: number): number
@@ -81,6 +100,12 @@ local function lit(t: number): number
 	end
 	local d = (k - LIT.up - LIT.on) / LIT.down
 	return 1 - d * d * (3 - 2 * d)
+end
+
+-- Slow off, quick between, slow on.
+local function glide(k: number): number
+	k = math.clamp(k, 0, 1)
+	return if k < 0.5 then 8 * k ^ 4 else 1 - 8 * (1 - k) ^ 4
 end
 
 -- `cut`: which of the pack's pictures ("banner", "panel", "card",
@@ -131,6 +156,30 @@ function PackLife.new(parent: Instance, id: string, cut: string, z: number): Lif
 		l.Size = UDim2.fromScale(1, 1)
 		lamplight = l
 	end
+	local apart = scene.apart
+	local under: ImageLabel? = nil
+	type Piece = { image: ImageLabel, home: Vector2, go: Vector2, turn: number }
+	local pieces: { Piece } = {}
+	local tall = 1 -- the cut's height in the photograph's pixels
+	if apart then
+		local u = Make.image(root, "Bare", apart.bare[cut], nil, 0.99)
+		u.Size = UDim2.fromScale(1, 1)
+		under = u
+		local f = apart.frame[cut]
+		tall = f[4]
+		for n, p in PIECES do
+			local sheet = apart.pieces[p.name]
+			local b = sheet.box
+			local i = Make.image(root, p.name, apart.parts)
+			i.ZIndex = 1 + n
+			i.ImageRectOffset = sheet.at
+			i.ImageRectSize = sheet.size
+			i.Size = UDim2.fromScale(b[3] / f[3], b[4] / f[4])
+			local home = Vector2.new((b[1] - f[1]) / f[3], (b[2] - f[2]) / f[4])
+			i.Position = UDim2.fromScale(home.X, home.Y)
+			table.insert(pieces, { image = i, home = home, go = Vector2.new(p.go.X / f[3], p.go.Y / f[4]), turn = p.turn })
+		end
+	end
 	local strips: { ImageLabel } = {}
 	if scene.at.drift then
 		for i, d in DRIFT do
@@ -146,7 +195,21 @@ function PackLife.new(parent: Instance, id: string, cut: string, z: number): Lif
 		end
 	end
 
-	-- (`dark`: seconds the lamps waited for their picture.)
+	-- (Off a car with nothing under it, or with one panel still to come, they
+	-- would leave a whole one behind.)
+	local function waits(): boolean
+		if lamplight and not lamplight.IsLoaded or under and not under.IsLoaded then
+			return true
+		end
+		for _, p in pieces do
+			if not p.image.IsLoaded then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- (`dark`: seconds it all waited for its pictures.)
 	local function draw(t: number, dark: number)
 		local fire = burning(t)
 		if fires[1] then
@@ -161,6 +224,19 @@ function PackLife.new(parent: Instance, id: string, cut: string, z: number): Lif
 			-- (Never quite clear: a picture nobody sees is not fetched.)
 			lamplight.ImageTransparency = math.min(1 - lit(t - dark), 0.99)
 		end
+		if under then
+			local k = math.max(t - dark, 0) % APART.round
+			local w = APART.under
+			local there = math.clamp((k - w[1]) / w[3], 0, 1) * (1 - math.clamp((k - w[2]) / w[3], 0, 1))
+			under.ImageTransparency = if under.IsLoaded then 1 - there else 0.99
+			for _, p in pieces do
+				local off = glide((k - APART.out - p.turn * APART.turn) / APART.way) * (1 - glide((k - APART.back - (#pieces - 1 - p.turn) * APART.turn) / APART.way))
+				local float = math.sin(t * APART.rate + p.turn) * APART.float / tall
+				-- (At home it is the picture's own: seen only while it is off.)
+				p.image.ImageTransparency = if off > 0 then 0 else 0.99
+				p.image.Position = UDim2.fromScale(p.home.X + p.go.X * off, p.home.Y + (p.go.Y + float) * off)
+			end
+		end
 		for i, s in strips do
 			s.ImageRectOffset = Vector2.new((-t * DRIFT[i].speed % 1) * STRIP, DRIFT[i].row * STRIP)
 		end
@@ -171,7 +247,7 @@ function PackLife.new(parent: Instance, id: string, cut: string, z: number): Lif
 			l.image.ImageTransparency = 1 - (s.low + (s.high - s.low) * k)
 		end
 	end
-	draw(STILL, 0)
+	draw(STILL, if apart then STILL else 0)
 
 	local link: RBXScriptConnection? = nil
 	local function stop()
@@ -202,7 +278,7 @@ function PackLife.new(parent: Instance, id: string, cut: string, z: number): Lif
 				local x = root.AbsolutePosition.X
 				if cam and x + root.AbsoluteSize.X > 0 and x < cam.ViewportSize.X then
 					local t = os.clock() - began
-					if lamplight and not lamplight.IsLoaded then
+					if waits() then
 						dark = t
 					end
 					draw(t, dark)

@@ -14,7 +14,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -87,18 +86,6 @@ local LOOKS: { [string]: Look } = {
 		shadow = { { 1.5, 1.25, 0.1 }, { 1.12, 1.04, 0 }, { 1.12, 1.04, 0.2 } },
 	},
 }
--- The packs' pictures (Components/PackCar): the page's, in the dunes' last light,
--- which comes low and warm from the sky's bright side; the shadow is the sand's
--- violet, wide and soft, with a dark one close under the floor.
-LOOKS.dusk = {
-	fov = 20,
-	from = LOOKS.page.from,
-	ambient = Color3.fromRGB(88, 72, 92),
-	light = Color3.fromRGB(252, 190, 156),
-	lightFrom = Vector3.new(0.3, -0.6, 0.66),
-	shine = true,
-	shadow = { { 1.9, 1.3, 0.35 }, { 1.3, 1.1, 0.1 }, { 1.12, 1.04, 0.1 } },
-}
 -- What a shining look's paint and glass mirror: the game's sunset sky, in the
 -- picture with the car. `dark`, `pale`: how much of it black and white paint
 -- show (at a white car's share a black one went grey); a paint with more shine
@@ -122,9 +109,6 @@ local GRILLE = { size = Vector3.new(0.92, 0.95, 0.3), back = 0.35, color = Color
 -- a pixel aside, and laid over one another in equal shares: across, up (in
 -- pixels), and how see-through that layer is.
 local LAYERS: { { number } } = { { 0, 0, 0 }, { 0.5, 0, 1 / 2 }, { 0, 0.5, 2 / 3 }, { 0.5, 0.5, 3 / 4 } }
--- Two of them do for the packs' pictures on a phone's fine screen: they change
--- while you look, and each look is a frame's work.
-local QUICK: { { number } } = { { 0, 0, 0 }, { 0.5, 0.5, 1 / 2 } }
 -- A piece smaller than this many pixels in its box is left out.
 local LEAST = 1.2
 -- Built this far under the camera, where nothing is seen.
@@ -373,8 +357,7 @@ local function lay(v: View, shot: Shot)
 	end
 	local ports: { ViewportFrame } = {}
 	local fov = 2 * math.deg(math.atan(tall / 2 * ROOM))
-	local layers: { { number } } = if look == LOOKS.dusk and UserInputService.TouchEnabled then QUICK else LAYERS
-	for i, layer in layers do
+	for i, layer in LAYERS do
 		local port = if i == 1 then first else first:Clone()
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = fov

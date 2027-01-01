@@ -3942,14 +3942,13 @@ than just that shine pass animation". So:
     parts back, the MODS card begins it again. At once, with no flight, under
     Reduce Motion. (The garage's own options have no such flight: "makes it too
     slow to cycle between options".)
-  - **In the store its pictures are drawn, not photographed**
-    (`Components/PackCar`): the real car by `UI/OwnCar`'s hand (its look `dusk`),
-    standing in the pack's dunes, which are two paintings with no car on them
-    (`Make.art.packPlace`). On the banner and the PASSES card it changes into
-    other mods every two seconds (`packs.mods.starter.reel`), one look fading
-    over the last; the opened panel and the small button stand still. Its car
-    and MODS cards are drawn the same way (`Prize.Thing.car`). A phone short of
-    memory keeps the painted Kabris.
+  - **In the store it is a photograph** (2027-01-01, of the Kabris drawn from the
+    real car in the dunes: "the main image for it should be an image, not a 3d
+    render. and it should like just like the corola lux looked"): the same place
+    and light, lamps on. Option 6a of the ones shown: its tail, wing, bonnet and
+    front bumper come off, hang and go back on ("make it liftoff but not fade").
+    Only the purchase's sheet, the reveal and the MODS tile still draw the real
+    car (`Components/PackCar.alone`, `UI/OwnCar`).
 - **What the shut banner says: four looks, the owner choosing** (2026-12-23, of
   the wheel over the button: "kind of squished next to the cycle words ... maybe
   there for the narrow one - we dont need the cycle can do a couple variations
@@ -3969,8 +3968,8 @@ than just that shine pass animation". So:
   down: no spray, no smoke, no glow painted on. Look at a new one closely:
   takes keep putting a real badge on the grille.
   Cut at the shape the store draws, not the file's (`SHOWN` in the script): the
-  banner is stretched to 3.70:1 and the open panel to 1.674:1. The Starter's
-  car is then drawn 6% taller on the shut banner (`TALLER`): true to its picture
+  banner is stretched to 3.70:1 and the open panel to 1.674:1. The Kamri Lux
+  was then drawn 6% taller on the shut banner (`TALLER`): true to its picture
   (measured on screen, within 1%) the owner still saw it squashed in a frame
   that low.
 - **The pictures live** ("they both just need to look better and more alive"),
@@ -3981,7 +3980,12 @@ than just that shine pass animation". So:
   the one with them off (`packScene.starter.lit`: head and tail lamps, the
   cabin, their light on the road), stays 7 s and goes down, and faint sand
   drifts over the road. (Grains off the tyre, flashing headlights and a
-  breathing sun were tried first and removed.) Still under Reduce Motion, at
+  breathing sun were tried first and removed.) The Kabris has `apart` instead:
+  the picture with the four panels off lies over the whole one, and each panel,
+  cut from the same photograph, moves over that, so nothing fades. The pictures
+  and their numbers come from `tools/concepts/packs8_cut.py game`; nothing inside
+  its `SAFE` box is ever stretched (the card's car was once drawn 1.74 times as
+  tall below its middle). Still under Reduce Motion, at
   rest off screen. Where each stands is `packScene.<id>.at`: check it after any
   recut.
 - **The Kamri Lux's cabin shows** ("the camry should show the interior"): tan

@@ -150,8 +150,15 @@ end
 function Packs.pictures(): { string }
 	local out: { string } = {}
 	for _, id in ShopConfig.packOrder do
-		local scene, place = Make.art.packScene[id], Make.art.packPlace[id]
-		local own: { string } = if scene then { scene.banner, scene.panel, scene.card, Make.art.packTab[id] } else { place.banner, place.panel }
+		local scene = Make.art.packScene[id]
+		local own: { string } = { scene.banner, scene.panel, scene.card, Make.art.packTab[id] }
+		local apart = scene.apart
+		if apart then
+			table.insert(own, apart.parts)
+			for _, image in apart.bare do
+				table.insert(own, image)
+			end
+		end
 		for _, image in own do
 			table.insert(out, image)
 		end

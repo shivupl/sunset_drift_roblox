@@ -4506,10 +4506,9 @@ Creator Dashboard: not listed in a live game).
 - **The mods show** (`GarageConfig.packs.mods.starter`): `spin` 15 degrees a
   second (a turn is 24 s), `after` the wait once the opening is done, `steps`
   each mod with the degrees it is on `from` and `to` (0 the nose, 90 the right
-  side, 180 the tail), `reel` the looks the store's pictures change into,
+  side, 180 the tail), 
   `face` the MODS card's. `packs.fly`: `outM` how far a panel goes, `seconds`
-  how long it takes, `stand` the body's drop and lift, `tint` a colour's. In the
-  store: `TURN` in `UI/Components/PackCar` (1.9 s a look, 0.55 s the fade).
+  how long it takes, `stand` the body's drop and lift, `tint` a colour's.
   Measured in Studio on the owner's Mac (2027-01-01, one car, two turns): 0.16 ms
   a frame at rest, 5 to 17 ms on the frame a part changes, about 5 ms a frame
   while the body moves (it was 7 to 10 before `CarKit.pose`, which moves the
@@ -4523,7 +4522,11 @@ Creator Dashboard: not listed in a live game).
   `Slides.EVERY` 9 s (5.5 before the names rolled).
 - **What moves on the packs' pictures** (`UI/Components/PackLife`): `BURN` the
   flame's seconds, `LAMP` its lights' strength, low and high; `LIT` the
-  Starter's lamps' seconds dark, coming up, on and going down; `DRIFT` the
+  Kamri Lux's lamps' seconds dark, coming up, on and going down; `APART` the
+  Kabris's panels (`round` 9.4 s from one going to the next, `out` when they set
+  off, `back` when they return, `way` 1.3 s the trip, `turn` between one and the
+  next, `float` how far they drift while they hang), `PIECES` how far each goes,
+  in the photograph's pixels; `DRIFT` the
   sand's strips (`strong` 0 takes it away, `speed` in widths a second).
 - **The showroom** is `GarageConfig.packs`: `opening` times the build (raise
   `look` to stay longer on each part), `shots` the camera for each part,

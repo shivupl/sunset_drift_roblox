@@ -27,7 +27,6 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Slides = require(UI:WaitForChild("Slides"))
 local Button = require(script.Parent:WaitForChild("Button"))
-local PackCar = require(script.Parent:WaitForChild("PackCar"))
 local PackLife = require(script.Parent:WaitForChild("PackLife"))
 local PackRoll = require(script.Parent:WaitForChild("PackRoll"))
 local PackType = require(script.Parent:WaitForChild("PackType"))
@@ -246,30 +245,20 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	foot.Position = footShut
 
 	local opened = false
-	type Living = { set: (on: boolean) -> () }
-	type Drawn = { art: ImageLabel, panel: ImageLabel, life: Living, wide: Living, words: Frame, roll: PackRoll.Roll?, told: Frame?, list: Frame }
+	type Drawn = { art: ImageLabel, panel: ImageLabel, life: PackLife.Life, wide: PackLife.Life, words: Frame, roll: PackRoll.Roll?, told: Frame?, list: Frame }
 	local drawn: { Drawn } = {}
 	local pad = h * K.pad
 	local look = LOOKS[props.look] or LOOKS.line
 	for i, s in props.slides do
-		local art: ImageLabel, panel: ImageLabel
+		local scene = Make.art.packScene[s.id]
+		local art = whole("Art_" .. s.id, scene.banner, 1)
+		local panel = panelLayer("Art_" .. s.id, scene.panel, 1)
 		-- What moves on it, on the banner and on the opened panel.
-		local life: Living, wide: Living
-		if PackCar.has(s.id) then
-			-- (The picture's own label holds the drawing and is the dusk behind it.)
-			art = whole("Art_" .. s.id, Make.art.todayBannerMask, 1, Theme.color.ground)
-			panel = panelLayer("Art_" .. s.id, Make.art.todaySetMask, 1, Theme.color.ground)
-			life, wide = PackCar.scene(art, s.id, "banner"), PackCar.scene(panel, s.id, "panel")
-		else
-			local scene = Make.art.packScene[s.id]
-			art = whole("Art_" .. s.id, scene.banner, 1)
-			panel = panelLayer("Art_" .. s.id, scene.panel, 1)
-			life = PackLife.new(card, s.id, "banner", 3)
-			local on = Make.frame(window, "Wide")
-			on.Size = UDim2.fromOffset(PW, PH)
-			on.ZIndex = 3
-			wide = PackLife.new(on, s.id, "panel", 1)
-		end
+		local life = PackLife.new(card, s.id, "banner", 3)
+		local on = Make.frame(window, "Wide")
+		on.Size = UDim2.fromOffset(PW, PH)
+		on.ZIndex = 3
+		local wide = PackLife.new(on, s.id, "panel", 1)
 		local words = Make.frame(root, "Words_" .. s.id)
 		words.Position = UDim2.fromOffset(dx, 0)
 		words.Size = UDim2.fromOffset(w, h)

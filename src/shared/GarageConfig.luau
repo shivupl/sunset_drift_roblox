@@ -789,7 +789,7 @@ GarageConfig.dealer = {
 --   sounds   what a part going on sounds like (GarageConfig.sounds); an
 --            exhaust or a flame revs the car instead
 export type ModStep = { id: string, name: string, from: number, to: number, set: { [string]: string }?, stance: { [string]: number }?, spot: Spot }
-export type ModShow = { name: string, spin: number, after: number, face: { [string]: string }, reel: { { set: { [string]: string }, stance: { [string]: number }? } }, steps: { ModStep } }
+export type ModShow = { name: string, spin: number, after: number, face: { [string]: string }, steps: { ModStep } }
 GarageConfig.packs = {
 	rooms = { starter = "packStarter", vip = "packVip" } :: { [string]: string },
 	framing = 0.9,
@@ -841,8 +841,6 @@ GarageConfig.packs = {
 	--   spin     degrees a second: a round is 24 s
 	--   after    seconds the finished car stands named before the show begins
 	--   face     what the car wears on the card's picture
-	--   reel     what it changes into in the store's pictures, one after the
-	--            other (UI/Components/PackCar; its nose is to the left there)
 	--   steps    in the order they are put on, a later one over an earlier: on
 	--            while the car faces `from` up to `to` (degrees, 0 the nose to
 	--            the eye, 90 its right side, 180 the tail, 270 its left), what it
@@ -859,11 +857,6 @@ GarageConfig.packs = {
 			spin = 15,
 			after = 1.6,
 			face = { misc_front = "on", front_bumper = "off", bonnet_finish = "satin black" },
-			reel = {
-				{ set = { bonnet_finish = "satin black", misc_front = "on", front_bumper = "off" } },
-				{ set = { misc_front = "on", front_bumper = "off", bonnet = "off", misc_engine = "on" } },
-				{ set = { misc_front = "on", front_bumper = "off", bonnet = "off", misc_engine = "on", fenders = "left off", misc_sides = "on" }, stance = { front = -70, rear = -70, camberFront = 8, camberRear = 8, widthFront = 20, widthRear = 20 } },
-			},
 			steps = {
 				{ id = "fender_left", name = "FENDER OFF", from = 283, to = 58, set = { fenders = "left off" }, spot = { aim = "box", box = { x = -0.95, y = 0.5, z = 0.62 } } },
 				{ id = "black", name = "BLACK BONNET", from = 308, to = 180, set = { bonnet_finish = "satin black" }, spot = { aim = "box", box = { x = -0.3, y = 0.6, z = 0.7 } } },

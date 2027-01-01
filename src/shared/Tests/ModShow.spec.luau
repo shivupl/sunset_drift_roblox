@@ -36,10 +36,6 @@ return function(t: T)
 			end
 		end
 		real(show.face, "the card")
-		for i, look in show.reel do
-			real(look.set, `the store's look {i}`)
-			t.ok(ModShow.word(carId, look.set, look.stance) ~= nil, `mods show: the store's look {i} is not the plain car`)
-		end
 		local ids: { [string]: boolean } = {}
 		for _, step in show.steps do
 			t.ok(ids[step.id] == nil, `mods show: {step.id} once`)
