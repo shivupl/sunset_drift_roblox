@@ -6111,8 +6111,14 @@ choosing from, or bring an earlier one back:
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").
 - `CarsLook` (the car menu): "stage" alone, the menu before the overhaul's
-  (`Screens/CarsStage.luau`). MY CARS is one settled layout since 2026-12-11;
-  every other value is ignored.
+  (`Screens/CarsStage.luau`). On a phone, "page" is the PC's page
+  (`Screens/CarsDesk.luau`) and anything else the ribbon, the default
+  (2027-01-02, the owner: "for mobile - put both the pc and mobile "my cars"
+  main HUD menu on it and let me cycle between them"). The LAYOUT chip left of
+  the cash walks the two; it is a phone's only and goes once one is picked.
+  The phone's page has sizes of its own (`PHONE`, `PHONE_PAGE` there): 732 of
+  the 844 reference pixels wide, its buttons 42 to 48 tall (the PC's, shrunk to
+  fit a 724 x 354 screen, came to about 26 px).
 - In Studio:
   - `StoreDayAhead`: a number, the shelf of that many days on, to see other
     kinds of drop.
@@ -6197,8 +6203,9 @@ The owner: "can u make me an admin pannel"; asked what and who, they picked give
 
 - **Who:** `AdminConfig` (`creator`: the game's creator when a user owns it, read from the game so no id is written; `studio`: anyone in Studio; `userIds`: more admins, empty). The server checks it on every action (`Shared.Admin.allowed`, server `AdminService`) and marks allowed players with the attribute `Admin`, which only shows the button. A group-owned game has no creator user: list the owner in `userIds` (the group-rank calls are deprecated and were left out).
 - **What:** `AdminAction` (action, target UserId?) runs `Shared.Admin.apply` in one durable write (`Economy.transact`): `addCash` / `setCash` (0 to 1,000,000,000, rounded down), `car` / `item` with `on` (taking an item also takes it off every car that wore it), `allCars` (starters are everyone's and skipped), `allItems` (not stock). Each change is printed as an `[Admin]` line on the server.
-- **LIGHT** (client `LightSlider`, 2026-12-25) beside ADMIN puts up a one-line bar: NOW, a rail, REAL, its number, and the other hour. In the top row on a PC, just under it on a screen narrower than 1,000. Away while a room or the case has the view, except the dealership: there the button stands level with ADMIN and the bar (narrower, no hour button, over the car's side) moves that room's own light, `DealerLight`. WORLD.md "The LIGHT slider".
-- **The panel** (client `AdminPanel`): ADMIN at the left edge below the middle (F2 on a keyboard). FOR cycles you and everyone in the server; their cash beside it. Tabs CASH (+10K, +100K, +1M, +10M, −10K, −100K; an amount box with ADD and SET TO), CARS and ITEMS (a chip per category) as lists with GIVE or TAKE per row, read off the target's own `Cash`, `Cars` and `Cosmetics` attributes. GIVE ALL is the page's one orange action; TAKE is outlined in the error red. Solid panel: at the usual 85% the welcome read through it. Scaled down to fit the screen.
+- **LIGHT** (client `LightSlider`, 2026-12-25) beside ADMIN on the pill puts up a one-line bar: NOW, a rail, REAL, its number, and the other hour. In the top row on a PC, just under it on a screen narrower than 1,000. Away while a room or the case has the view, except the dealership: there LIGHT stands alone, left of the cash, and the bar (narrower, no hour button, over the car's side) moves that room's own light, `DealerLight`. WORLD.md "The LIGHT slider".
+- **The pill** (client `TesterPill`, 2027-01-02; the owner: "find better placement and formatting for the light and admin buttons"): ADMIN and LIGHT are the two halves of one small dark pill (58 x 28 each, 44 tall to a finger) under the cash, far edges level; the half whose panel is up is light. They were two 72 x 44 blocks at the left edge, over the steering, MY CARS' ribbon and the garage's buttons. Away with the top row (every menu and sheet, CLEAR UI), in the garage, the packs' showroom and the case's opening. On a screen narrower than 1,000 the LIGHT bar hangs in the middle, clear of it.
+- **The panel** (client `AdminPanel`): ADMIN on the pill (F2 on a keyboard, anywhere). FOR cycles you and everyone in the server; their cash beside it. Tabs CASH (+10K, +100K, +1M, +10M, −10K, −100K; an amount box with ADD and SET TO), CARS and ITEMS (a chip per category) as lists with GIVE or TAKE per row, read off the target's own `Cash`, `Cars` and `Cosmetics` attributes. GIVE ALL is the page's one orange action; TAKE is outlined in the error red. Solid panel: at the usual 85% the welcome read through it. Scaled down to fit the screen.
 
 ## The player list on Tab (2026-12-28)
 

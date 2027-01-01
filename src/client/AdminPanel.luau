@@ -1,7 +1,7 @@
 --!strict
 -- The owner's admin panel (2026-12-19: "can u make me an admin pannel";
--- picked: give cash and items, only my account). An ADMIN button at the
--- left edge (and F2 on a keyboard) opens it, for players the server marks
+-- picked: give cash and items, only my account). ADMIN on the pill
+-- by the cash (TesterPill; F2 on a keyboard) opens it, for players the server marks
 -- with the attribute Admin (server AdminService, AdminConfig). Three tabs:
 --   CASH   add or take set amounts, or add / set any amount typed in
 --   CARS   give or take each car, or every car at once
@@ -20,6 +20,7 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local Make = require(script.Parent:WaitForChild("UI"):WaitForChild("Make"))
+local TesterPill = require(script.Parent:WaitForChild("TesterPill"))
 
 local AdminPanel = {}
 
@@ -67,29 +68,6 @@ function AdminPanel.start()
 	screen.IgnoreGuiInset = true
 	screen.DisplayOrder = 90 -- over the menus
 	screen.Enabled = false
-
-	-- The opener: a small block at the left edge, below the middle.
-	local open = button(screen, "Open", "ADMIN")
-	open.AnchorPoint = Vector2.new(0, 0.5)
-	open.Position = UDim2.new(0, 8, 0.62, 0)
-	open.Size = UDim2.fromOffset(72, Theme.minTarget)
-	open.BackgroundColor3 = Theme.color.block
-	open.BackgroundTransparency = Theme.alpha.block
-	Make.stroke(open, Theme.color.line, Theme.stroke.hair)
-	-- Higher while the dealership is open: on a phone it lay on the menu's
-	-- first tab (DealerMenu).
-	local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local function place()
-		open.Position = UDim2.new(0, 8, if pg:FindFirstChild("Dealer") then 0.5 else 0.62, 0)
-	end
-	for _, signal in { pg.ChildAdded, pg.ChildRemoved } do
-		signal:Connect(function(child: Instance)
-			if child.Name == "Dealer" then
-				place()
-			end
-		end)
-	end
-	place()
 
 	-- Solid: at the panel's usual 85% the menu behind read through it.
 	local panel = Make.frame(screen, "Panel", Theme.color.panel, 0)
@@ -425,17 +403,23 @@ function AdminPanel.start()
 		end)
 	end
 
+	-- The opener: its half of the pill by the cash (TesterPill).
+	local opener: TesterPill.Half? = nil
 	local function toggle(show: boolean?)
 		local want = if show == nil then not panel.Visible else show
 		panel.Visible = want
+		if opener then
+			opener.setLit(want)
+		end
 		if want then
 			watch()
 			refresh()
 		end
 	end
-	open.Activated:Connect(function()
+	local half = TesterPill.add("ADMIN", 1, false, function()
 		toggle()
 	end)
+	opener = half
 	close.Activated:Connect(function()
 		toggle(false)
 	end)
@@ -449,14 +433,11 @@ function AdminPanel.start()
 	local function allowed()
 		screen.Enabled = player:GetAttribute(ATTRIBUTE) == true
 		if not screen.Enabled then
-			panel.Visible = false
+			toggle(false)
 		end
+		half.setUp(screen.Enabled)
 	end
 	player:GetAttributeChangedSignal(ATTRIBUTE):Connect(allowed)
-	-- (Not over the packs' showroom, whose list runs down that side.)
-	player:GetAttributeChangedSignal("PackShowOpen"):Connect(function()
-		open.Visible = player:GetAttribute("PackShowOpen") ~= true
-	end)
 	allowed()
 	screen.Parent = player:WaitForChild("PlayerGui")
 end

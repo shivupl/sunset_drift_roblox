@@ -533,7 +533,7 @@ Branch `temp-light-slider`, 2026-12-25. The owner had dropped the realism pass
 curent lighting kind of thing, and the one u made at the 2 end". 0 is the game
 as it is, and the default for everybody; 1 is that pass.
 
-- **Who sees it:** a LIGHT button beside ADMIN, for the players the server
+- **Who sees it:** LIGHT beside ADMIN on the pill under the cash, for the players the server
   marks Admin and in Studio. It moves that player's own screen only and is not
   saved. The LocalPlayer attribute `LightMix` (0 to 1) is the same number.
 - **What slides:** the sun's place, strength and colour, exposure, shade, haze,

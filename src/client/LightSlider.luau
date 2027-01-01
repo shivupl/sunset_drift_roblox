@@ -1,6 +1,6 @@
 --!strict
--- The LIGHT slider's bar (Shared.LightMix): a LIGHT button beside ADMIN, for
--- the same players and in Studio, puts it up and away. One line in the top
+-- The LIGHT slider's bar (Shared.LightMix): LIGHT on the pill by the cash
+-- (TesterPill), for ADMIN's players and in Studio, puts it up and away. One line in the top
 -- row, between its buttons and the cash (a panel under the row stood over the
 -- horizon, which is what is being judged): NOW at one end, REAL at the other,
 -- felt as it moves, its number, and a button to the other hour on the same
@@ -24,16 +24,18 @@ local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 local Panel = require(UI:WaitForChild("Components"):WaitForChild("Panel"))
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local Sky = require(script.Parent:WaitForChild("Sky"))
+local TesterPill = require(script.Parent:WaitForChild("TesterPill"))
 local GarageView = require(script.Parent:WaitForChild("Garage"):WaitForChild("GarageView"))
 
 local LightSlider = {}
 
 -- Reference pixels. `middle`: the bar's middle, of the screen's width. A
 -- screen narrower than `narrow` (a phone) has no room for it between the
--- row's buttons and the cash, so there it hangs `under` the row. In the
+-- row's buttons and the cash, so there it hangs `under` the row, in the
+-- screen's middle (`middleNarrow`), clear of the pill under the cash. In the
 -- dealership its middle is `room`: between the title and the cash, over the
 -- car's side of the screen and clear of the list (`roomNarrow` on a phone).
-local S = { top = 8, under = 66, narrow = 1000, middle = 0.56, room = 0.42, roomNarrow = 0.36, height = 44, pad = 10, word = 34, rail = 6, track = 130, thumb = 20, value = 42, button = 78, press = 34, gap = 8, step = 0.01 }
+local S = { top = 8, under = 66, narrow = 1000, middle = 0.56, middleNarrow = 0.5, room = 0.42, roomNarrow = 0.36, height = 44, pad = 10, word = 34, rail = 6, track = 130, thumb = 20, value = 42, button = 78, press = 34, gap = 8, step = 0.01 }
 
 local player = Players.LocalPlayer
 
@@ -45,23 +47,6 @@ function LightSlider.start()
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.IgnoreGuiInset = true
 	screen.Enabled = false
-
-	-- The opener, on ADMIN's right.
-	local open = Instance.new("TextButton")
-	open.Name = "Open"
-	open.Text = "LIGHT"
-	open.FontFace = Theme.type.label.font
-	open.TextSize = Theme.type.label.size
-	open.TextColor3 = Theme.color.text
-	open.BackgroundColor3 = Theme.color.block
-	open.BackgroundTransparency = Theme.alpha.block
-	open.BorderSizePixel = 0
-	open.AnchorPoint = Vector2.new(0, 0.5)
-	open.Position = UDim2.new(0, 88, 0.62, 0)
-	open.Size = UDim2.fromOffset(72, Theme.minTarget)
-	Make.corner(open, Theme.radius.sm)
-	Make.stroke(open, Theme.color.line, Theme.stroke.hair)
-	open.Parent = screen
 
 	local root = Make.frame(screen, "Root")
 	local rootScale = Make.scale(root)
@@ -76,7 +61,7 @@ function LightSlider.start()
 		rootScale.Scale = s
 		root.Size = UDim2.fromScale(1 / s, 1 / s)
 		local narrow = camera ~= nil and camera.ViewportSize.X < S.narrow
-		panel.Position = UDim2.new(if not inRoom then S.middle elseif narrow then S.roomNarrow else S.room, 0, 0, if narrow then S.under else S.top)
+		panel.Position = UDim2.new(if inRoom then (if narrow then S.roomNarrow else S.room) elseif narrow then S.middleNarrow else S.middle, 0, 0, if narrow then S.under else S.top)
 	end
 	fit()
 	local camera = workspace.CurrentCamera
@@ -176,8 +161,10 @@ function LightSlider.start()
 		end
 	end)
 
-	open.Activated:Connect(function()
+	local opener: TesterPill.Half
+	opener = TesterPill.add("LIGHT", 2, true, function()
 		panel.Visible = not panel.Visible
+		opener.setLit(panel.Visible)
 	end)
 	-- For the players the server marks Admin and in Studio; away while a room
 	-- without a slider has the view (the garage's, a pack's, the case's).
@@ -190,11 +177,11 @@ function LightSlider.start()
 		other.root.Visible = not inRoom
 		panel.Size = UDim2.fromOffset(if inRoom then wide - S.button - S.gap else wide, S.height)
 		held = nil
-		-- Beside ADMIN, which stands higher in the dealership (AdminPanel).
-		open.Position = UDim2.new(0, 88, if inRoom then 0.5 else 0.62, 0)
 		fit()
 		draw()
-		screen.Enabled = (player:GetAttribute("Admin") == true or RunService:IsStudio()) and not room
+		local who = player:GetAttribute("Admin") == true or RunService:IsStudio()
+		screen.Enabled = who and not room
+		opener.setUp(who)
 	end
 	for _, name in { "Admin", "GarageOpen", "PackShowOpen", "CameraHeld" } do
 		player:GetAttributeChangedSignal(name):Connect(allowed)
