@@ -80,8 +80,6 @@ export type Card = {
 -- The card measured off the concept (cars_polish_G: a card 285 x 150 with
 -- its lean), as shares of its height.
 local K = {
-	name = 30 / 150, -- the name's size
-	line = 128 / 150, -- the middle of the line the name and the price stand on
 	word = 22 / 150, -- the price's size
 	coin = 19 / 150,
 	use = 20 / 150, -- IN USE's size
@@ -100,16 +98,20 @@ local K = {
 	ownFoot = 0.67,
 	pad = 9 / 150, -- from the slanted side to the words
 }
--- A phone's: the car as large as the card takes over its name (the owner,
--- 2027-01-02: "the car previews look horrible on phone": at K's a car was 77 of
--- a card's 133 points, half of it empty). A tall car is held by `high`, of the
--- card's height; `ownX`, its middle across the card, is off to the near side:
--- at 0.76 wide in the middle its roof ran under IN USE.
-local TOUCH = { ownW = 0.7, high = 0.58, ownX = 0.44, ownFoot = 0.72 }
+-- A phone's: the car as large as the card takes between IN USE and the name
+-- (the owner, 2027-01-02: "the car previews look horrible on phone": at K's a car
+-- was 77 of a card's 133 points, half of it empty), held by `high`, of the card's
+-- height, and in the middle of it, on the pool's light ("move the cars a bit to
+-- the right by a bit in the boxes so that they are better centered"; first 0.44
+-- across, 0.58 high, on 0.72, which cleared IN USE by standing aside). `name`,
+-- `line`, `pad`: as DESK's; at K's the first letter stood on the card's outline
+-- and the name against the tyres.
+local TOUCH = { ownW = 0.7, high = 0.54, ownX = 0.5, ownFoot = 0.735, name = 27 / 150, line = 129 / 150, pad = 14 / 150 }
 -- A PC's name (the owner, 2026-12-17, of MY CARS on a PC: "review every
 -- element"): at a phone's measures its first letter stood on the card's
 -- slanted outline and its foot near the card's, and it was as big as the
--- picked car's name on the bar over it. `name`, `line` as K's; `pad`: from
+-- picked car's name on the bar over it. `name`: its size; `line`: the middle of the line it and
+-- the price stand on; `pad`: from
 -- the slanted side to the name alone.
 local DESK = { name = 25 / 150, line = 124 / 150, pad = 17 / 150 }
 -- The pane: a panel's dark violet, a little see-through so the road shows
@@ -306,9 +308,10 @@ function CarCard.new(parent: Instance?, props: Props): Card
 
 	-- The foot's line: the name from the near side, the price from the far.
 	local desk = props.desk == true
-	local lineY = px(if desk then DESK.line else K.line)
-	local nameS = math.max(12, px(if desk then DESK.name else K.name))
-	local namePad = if desk then px(DESK.pad) else pad
+	local foot = if desk then DESK else TOUCH
+	local lineY = px(foot.line)
+	local nameS = math.max(12, px(foot.name))
+	local namePad = px(foot.pad)
 	local nearIn = leftAt(lineY + nameS / 2) + (if rtl then pad else namePad)
 	local farIn = rightAt(lineY + nameS / 2) + (if rtl then namePad else pad)
 	local name = Make.text(root, "Name", string.upper(props.name), Theme.type.title)

@@ -161,15 +161,6 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 		return out
 	end
 
-	local function anyForSale(): boolean
-		for _, c in list() do
-			if not mine(c.id) then
-				return true
-			end
-		end
-		return false
-	end
-
 	-- The + card: the dealership takes the screen and closes the menu as it
 	-- opens.
 	local function toDealer()
@@ -273,22 +264,21 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 					})
 				end
 			end
-			-- Last on MY CARS, whatever the filter: the way to the cars for
-			-- sale (none once every car is owned).
-			if anyForSale() then
-				table.insert(out, {
-					key = CarsScreen.PLUS,
-					slot = nil,
-					name = Loc.t("cars.dealer", nil, "DEALERSHIP"),
-					price = 0,
-					rare = false,
-					shape = "car",
-					fades = false,
-					draw = function(_tile: Frame) end,
-					image = nil,
-					chip = nil,
-				})
-			end
+			-- Last on MY CARS, whatever the filter: the way to the dealership,
+			-- also for one who owns every car (until 2027-01-02 it went then, and
+			-- the button with it; the owner: "also add the dealership button back?").
+			table.insert(out, {
+				key = CarsScreen.PLUS,
+				slot = nil,
+				name = Loc.t("cars.dealer", nil, "DEALERSHIP"),
+				price = 0,
+				rare = false,
+				shape = "car",
+				fades = false,
+				draw = function(_tile: Frame) end,
+				image = nil,
+				chip = nil,
+			})
 			return out
 		end,
 		stateOf = function(e: Types.Entry): Types.EntryState

@@ -11,6 +11,13 @@
 -- opened again shows it at once. A look saved while a picture is up redraws
 -- it. The painting stays until the car can be drawn whole, and for good on a
 -- phone short of memory (Ahead.short) or if the car cannot be built.
+--
+-- Not on MY CARS off the HUD (LOOKS' `waits`; the owner, 2027-01-02: "when i
+-- click the other boxes it goes back to showing the other images instead of
+-- these accurate renders"): there the small donut turns until the car is drawn,
+-- the painting comes only if it cannot be, and memory does not stop it (your own
+-- cars' meshes are fetched whatever the memory, AheadPlan). And your cars'
+-- pictures are taken before the menu is opened (`ahead`).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -30,6 +37,7 @@ local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 
 local Client = script.Parent.Parent
+local BusyDonut = require(Client:WaitForChild("BusyDonut"))
 local Ahead = require(Client:WaitForChild("Ahead"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local CarKit = require(Client:WaitForChild("CarKit"))
@@ -55,6 +63,8 @@ export type Look = {
 	-- How far aside the LAYERS are drawn and the smallest piece kept (LEAST), as a
 	-- share of what those say; nil: all of it.
 	fine: number?,
+	-- The donut while it is made, not the painting.
+	waits: boolean?,
 }
 local LOOKS: { [string]: Look } = {
 	-- The garage's cards and its MY CARS button: as the paintings have the car
@@ -87,6 +97,7 @@ local LOOKS: { [string]: Look } = {
 		lightFrom = Vector3.new(0.12, -0.8, 0.6),
 		shine = true,
 		shadow = { { 1.5, 1.25, 0.1 }, { 1.12, 1.04, 0 }, { 1.12, 1.04, 0.2 } },
+		waits = true,
 	},
 }
 -- A phone's ribbon: the page's car, drawn finer. Sizes here are points, and a
@@ -125,15 +136,26 @@ local UNDER = 160
 -- How long after a look is saved its picture is taken again: the car's own
 -- attribute and the profile's come a moment apart.
 local SETTLE = 0.25
+-- The donut: shown after this long (a quick one never flickers), and given up
+-- for the painting after this long (18 cars seen at once took 17 s, one by one).
+-- `foot`: on a phone it stands in this much over the box's foot, pixels: the
+-- picked car's box rises out of its bar, and its middle is the bar's edge.
+local WAIT = { after = 0.25, most = 30, foot = 44 }
+-- How often a picture taken ahead is tried when the car is short of a mesh.
+local TRIES = 3
+-- How see-through a picture is until all of it can be drawn (at 1 the engine
+-- draws nothing, so it would fetch nothing).
+local UNSEEN = 0.999
 
 type Shot = { key: string, port: ViewportFrame, points: { Vector3 } }
-type View = { carId: string, look: Look, box: GuiObject, list: ScrollingFrame?, key: string, ports: { ViewportFrame }, shadows: { ImageLabel }, shown: (on: boolean) -> () }
+type View = { carId: string, look: Look, box: GuiObject, list: ScrollingFrame?, key: string, ports: { ViewportFrame }, shadows: { ImageLabel }, shown: (on: boolean) -> (), settle: (() -> ())?, up: boolean? }
 
 local kept: { [string]: Shot } = {} -- by car
 local views: { [GuiObject]: View } = {}
 local queue: { string } = {}
 local running = false
 local later: { [string]: boolean } = {} -- cars short of a mesh, asked for again
+local early: { [string]: number } = {} -- cars taken ahead: tries left
 
 -- A pack's car as it comes, not yours as you have it: "pack:starter", or
 -- "pack:starter:F1" with those body mods on (OwnCar.pack). Drawn by the same
@@ -311,6 +333,66 @@ local function take(id: string, key: string): Shot?
 	return { key = key, port = p, points = points }
 end
 
+-- Whether a box is on the screen, or no further off in its list than one
+-- list's length.
+local function inSight(v: View): boolean
+	local list = v.list
+	if not list then
+		return true
+	end
+	local lo, hi = list.AbsolutePosition - list.AbsoluteWindowSize, list.AbsolutePosition + list.AbsoluteWindowSize * 2
+	local a, b = v.box.AbsolutePosition, v.box.AbsolutePosition + v.box.AbsoluteSize
+	return b.X > lo.X and a.X < hi.X and b.Y > lo.Y and a.Y < hi.Y
+end
+
+-- Whether the same picture already stands in another box on the screen (the card
+-- that was tapped): then all of it can be drawn.
+local function standing(v: View, key: string): boolean
+	for _, o in views do
+		if o ~= v and o.up and o.carId == v.carId and o.key == key and inSight(o) then
+			return true
+		end
+	end
+	return false
+end
+
+-- The donut in a box whose car is not drawn yet, in the painting's place.
+local function await(v: View)
+	local place = Make.frame(v.box, "Wait")
+	place.Size = UDim2.fromScale(1, 1)
+	place.ZIndex = 8
+	if v.look == LOOKS.phone then
+		place.AnchorPoint = Vector2.new(0, 1)
+		place.Position = UDim2.fromScale(0, 1)
+		place.Size = UDim2.new(1, 0, 0, WAIT.foot)
+	end
+	local began = os.clock()
+	local draw: ((t: number, a: number) -> ())? = nil
+	local step: RBXScriptConnection? = nil
+	local function settle()
+		v.settle = nil
+		if step then
+			step:Disconnect()
+		end
+		place:Destroy()
+	end
+	v.settle = settle
+	v.shown(true)
+	step = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - began
+		if views[v.box] ~= v then
+			settle()
+		elseif t > WAIT.most then
+			settle()
+			v.shown(false)
+		elseif t > WAIT.after then
+			local d = draw or BusyDonut.build(place, true)
+			draw = d
+			d(t, math.min(1, (t - WAIT.after) / 0.15))
+		end
+	end)
+end
+
 -- Lays a shot in its box: the car as large as the box holds, standing on the
 -- box's foot in the middle.
 local function lay(v: View, shot: Shot)
@@ -364,6 +446,11 @@ local function lay(v: View, shot: Shot)
 	if look.shine then
 		skyOf().Parent = first
 	end
+	-- Seen once all of it can be drawn: the engine lets go of meshes nothing on the
+	-- screen uses, and a picture made a minute before its menu opened came in piece
+	-- by piece (2027-01-02; a copy kept on the screen, all but clear, did not hold
+	-- them).
+	local unready = look.waits == true and not standing(v, shot.key)
 	local ports: { ViewportFrame } = {}
 	local fov = 2 * math.deg(math.atan(tall / 2 * ROOM))
 	for i, layer in LAYERS do
@@ -373,7 +460,7 @@ local function lay(v: View, shot: Shot)
 		cam.CFrame = at * CFrame.Angles(layer[2] * pixel, layer[1] * pixel, 0)
 		cam.Parent = port
 		port.CurrentCamera = cam
-		port.ImageTransparency = layer[3]
+		port.ImageTransparency = if unready then UNSEEN else layer[3]
 		port.AnchorPoint = Vector2.new(0.5, 0.5)
 		port.Position = UDim2.fromScale(0.5, 0.5)
 		port.Size = UDim2.fromScale(ROOM, ROOM)
@@ -401,34 +488,53 @@ local function lay(v: View, shot: Shot)
 		shadow.Position = UDim2.fromScale(0.5 + middle.X / aspect, 0.5 + middle.Y)
 		shadow.Size = UDim2.fromScale(2 * long.Magnitude / aspect, 2 * short.Magnitude)
 		shadow.Rotation = math.deg(math.atan2(long.Y, long.X))
+		shadow.Visible = not unready
 		table.insert(shadows, shadow)
 	end
 	for _, port in ports do
 		port.Parent = box
 	end
 	v.ports, v.shadows, v.key = ports, shadows, shot.key
-	for _, port in old do
-		port:Destroy()
+	local function reveal()
+		for _, port in old do
+			port:Destroy()
+		end
+		for _, shadow in oldShadows do
+			shadow:Destroy()
+		end
+		if v.ports ~= ports or views[box] ~= v then
+			return
+		end
+		for i, port in ports do
+			port.ImageTransparency = LAYERS[i][3]
+		end
+		for _, shadow in shadows do
+			shadow.Visible = true
+		end
+		local settle = v.settle
+		if settle then
+			settle()
+		end
+		v.up = true
+		v.shown(true)
 	end
-	for _, shadow in oldShadows do
-		shadow:Destroy()
+	if not unready then
+		reveal()
+		return
 	end
-	v.shown(true)
-end
-
--- Whether a box is on the screen, or no further off in its list than one
--- list's length.
-local function inSight(v: View): boolean
-	local list = v.list
-	if not list then
-		return true
+	if #old == 0 and not v.settle then
+		await(v)
 	end
-	local lo, hi = list.AbsolutePosition - list.AbsoluteWindowSize, list.AbsolutePosition + list.AbsoluteWindowSize * 2
-	local a, b = v.box.AbsolutePosition, v.box.AbsolutePosition + v.box.AbsoluteSize
-	return b.X > lo.X and a.X < hi.X and b.Y > lo.Y and a.Y < hi.Y
+	task.spawn(function()
+		Ahead.ready(first:GetChildren(), PreloadConfig.pictureSeconds)
+		reveal()
+	end)
 end
 
 local function wanted(carId: string): boolean
+	if early[carId] then
+		return true
+	end
 	for _, v in views do
 		if v.carId == carId and v.box:IsDescendantOf(game) and inSight(v) then
 			return true
@@ -451,6 +557,12 @@ local function work()
 				local key = keyOf(carId)
 				local have = kept[carId]
 				if (not have or have.key ~= key) and not whole(carId) then
+					local left = early[carId] or 0
+					if left > 1 then
+						early[carId] = left - 1
+					else
+						early[carId] = nil
+					end
 					-- (The painting stays up; the others need not wait for it.)
 					if not later[carId] then
 						later[carId] = true
@@ -468,6 +580,9 @@ local function work()
 						kept[carId] = shot
 						have = shot
 					end
+					early[carId] = nil
+				else
+					early[carId] = nil
 				end
 				if have and have.key == key then
 					for _, v in views do
@@ -511,11 +626,13 @@ function OwnCar.draw(box: GuiObject, carId: string, shown: (on: boolean) -> (), 
 		return
 	end
 	OwnCar.clear(box)
-	if Ahead.short() then
+	local how = LOOKS[look or "garage"]
+	local have = kept[carId]
+	if not have and not how.waits and Ahead.short() then
 		return
 	end
 	local list = box:FindFirstAncestorOfClass("ScrollingFrame")
-	local v: View = { carId = carId, look = LOOKS[look or "garage"], box = box, list = list, key = "?", ports = {}, shadows = {}, shown = shown }
+	local v: View = { carId = carId, look = how, box = box, list = list, key = "?", ports = {}, shadows = {}, shown = shown }
 	views[box] = v
 	local moved: RBXScriptConnection? = nil
 	if list then
@@ -534,10 +651,13 @@ function OwnCar.draw(box: GuiObject, carId: string, shown: (on: boolean) -> (), 
 			views[box] = nil
 		end
 	end)
-	local have = kept[carId]
-	if have and have.key == keyOf(carId) and box.AbsoluteSize.Y > 1 then
+	-- (One taken before its look last changed stands there until the new one is.)
+	if have and box.AbsoluteSize.Y > 1 then
 		lay(v, have)
-	else
+	elseif how.waits then
+		await(v)
+	end
+	if v.key ~= keyOf(carId) then
 		-- (A card is sized after it asks for its picture.)
 		task.defer(ask, carId, list == nil)
 	end
@@ -550,6 +670,10 @@ function OwnCar.clear(box: GuiObject)
 		return
 	end
 	views[box] = nil
+	local settle = v.settle
+	if settle then
+		settle()
+	end
 	for _, port in v.ports do
 		port:Destroy()
 	end
@@ -557,6 +681,20 @@ function OwnCar.clear(box: GuiObject)
 		shadow:Destroy()
 	end
 	v.shown(false)
+end
+
+-- Takes a car's picture before a box asks for it; yields until it is there, or
+-- cannot be.
+function OwnCar.ahead(carId: string)
+	local have = kept[carId]
+	if have and have.key == keyOf(carId) then
+		return
+	end
+	early[carId] = TRIES
+	ask(carId)
+	while early[carId] do
+		task.wait(0.1)
+	end
 end
 
 -- A look saved: the pictures up are taken again if theirs is another now.

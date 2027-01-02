@@ -23,6 +23,7 @@ local Packs = require(Client:WaitForChild("Menu"):WaitForChild("Packs"))
 local GarageInterior = require(Client:WaitForChild("Garage"):WaitForChild("GarageInterior"))
 local ModsPlay = require(Client:WaitForChild("Garage"):WaitForChild("ModsPlay"))
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
+local OwnCar = require(Client:WaitForChild("UI"):WaitForChild("OwnCar"))
 local CaseFace = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("CaseFace"))
 local ClassMark = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ClassMark"))
 
@@ -60,6 +61,27 @@ local function painted(): { string }
 		end
 	end
 	return out
+end
+
+local function driving(): boolean
+	local character = player.Character
+	local root = character and character.PrimaryPart
+	return root ~= nil and root.AssemblyLinearVelocity.Magnitude > PreloadConfig.stillSpeed
+end
+
+-- The pictures of the player's own cars on MY CARS, before they are asked for
+-- (the owner, 2027-01-02: "when i click the other boxes it goes back to showing
+-- the other images": each was made when its card was first seen, a second or two
+-- a car). `on`: asked before each car, may wait, false to stop.
+local function ownPictures(on: () -> boolean)
+	for _, id in Dealer.order() do
+		if Shop.ownsCar(string.split(tostring(player:GetAttribute("Cars") or ""), ","), id) then
+			if not on() then
+				return
+			end
+			OwnCar.ahead(id)
+		end
+	end
 end
 
 local function plan(): { Ahead.Job }
@@ -111,6 +133,21 @@ local function plan(): { Ahead.Job }
 	for _, job in out do
 		job.first = true
 	end
+	-- (Not sooner: with the world still being built round you one frame was 6.6 s.)
+	table.insert(out, {
+		id = "own pictures",
+		spare = true,
+		run = function(go)
+			ownPictures(function(): boolean
+				-- Building a car takes a frame too long now and then (188 ms in
+				-- Studio): not while you drive.
+				while driving() or not go() do
+					task.wait(0.1)
+				end
+				return true
+			end)
+		end,
+	})
 	local order = Dealer.order()
 	local first = Dealer.first()
 	if first then
@@ -168,6 +205,12 @@ local function hint(now: string?)
 		end
 	else
 		Ahead.hold(dealerRoom())
+		-- (Those bought since, and those the strip has not come to yet.)
+		if not Ahead.short() then
+			task.spawn(ownPictures, function(): boolean
+				return group == now
+			end)
+		end
 		local first = Dealer.first()
 		if first then
 			cars[1] = first

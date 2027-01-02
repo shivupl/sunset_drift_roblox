@@ -2400,7 +2400,8 @@ pane, of a card).
   generate some concepts"). The menu showed all eleven cars, owned or not.
   Now it opens on MY CARS (the title's words; the Arabic is the garage
   tile's): the strip holds the cars you own and, last, a + card named
-  DEALERSHIP (`CarCard`'s `plus`; none once every car is owned). The + opens
+  DEALERSHIP (`CarCard`'s `plus`; always there since 2027-01-02: it and the button went once
+  every car was owned). The + opens
   the cars you do not own, under the title DEALERSHIP, each with its price,
   BUY behind the confirm sheet exactly as before; the title's ‹ goes from
   there back to MY CARS, and from MY CARS out of the menu. The menu always
@@ -6244,13 +6245,16 @@ for sale (the dealership) keep their paintings.
 - **A phone's ribbon** (2027-01-02, the owner: "the car previews look horrible on
   phone"). The picture had been fitted in the bar's own height, where the painting
   before it had stood out over the bar. Now its box is a share of the room's width
-  (`OWN_TOUCH`, `Menu/Cars.luau`), and a card's car is larger and off to the near
-  side, clear of IN USE (`TOUCH`, `CarCard.luau`). At 874 x 402:
+  (`OWN_TOUCH`, `Menu/Cars.luau`), and a card's car is larger (`TOUCH`,
+  `CarCard.luau`): in the card's middle, between IN USE and the name ("move the
+  cars a bit to the right by a bit in the boxes so that they are better centered";
+  first it stood aside, 0.44 across), the name a little smaller and off the card's
+  outline. At 874 x 402:
 
   | | Before | After |
   |---|---|---|
   | The picked car's box | 170 x 35 | 166 x 76 |
-  | A card's car's box (card 133 x 73) | 77 x 44 | 93 x 42 |
+  | A card's car's box (card 133 x 73) | 77 x 44 | 93 x 39 |
 
   Its look is `phone`: `page`, with the four layers a third of a point aside and
   not half (`fine`), one pixel of a phone with three to a point. That last part is
@@ -6265,8 +6269,21 @@ for sale (the dealership) keep their paintings.
   "make them a bit smaller and move them down a tiny bit": 0.88 of that, a little lower). An angle
   turned further to you was tried there and turned down ("keep the angle as it was
   before just improve it visually").
-- Until it is ready the painting shows (`Make.painted` is still needed for a new
-  car), and for good on a phone short of memory (`Ahead.short`).
+- **Never the painting on MY CARS off the HUD** (`waits` in `LOOKS`; 2027-01-02, the
+  owner: "when i click the other boxes it goes back to showing the other images
+  instead of these accurate renders"). Each picture was made when its card was first
+  seen, 1 to 2 s a car, and a phone over `touchMemoryMb` made none for a new pick.
+  Now `AheadPlan` makes your cars' pictures after the first jobs (from 50 s into a
+  join, about 1.2 s a car, only while you stand still: worst frame 235 ms in
+  Studio) and the rest when the menu opens; one not ready shows the small donut, for
+  30 s at most; a car whose look changed keeps its last picture until the new one
+  is made; and memory stops only the making ahead. A picture is shown once all its
+  meshes can be drawn: the engine lets go of them about a minute after nothing uses
+  them. Opened with eight cars ready: all up in 0.4 s, and a tap changes the car at
+  once. Opened with none ready: about a second a car.
+- Elsewhere (the garage, the packs) the painting shows until it is ready
+  (`Make.painted` is still needed for a new car), and for good on a phone short of
+  memory (`Ahead.short`).
 - **Edges:** the engine draws a ViewportFrame with no smoothing, which at a
   card's 65 pixels is most of the picture. It is drawn four times, each half a
   pixel aside and laid over at 1, 1/2, 1/3 and 1/4 (`LAYERS`). Pieces under

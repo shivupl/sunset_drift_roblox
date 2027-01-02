@@ -68,6 +68,9 @@ PreloadConfig.warmSeconds = 1.5
 -- longer, since nobody waits for it (at 1.5 s a truck was drawn with two of
 -- them still boxes, 2026-12-28).
 PreloadConfig.pictureSeconds = 6
+-- Those taken before MY CARS is opened (client AheadPlan) wait while you move
+-- faster than this, studs a second.
+PreloadConfig.stillSpeed = 8
 -- How far behind the camera that is, studs (about where the turntable is
 -- from the eye: the engine readies a mesh and its texture as finely as the
 -- distance asks for), and how many pieces go into the

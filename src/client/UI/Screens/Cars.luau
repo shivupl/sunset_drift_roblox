@@ -895,7 +895,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		note.Text = n or ""
 		note.Visible = n ~= nil
 		local chosen: Shown? = nil
-		-- DEALERSHIP, while there are cars for sale (the + entry).
+		-- DEALERSHIP (the + entry).
 		local dealerOn = false
 		for _, e in ctx.entries() do
 			if e.key == Cars.PLUS then
