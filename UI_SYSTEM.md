@@ -6325,10 +6325,31 @@ cool/asthetic".
 
 There was none of ours: Roblox's went as soon as the place was there, and the
 old cover stood only while the server was building. Now `src/first/Loading`
-(ReplicatedFirst) draws it before anything else has arrived: TODAY's painting
-of the Kamri sliding at dusk over the whole screen with one slow push in,
-HAJWALA هجولة on the dark road, and the progress as two tyre marks swinging
-across it. No bar, no percentage, no tips. Reduce Motion stops the push.
+(ReplicatedFirst) draws it before anything else has arrived. No percentage, no
+tips. Of eight concepts the owner took two ("implement 2 and 8 in game"), and a
+join shows one of them by chance (`LoadingConfig.looks`):
+
+- **Last light** (`Looks/LastLight`): the road to Riyadh at sunset. The sun goes
+  down between the two towers as things come in; the same road after dark comes
+  up over it, lamps and windows lit, and that is what fades to the game.
+- **Old clip** (`Looks/OldClip`): a 2007 camcorder finds a tiny white car across
+  the desert, zooms, loses focus, and has it close and sideways. Its own zoom bar
+  (W to T) is the progress. The focus is a small blurred copy of each shot fading
+  over it: the engine has no blur for images.
+- **Painting** (`Looks/Painting`): the first screen, TODAY's painting with the
+  progress as two tyre marks. Kept, not shown.
+
+`Show` is the sheet a look is drawn on, `Kit` what they share; `init.client` only
+decides when it ends. Only the look being shown has its pictures fetched. Each
+new look has a pace of its own (5 s), so a stalled step does not stop the sun;
+once everything is in, what is left of it plays out in `finish` (1.5 s for all of
+it). Reduce Motion: no sinking sun, no hand shake, no zoom; the fades stay.
+
+- **To see them again without joining:** ADMIN's LAST LIGHT and OLD CLIP buttons
+  play one over the game (also on a phone). In Studio a join shows the one named
+  in the attribute `LoadingLook` on the script `ReplicatedFirst.Loading` (Edit,
+  before Play). On ReplicatedStorage or the ReplicatedFirst service itself it is
+  read too early and comes back nil.
 
 - `Gate` is the module the screen and the game share. `LoadCover.mark(id)`
   says a step is done, `LoadCover.whenLifted(fn)` runs fn as it lifts: the
@@ -6367,3 +6388,6 @@ across it. No bar, no percentage, no tips. Reduce Motion stops the push.
 
   With none of our scripts in the place Studio drew its first frame after 4.6 s
   that day, so the lift there is mostly Studio's. Not measured on a phone.
+  With the two new looks seven runs lifted at 5.6, 6.4, 7.2, 7.2, 8.1, 9.7 and
+  11.7 s; in the last two the first frame came only at 7.8 and 8.3 s. The
+  ending adds up to 1.5 s after that, and the fade 0.6.

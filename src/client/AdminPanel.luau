@@ -6,11 +6,14 @@
 --   CASH   add or take set amounts, or add / set any amount typed in
 --   CARS   give or take each car, or every car at once
 --   ITEMS  give or take each paint, finish, rim and the rest, or all
+-- Beside the tabs, one button for each loading screen plays it over the game
+-- (2027-01-02, ReplicatedFirst Loading.Show): a join shows only one of them.
 -- FOR at the top picks whose profile: you, or anyone in this server. Every
 -- change is the server's, in one durable write; what is owned is read off
 -- the target's own attributes (Cash, Cars, Cosmetics), so the panel shows
 -- what really landed.
 local Players = game:GetService("Players")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -415,6 +418,21 @@ function AdminPanel.start()
 			watch()
 			refresh()
 		end
+	end
+	for i, look in { { "LastLight", "LAST LIGHT" }, { "OldClip", "OLD CLIP" } } do
+		local b = button(panel, look[1], look[2])
+		b.AnchorPoint = Vector2.new(1, 0)
+		b.Position = UDim2.new(1, (i - 2) * 124, 0, 40)
+		b.Size = UDim2.fromOffset(116, 32)
+		b.Activated:Connect(function()
+			local loading = ReplicatedFirst:FindFirstChild("Loading")
+			local show = loading and loading:FindFirstChild("Show")
+			if show then
+				toggle(false)
+				local Show = require(show :: any) :: any
+				Show.replay(look[1])
+			end
+		end)
 	end
 	local half = TesterPill.add("ADMIN", 1, false, function()
 		toggle()

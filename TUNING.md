@@ -1759,9 +1759,17 @@ How the world build is ordered against the join (WorldConfig `build`, `World/ini
 | early | Pictures it fetches from its first moment: the car pick's road and cars. |
 | seen, frame, seenBy | It was really drawn this long (1.6) before it lifts, a frozen frame counting as `frame` at most; not waited for past `seenBy` (5). |
 | longest | It lifts after this, finished or not (20). |
-| steps | What it waits for and the share of the marks each lays. |
-| push, pushSeconds | The slow push towards the car. 0 is still. |
-| marks | The tyre marks: where, how far they swing, how many swings, how thick. |
+| steps | What it waits for and the share of the way each is. |
+| looks | Which screens a join picks from by chance: `LastLight`, `OldClip`, and the earlier `Painting`. One name is that one always. |
+| liftSeconds, replaySeconds | The fade to the game (0.6), and how long ADMIN's buttons play one before it (5). |
+| dusk | Each look's plain colours until its first picture has come. |
+| lastLight / oldClip `.pace` | Seconds the whole story takes by itself (5). Up is calmer; the last of it then plays faster at the end. |
+| lastLight.sunX, sunFrom, sunTo, sunRadius | The sun's path and size, in pixels of the 1376x768 picture. |
+| lastLight.glowRadius, glowAmount, nightFrom | The glow round it, and the share of the way at which the night starts to come up (0.5). |
+| lastLight.anchor, titleY | Which part a wide screen keeps (0 sky, 1 road), and where the title stands. |
+| oldClip.farZoom, hand | How close the far shot gets before the near one takes over (4.6), and how unsteadily it is held (5 px). |
+| painting.push, pushSeconds | The slow push towards the car. 0 is still. |
+| painting.marks | The tyre marks: where, how far they swing, how many swings, how thick. |
 
 What is fetched behind it: `PreloadConfig.firstCars`, `firstPlaces`.
 
