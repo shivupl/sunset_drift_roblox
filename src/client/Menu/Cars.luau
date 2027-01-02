@@ -72,6 +72,12 @@ local PHOTO = { wide = 1.1, aspect = 400 / 720, foot = 0.9 }
 -- light on the ground it stands on, of the room. ("make them a bit smaller and
 -- move them down a tiny bit", the same day: 0.88 of the size, 0.05 lower.)
 local OWN = { wide = 0.985, high = 0.88, foot = 1.05, floor = Color3.fromRGB(196, 104, 116), floorW = 1.14, floorH = 0.37, floorY = 0.98, sheer = 0.35 }
+-- On a phone's ribbon the car stands over the bar, as its painting did: its box
+-- is of the room's width both ways (`high` too), not of the bar's height, which
+-- left it 66 points wide in a room of 173 (the owner, 2027-01-02: "keep the
+-- origional phone layout but just add the new car previews ... the car previews
+-- look horrible on phone").
+local OWN_TOUCH = { wide = 0.96, high = 0.44, foot = 1.06, floorW = 1.0, floorH = 0.13, floorY = 0.98 }
 -- A new pick rolls onto the turntable from this far along it, reference
 -- pixels (Theme.motion.panel; nothing fades: the welcome's lesson, a car
 -- that arrives drives).
@@ -395,6 +401,14 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 			own.AnchorPoint = Vector2.new(0.5, 1)
 			own.Position = UDim2.fromScale(0.5, OWN.foot)
 			own.Size = UDim2.fromScale(OWN.wide, OWN.high)
+			if touch then
+				floor.SizeConstraint = Enum.SizeConstraint.RelativeXX
+				floor.Position = UDim2.fromScale(0.5, OWN_TOUCH.floorY)
+				floor.Size = UDim2.fromScale(OWN_TOUCH.floorW, OWN_TOUCH.floorH)
+				own.SizeConstraint = Enum.SizeConstraint.RelativeXX
+				own.Position = UDim2.fromScale(0.5, OWN_TOUCH.foot)
+				own.Size = UDim2.fromScale(OWN_TOUCH.wide, OWN_TOUCH.high)
+			end
 			local box = Make.frame(roll, "Car")
 			box.Position = home
 			box.SizeConstraint = Enum.SizeConstraint.RelativeXX
@@ -436,7 +450,7 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 					shownId = c.id
 					OwnCar.draw(own, c.id, function(on: boolean)
 						box.Visible, floor.Visible = not on, on
-					end, "page")
+					end, if touch then "phone" else "page")
 				end,
 				destroy = function()
 					roll:Destroy()

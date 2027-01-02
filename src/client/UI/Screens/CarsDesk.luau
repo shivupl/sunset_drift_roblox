@@ -1,5 +1,5 @@
 --!strict
--- MY CARS on a PC: a page (and a phone's second layout, below). The owner, 2026-12-17, of MY CARS on a PC:
+-- MY CARS on a PC: a page. The owner, 2026-12-17, of MY CARS on a PC:
 -- "reimagine possibly a better layout for pc if you see one fit. you can make
 -- a couple"; of all that were made they took this one without the filters
 -- ("ok go with layout 2 with tabs off ... you can also shorten the whole
@@ -21,12 +21,6 @@
 -- "finalize list 3 back 1": DEALERSHIP in the cars' panel its whole length,
 -- and the sunset with the sun just set. Not mirrored for a right-to-left
 -- language yet.
---
--- Since 2027-01-02 a phone can have it too (the owner: "for mobile - put both
--- the pc and mobile "my cars" main HUD menu on it and let me cycle between
--- them"; the LAYOUT chip, UI/Screens/Cars). There it is the same page in
--- PHONE's sizes: nearly the whole screen under the top row, its buttons a
--- finger's height, where the PC's own shrunk to fit had them about 26 px.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -93,29 +87,10 @@ local K = {
 	headRun = { 0, 0.45 },
 }
 
--- What a phone's page has of its own (reference pixels at the phone's scale,
--- Theme.ref.phone); everything else is K's.
-local PHONE = table.clone(K)
-PHONE.size = 1
-PHONE.pad = 10
-PHONE.near = 8
-PHONE.dealerH = 46 -- the lip with it: the face is 42, as BACK's
-PHONE.listShare = 0.58
-PHONE.name = 28
-PHONE.chipH = 24
-PHONE.actionH = 48
-PHONE.secondH = 44
--- The page on a phone's screen: `side` is kept clear at both edges (the X
--- stands in it), `top` under the top row, `foot` over the screen's foot, and
--- it is never taller than `tall` of its width (a tablet).
-local PHONE_PAGE = { side = 56, top = 6, foot = 10, tall = 0.62, close = 36 }
-
 type Rect = { x: number, y: number, w: number, h: number }
 
 function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
-	local touch = ctx.touch
-	local K = if touch then PHONE else K
-	local s, room = Theme.fit(touch, ctx.screen)
+	local s, room = Theme.fit(false, ctx.screen)
 
 	local root = Make.frame(gui, "Cars")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
@@ -127,7 +102,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The top: the name and the cash, level with Roblox's buttons.
 	----------------------------------------------------------------
-	local rowH = Chrome.rowHeight(touch)
+	local rowH = Chrome.rowHeight(false)
 	local bodyY = 8
 	local middle = 8 + math.floor(rowH / 2)
 	local titleX = K.margin
@@ -141,7 +116,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local titleKey = (if ctx.titleKey then ctx.titleKey() else nil) or "cars.title"
 	local head = Chrome.pageTitle(ui, titleKey, "garage")
 	head.Position = UDim2.fromOffset(titleX, middle)
-	local cash = Chrome.cash(ui, touch, false, room.X, middle)
+	local cash = Chrome.cash(ui, false, false, room.X, middle)
 	local function leave()
 		if ctx.busy() then
 			return
@@ -181,20 +156,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local across = K.across
 	local page = Make.frame(ui, "Page")
 	local corner: Vector2 -- the picked car's panel's top far corner, in `ui`
-	if touch then
-		local w = math.floor(room.X - 2 * PHONE_PAGE.side)
-		local top = bodyY + (if up then PHONE_PAGE.top - 8 else 0)
-		local free = room.Y - PHONE_PAGE.foot - top
-		local h = math.floor(math.min(free, w * PHONE_PAGE.tall))
-		local x = math.floor((room.X - w) / 2)
-		local y = math.floor(top + (free - h) / 2)
-		page.Position = UDim2.fromOffset(x, y)
-		page.Size = UDim2.fromOffset(w, h)
-		local listW = math.floor((w - K.pad) * K.listShare)
-		list = { x = 0, y = 0, w = listW, h = h }
-		heroRect = { x = listW + K.pad, y = 0, w = w - K.pad - listW, h = h }
-		corner = Vector2.new(x + w, y)
-	else
+	do
 		local at = Store.place(gui, ctx, s, room)
 		local w = math.floor(at.frameW * at.page)
 		local top = bodyY + 6
@@ -220,7 +182,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		)
 	end
 	local hero = Panel.new(page, "Hero", { radius = Theme.radius.md })
-	local back = Chrome.close(ui, touch, room, corner, leave, if touch then PHONE_PAGE.close else nil)
+	local back = Chrome.close(ui, false, room, corner, leave)
 	hero.Position = UDim2.fromOffset(heroRect.x, heroRect.y)
 	hero.Size = UDim2.fromOffset(heroRect.w, heroRect.h)
 

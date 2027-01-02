@@ -6111,14 +6111,11 @@ choosing from, or bring an earlier one back:
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").
 - `CarsLook` (the car menu): "stage" alone, the menu before the overhaul's
-  (`Screens/CarsStage.luau`). On a phone, "page" is the PC's page
-  (`Screens/CarsDesk.luau`) and anything else the ribbon, the default
-  (2027-01-02, the owner: "for mobile - put both the pc and mobile "my cars"
-  main HUD menu on it and let me cycle between them"). The LAYOUT chip left of
-  the cash walks the two; it is a phone's only and goes once one is picked.
-  The phone's page has sizes of its own (`PHONE`, `PHONE_PAGE` there): 732 of
-  the 844 reference pixels wide, its buttons 42 to 48 tall (the PC's, shrunk to
-  fit a 724 x 354 screen, came to about 26 px).
+  (`Screens/CarsStage.luau`). A phone always has the ribbon (`Screens/Cars.luau`),
+  a PC the page (`Screens/CarsDesk.luau`). For a day (2027-01-02) a LAYOUT chip
+  let a phone have the page too; the owner took the ribbon ("keep the origional
+  phone layout but just add the new car previews ... keep the dealership button")
+  and the chip and the page's phone sizes went.
 - In Studio:
   - `StoreDayAhead`: a number, the shelf of that many days on, to see other
     kinds of drop.
@@ -6244,6 +6241,20 @@ for sale (the dealership) keep their paintings.
   faces, not their boxes' corners (`FACE`), so it fills the box as a painting
   does; what still stands past it is drawn in a picture 1.15 times the box
   (`ROOM`). Its shadow is two rounds lying on the ground along the car.
+- **A phone's ribbon** (2027-01-02, the owner: "the car previews look horrible on
+  phone"). The picture had been fitted in the bar's own height, where the painting
+  before it had stood out over the bar. Now its box is a share of the room's width
+  (`OWN_TOUCH`, `Menu/Cars.luau`), and a card's car is larger and off to the near
+  side, clear of IN USE (`TOUCH`, `CarCard.luau`). At 874 x 402:
+
+  | | Before | After |
+  |---|---|---|
+  | The picked car's box | 170 x 35 | 166 x 76 |
+  | A card's car's box (card 133 x 73) | 77 x 44 | 93 x 42 |
+
+  Its look is `phone`: `page`, with the four layers a third of a point aside and
+  not half (`fine`), one pixel of a phone with three to a point. That last part is
+  not seen on a real phone yet.
 - **Two looks, one angle** (`LOOKS`, the last argument of `draw`; the same day:
   "visually imrpove the car previews there"). `garage`, the garage's cards and its
   button, is the look above, unchanged ("undo the changes you just made to the

@@ -52,6 +52,9 @@ export type Look = {
 	lightFrom: Vector3,
 	shine: boolean,
 	shadow: { { number } },
+	-- How far aside the LAYERS are drawn and the smallest piece kept (LEAST), as a
+	-- share of what those say; nil: all of it.
+	fine: number?,
 }
 local LOOKS: { [string]: Look } = {
 	-- The garage's cards and its MY CARS button: as the paintings have the car
@@ -86,6 +89,12 @@ local LOOKS: { [string]: Look } = {
 		shadow = { { 1.5, 1.25, 0.1 }, { 1.12, 1.04, 0 }, { 1.12, 1.04, 0.2 } },
 	},
 }
+-- A phone's ribbon: the page's car, drawn finer. Sizes here are points, and a
+-- phone has three pixels to one where the owner's screen has two at most, so
+-- layers half a point aside doubled every edge there and pieces that show were
+-- left out (the owner, 2027-01-02: "the car previews look horrible on phone").
+LOOKS.phone = table.clone(LOOKS.page)
+LOOKS.phone.fine = 2 / 3
 -- What a shining look's paint and glass mirror: the game's sunset sky, in the
 -- picture with the car. `dark`, `pale`: how much of it black and white paint
 -- show (at a white car's share a black one went grey); a paint with more shine
@@ -339,7 +348,7 @@ local function lay(v: View, shot: Shot)
 	at = CFrame.lookAt(aim + look.from * distance, aim)
 	local spare = (tall - (high - low)) / 2
 	at += at.UpVector * spare * distance
-	local pixel = tall / math.max(size.Y, 1)
+	local pixel = tall / math.max(size.Y, 1) * (look.fine or 1)
 	local first = shot.port:Clone()
 	first.Ambient, first.LightColor, first.LightDirection = look.ambient, look.light, look.lightFrom
 	for _, part in first:GetChildren() do

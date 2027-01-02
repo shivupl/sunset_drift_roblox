@@ -1070,47 +1070,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	}
 end
 
--- A phone has both layouts while the owner chooses (2027-01-02: "for mobile -
--- put both the pc and mobile "my cars" main HUD menu on it and let me cycle
--- between them"): the ribbon, the default, and the PC's page (CarsDesk,
--- `CarsLook` "page"). The chip in the top row, left of the cash, walks them;
--- Menu/Cars draws the menu again as the attribute changes. Once one is
--- picked the chip goes.
---   right: its far edge from the room's, clear of the cash (the store's
---   Color button's place).
-local CHIP = { right = 190, w = 104, h = 32, reach = 6, text = 14 }
-
-local function layoutChip(gui: ScreenGui, ctx: Types.Ctx, view: Types.View, page: boolean)
-	local s, room = Theme.fit(true, ctx.screen)
-	local middle = Chrome.rowMiddle(gui, s) or (8 + math.floor(Chrome.rowHeight(true) / 2))
-	local b = Instance.new("TextButton")
-	b.Name = "Layout"
-	b.AutoButtonColor = false
-	b.AnchorPoint = Vector2.new(1, 0.5)
-	b.Position = UDim2.fromOffset(math.floor(room.X) - CHIP.right, middle)
-	b.Size = UDim2.fromOffset(CHIP.w, CHIP.h + 2 * CHIP.reach)
-	b.BackgroundTransparency = 1
-	b.Text = ""
-	b.ZIndex = 30
-	Make.solid(b)
-	local face = Make.frame(b, "Face", Theme.color.block, Theme.alpha.block)
-	face.AnchorPoint = Vector2.new(0.5, 0.5)
-	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Size = UDim2.fromOffset(CHIP.w, CHIP.h)
-	Make.corner(face, Theme.radius.md)
-	local word = Make.text(face, "Word", `LAYOUT {if page then 2 else 1}/2`, Theme.type.label)
-	word.Size = UDim2.fromScale(1, 1)
-	word.TextSize = CHIP.text
-	word.TextXAlignment = Enum.TextXAlignment.Center
-	-- (In the pieces' own frame where there is one: it fades with them.)
-	b.Parent = view.root:FindFirstChild("UI") or view.root
-	b.Activated:Connect(function()
-		if not ctx.busy() then
-			Players.LocalPlayer:SetAttribute(LOOK_ATTRIBUTE, if page then "ribbon" else "page")
-		end
-	end)
-end
-
 Cars.layout = {
 	id = "cars",
 	name = "CARS",
@@ -1122,10 +1081,7 @@ Cars.layout = {
 		if not ctx.touch then
 			return CarsDesk.build(gui, ctx)
 		end
-		local page = Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE) == "page"
-		local view = if page then CarsDesk.build(gui, ctx) else build(gui, ctx)
-		layoutChip(gui, ctx, view, page)
-		return view
+		return build(gui, ctx)
 	end,
 } :: Types.Layout
 

@@ -100,6 +100,12 @@ local K = {
 	ownFoot = 0.67,
 	pad = 9 / 150, -- from the slanted side to the words
 }
+-- A phone's: the car as large as the card takes over its name (the owner,
+-- 2027-01-02: "the car previews look horrible on phone": at K's a car was 77 of
+-- a card's 133 points, half of it empty). A tall car is held by `high`, of the
+-- card's height; `ownX`, its middle across the card, is off to the near side:
+-- at 0.76 wide in the middle its roof ran under IN USE.
+local TOUCH = { ownW = 0.7, high = 0.58, ownX = 0.44, ownFoot = 0.72 }
 -- A PC's name (the owner, 2026-12-17, of MY CARS on a PC: "review every
 -- element"): at a phone's measures its first letter stood on the card's
 -- slanted outline and its foot near the card's, and it was as big as the
@@ -257,12 +263,17 @@ function CarCard.new(parent: Instance?, props: Props): Card
 		if props.ownCar then
 			local own = Make.frame(root, "Own")
 			own.AnchorPoint = Vector2.new(0.5, 1)
-			own.Position = UDim2.fromOffset(math.floor(w / 2), px(K.ownFoot))
-			own.Size = UDim2.fromOffset(math.floor(w * K.ownW), math.min(photoH, math.floor(w * K.ownH)))
+			if props.desk then
+				own.Position = UDim2.fromOffset(math.floor(w / 2), px(K.ownFoot))
+				own.Size = UDim2.fromOffset(math.floor(w * K.ownW), math.min(photoH, math.floor(w * K.ownH)))
+			else
+				own.Position = UDim2.fromOffset(math.floor(w * (if rtl then 1 - TOUCH.ownX else TOUCH.ownX)), px(TOUCH.ownFoot))
+				own.Size = UDim2.fromOffset(math.floor(w * TOUCH.ownW), px(TOUCH.high))
+			end
 			own.ZIndex = 2
 			OwnCar.draw(own, props.ownCar, function(on: boolean)
 				photo.Visible = not on
-			end, "page")
+			end, if props.desk then "page" else "phone")
 		end
 	elseif props.plus then
 		-- The +, in the card's middle (it has no words to leave room for).
