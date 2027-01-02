@@ -4,6 +4,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared.ConfigLoader)
 local DriveChoices = require(Shared.DriveChoices)
 local VehicleSim = require(Shared.VehicleSim)
+local MeshPost = require(script.MeshPost)
 local World = require(script.World)
 local Remotes = require(script.Remotes)
 local CarSpawner = require(script.CarSpawner)
@@ -21,6 +22,7 @@ local Rentals = require(script.Rentals)
 local AdminService = require(script.AdminService)
 
 print("[Hajwala] server boot")
+MeshPost.stow()
 local config = ConfigLoader.current()
 -- Remotes before the world: the build takes tens of seconds and the player who
 -- started this server is already in it, with a client that boots nothing (no
@@ -28,6 +30,8 @@ local config = ConfigLoader.current()
 -- when the build is done and a car can actually be spawned.
 ReplicatedStorage:SetAttribute("WorldReady", false)
 local remotes = Remotes.create()
+MeshPost.start(remotes.PearlMesh)
+remotes.Loaded.OnServerEvent:Connect(World.letGo)
 local world = World.build()
 local road = world.road
 CarSpawner.setSimFactory(function(model: Model, cfg: ConfigLoader.Config): CarSpawner.Sim

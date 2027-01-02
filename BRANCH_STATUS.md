@@ -1,6 +1,6 @@
 # Branch status
 
-**`temp-loading` (cut from `temp-work` 1e0c973, 2027-01-02, unpushed):** a real loading screen (UI_SYSTEM.md "The loading screen"), what the first minute needs fetched behind it, and the scenery built in under half the time (WORLD.md "The join, 2027-01-02"). Not yet seen on a phone; awaiting the owner.
+**`temp-loading` (cut from `temp-work` 1e0c973, 2027-01-02, unpushed):** a real loading screen (UI_SYSTEM.md "The loading screen"), what the first minute needs fetched behind it, and the scenery built in under half the time (WORLD.md "The join"). Then cut down to a small buffer on the owner's word ("the loading screen is taking a while"): half the download, the far scenery after the lift, and a missed signal that could hold it 40 s. Not yet seen on a phone; awaiting the owner.
 
 **`temp-optimize` (cut from `temp-road-packs` b607ca5, 2027-01-01; MERGED into `temp-road-packs` the same day on the owner's word, unpushed; only the Kamri and the Kruzer 80 were compared before and after, the other cars' shadows were not):** the same picture for fewer draws (WORLD.md "Performance", "Shadows and shop windows"): cars cast only from the pieces that make their outline, seated drivers and cars waiting under the road cast none, the city's shop windows batch. Not measured on a phone. Not pushed.
 

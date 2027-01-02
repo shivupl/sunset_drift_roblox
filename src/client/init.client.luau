@@ -7,15 +7,21 @@ local driveStop = remotes:WaitForChild("DriveStop") :: RemoteEvent
 local reloadRemote = remotes:WaitForChild("ReloadConfig") :: RemoteEvent
 local submitSlide = remotes:WaitForChild("SubmitSlide") :: RemoteEvent
 local slideResult = remotes:WaitForChild("SlideResult") :: RemoteEvent
+local loaded = remotes:WaitForChild("Loaded") :: RemoteEvent
 local ConfigLoader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 local ExitSpot = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ExitSpot"))
 local Capsize = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Capsize"))
 local DriveChoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DriveChoices"))
 -- The loading screen is moving while this runs, and all of it at once stood
 -- it still (0.75 s on a fast machine, far more on a phone): a frame between
--- the heavy ones. Nothing here may count on sharing a frame with the rest.
+-- the heavy ones, where there was work enough since the last. Nothing here
+-- may count on sharing a frame with the rest.
+local breathed = os.clock()
 local function breathe()
-	task.wait()
+	if os.clock() - breathed > 0.05 then
+		task.wait()
+		breathed = os.clock()
+	end
 end
 breathe()
 local VehicleController = require(script.VehicleController)
@@ -87,23 +93,12 @@ end)
 TouchControls.hide("loading")
 LoadCover.whenLifted(function()
 	TouchControls.show("loading")
+	-- The server has held the far scenery back for this.
+	loaded:FireServer()
 end)
 -- Lamp lights follow the camera whether or not the player is driving. They
 -- read WorldSettings once, and that folder only exists after the build.
 LoadCover.whenReady(WorldLights.start)
--- The horizon, cut on this machine; the loading screen waits for it a while.
-do
-	local left = 2
-	for _, build in { FarDunes.start, Riyadh.start } do
-		task.spawn(function()
-			pcall(build)
-			left -= 1
-			if left == 0 then
-				LoadCover.mark("horizon")
-			end
-		end)
-	end
-end
 breathe()
 -- Every car's body is built here, and every car not driven by this client
 -- gets its wheel travel here.
@@ -333,3 +328,19 @@ PackShow.start(remotes)
 Dealer.start(remotes)
 -- All there is to run is running: the loading screen may lift.
 LoadCover.mark("client")
+-- The horizon, cut on this machine: after everything a player can press (it
+-- was begun in the middle of it until the owner's "the loading screen is
+-- taking a while", 2027-01-02). It has what is left of the screen's time and
+-- a new player's car pick, which covers the world.
+do
+	local left = 2
+	for _, build in { FarDunes.start, Riyadh.start } do
+		task.spawn(function()
+			pcall(build)
+			left -= 1
+			if left == 0 then
+				LoadCover.mark("horizon")
+			end
+		end)
+	end
+end

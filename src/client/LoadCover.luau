@@ -25,8 +25,10 @@ end
 -- that reads what the build leaves behind (WorldSettings, tagged lamps).
 function LoadCover.whenReady(fn: () -> ())
 	task.spawn(function()
+		-- (Read, not waited for by its signal: that can be missed as the
+		-- place arrives; see ReplicatedFirst Loading.)
 		while not ready() do
-			ReplicatedStorage:GetAttributeChangedSignal("WorldReady"):Wait()
+			task.wait()
 		end
 		fn()
 	end)
@@ -46,6 +48,12 @@ end
 
 function LoadCover.isLifted(): boolean
 	return not Gate or Gate.isLifted()
+end
+
+-- Whether the loading screen fetches this picture from its first moment.
+function LoadCover.early(image: string): boolean
+	local config = loading and loading:FindFirstChild("LoadingConfig")
+	return config == nil or table.find((require(config :: any) :: any).early, image) ~= nil
 end
 
 -- One of LoadingConfig.steps is done.

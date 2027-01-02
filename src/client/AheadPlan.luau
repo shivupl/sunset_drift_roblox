@@ -68,6 +68,17 @@ local function plan(): { Ahead.Job }
 		Ahead.pictures("rarity marks", function(): { string }
 			return { ClassMark.SHEET }
 		end),
+		-- The car menu, then the store's first page: what is a tap away from
+		-- the spawn (the owner, 2027-01-02: "spawn area, car menu ... and then
+		-- some of the shop"). They came after the packs' rooms and cars.
+		Ahead.pictures("painted cars", painted),
+		Ahead.pictures("store packs", Packs.pictures),
+		{
+			id = "store banner",
+			run = function()
+				Ahead.keep(Packs.banner())
+			end,
+		},
 		-- (The daily case's reel: one tap from the store's first page.)
 		Ahead.pictures("case cards", CaseFace.pictures),
 		Ahead.pictures("pack rooms", packRooms),
@@ -97,13 +108,6 @@ local function plan(): { Ahead.Job }
 			})
 		end
 	end
-	table.insert(out, Ahead.pictures("store packs", Packs.pictures))
-	table.insert(out, {
-		id = "store banner",
-		run = function()
-			Ahead.keep(Packs.banner())
-		end,
-	})
 	for _, job in out do
 		job.first = true
 	end
@@ -112,7 +116,6 @@ local function plan(): { Ahead.Job }
 	if first then
 		table.insert(out, Ahead.car(first))
 	end
-	table.insert(out, Ahead.pictures("painted cars", painted))
 	-- The player's own next (the garage opens on them), then the rest of the
 	-- rail in its order.
 	local own = string.split(tostring(player:GetAttribute("Cars") or ""), ",")

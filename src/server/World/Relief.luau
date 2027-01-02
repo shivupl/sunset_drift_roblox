@@ -673,6 +673,7 @@ export type Slot = {
 }
 export type Survey = {
 	count: number, -- chunks, nearest the spawn first
+	near: number, -- of those, within cfg.build.nearM of it
 	shape: (index: number, slot: Slot) -> boolean,
 	write: (slot: Slot) -> (),
 	tallest: { [number]: number },
@@ -839,6 +840,17 @@ function Relief.survey(cfg: Config, ctx: Context, path: Path, bay: Vector3?): Su
 		table.sort(origins, function(a, b)
 			return d2(a) < d2(b)
 		end)
+	end
+	local near = 0
+	do
+		local spawn = bay or path[1].position
+		local within = ctx.s(cfg.build.nearM)
+		for _, o in origins do
+			if Vector2.new(o.X + chunk / 2 - spawn.X, o.Z + chunk / 2 - spawn.Z).Magnitude > within then
+				break
+			end
+			near += 1
+		end
 	end
 	-- Works one chunk out into `slot`; false when there is no dune in it.
 	local function shape(index: number, slot: Slot): boolean
@@ -1062,6 +1074,7 @@ function Relief.survey(cfg: Config, ctx: Context, path: Path, bay: Vector3?): Su
 
 	return {
 		count = #origins,
+		near = near,
 		shape = shape,
 		write = write,
 		tallest = tallest,

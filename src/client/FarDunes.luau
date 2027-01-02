@@ -154,7 +154,7 @@ end
 function FarDunes.start()
 	local json = ReplicatedStorage:GetAttribute(ATTRIBUTE)
 	while typeof(json) ~= "string" do
-		ReplicatedStorage:GetAttributeChangedSignal(ATTRIBUTE):Wait()
+		task.wait() -- (not its signal: LoadCover.whenReady)
 		json = ReplicatedStorage:GetAttribute(ATTRIBUTE)
 	end
 	local ok, err = pcall(function()

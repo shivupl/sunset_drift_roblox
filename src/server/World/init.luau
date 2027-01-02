@@ -8,6 +8,7 @@
 -- Order matters. The road comes first because everything else places itself
 -- by sampling the path it returns.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local WorldConfig = require(script.WorldConfig)
 local Build = require(script.Build)
 local RoadNetwork = require(script.RoadNetwork)
@@ -67,6 +68,12 @@ local function checkStreaming(cfg: Config)
 				.. `Set it on Workspace in Studio; a runtime script cannot.`
 		)
 	end
+end
+
+-- The first player is through the loading screen: the far scenery may be
+-- built (WorldConfig.build.holdSeconds). Safe to call again.
+function World.letGo()
+	ReplicatedStorage:SetAttribute("SceneryHold", nil)
 end
 
 function World.build(): Result
@@ -166,32 +173,6 @@ function World.build(): Result
 		-- The near desert and the berm, one terrain surface. After the lighting,
 		-- which decides which side the sun is on, and before anything is
 		-- scattered on it.
-		-- The city stands on its own ground and asks nothing of the sand, so
-		-- behind the join it goes up beside it (until 2027-01-02 it came after
-		-- everything, over a minute into the game). The fence, the scatter, the
-		-- old road and the dune life are set down on the sand by raycast
-		-- (Relief.surfaceY), so they wait for all of it.
-		local cityDone = false
-		local waiting: thread? = nil
-		local function city()
-			-- Its own config; it reads the road only through ctx (units, surface
-			-- height).
-			local ok, err = pcall(function()
-				for _, row in City.build(ctx, world) do
-					table.insert(counts, row)
-				end
-			end)
-			cityDone = true
-			if not ok then
-				warn(`[World] the city broke off: {err}`)
-			end
-			if waiting then
-				task.spawn(waiting)
-			end
-		end
-		if deferred then
-			task.spawn(city)
-		end
 		if cfg.relief.enabled then
 			local t0 = os.clock()
 			local chunks, tufts, walls = Relief.build(cfg, ctx, path, world, deferred)
@@ -241,11 +222,17 @@ function World.build(): Result
 		if cfg.debug.report and deferred then
 			print(string.format("[World] the sand and all that stands on it in %.1f s", os.clock() - started))
 		end
-		if not deferred then
-			city()
-		elseif not cityDone then
-			waiting = coroutine.running()
-			coroutine.yield()
+		-- Last, as it is the furthest from anyone (about 2 km of road from the
+		-- spawn): beside the sand, as it was for a day, it kept the trees and
+		-- the fence, which a player does see, waiting. Its own config; it
+		-- reads the road only through ctx (units, surface height).
+		local ok, err = pcall(function()
+			for _, row in City.build(ctx, world) do
+				table.insert(counts, row)
+			end
+		end)
+		if not ok then
+			warn(`[World] the city broke off: {err}`)
 		end
 		local scattered = world:FindFirstChild("Scatter")
 		if deferred and scattered then
@@ -290,6 +277,11 @@ function World.build(): Result
 	end
 	ReplicatedStorage:SetAttribute("WorldComplete", false)
 	if deferred then
+		-- (Edit's preview has no player to wait for.)
+		if RunService:IsRunning() then
+			ReplicatedStorage:SetAttribute("SceneryHold", true)
+			task.delay(cfg.build.holdSeconds, World.letGo)
+		end
 		-- The road's asphalt variant now, not when the scenery is done.
 		for _, root in ({ road, world, detail } :: { Instance? }) do
 			if root then

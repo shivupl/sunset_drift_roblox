@@ -74,14 +74,22 @@ local wanted = { id = nil :: string?, since = 0 }
 local worn: { [Instance]: Worn } = {}
 local folder: Folder? = nil
 
+-- The shell's numbers, from the server the first time (MeshPost: 400 KB a
+-- car, which until 2027-01-02 every player downloaded for all seventeen
+-- before the game could start). Waits for them; nil if they do not come, and
+-- it is asked again with the next try.
+local sent: { [string]: MeshData.Piece } = {}
 local function meshOf(carId: string): MeshData.Piece?
-	local shell = PearlShells[carId]
-	local meshes = Shared:FindFirstChild("CarMeshes")
-	local module = shell and meshes and meshes:FindFirstChild(shell.mesh)
-	if not module or not module:IsA("ModuleScript") then
-		return nil
+	if not sent[carId] and PearlShells[carId] then
+		local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PearlMesh") :: RemoteFunction
+		local ok, piece = pcall(function()
+			return remote:InvokeServer(carId)
+		end)
+		if ok and piece then
+			sent[carId] = piece
+		end
 	end
-	return ((require :: any)(module) :: any).Shell
+	return sent[carId]
 end
 
 -- Which shell the body `parent` of a car wears: the car's, or the one

@@ -6341,6 +6341,29 @@ across it. No bar, no percentage, no tips. Reduce Motion stops the push.
 - To look at it: tick the attribute `LoadingHold` on ReplicatedStorage in Edit,
   then Play; untick it on the client to let go. The LocalPlayer attribute
   `LoadingLog` (Studio) says when it lifted and what was in at which second.
-- Measured in Studio as an iPhone 14 and at PC size: 7.1 s with everything in
-  on a server already built; 8 to 12 s on a fresh one, where Studio's own
-  start freezes both sides for 3 to 7 s. Not measured on a phone.
+- **A small buffer, not the whole game** (the owner, the same day: "the
+  loading screen is taking a while ... mainly just things you see directly from
+  spawn ... the city, fences, etc - we wont even be able to get there for a
+  while"). It waits for the spawn and our scripts, gives the rest a second more,
+  and goes (`least` 2.6, `most` 4.5). In order: the car pick's pictures from the
+  screen's own first moment (`LoadingConfig.early`), the spawn and the sand
+  round it, our scripts, the skyline; then, behind the game, the car menu's
+  paintings, the store's first page, the packs (`AheadPlan`); and on the server
+  the far sand, fence and trees, the city last (WORLD.md "The join").
+- **Half the download:** a client runs nothing of ours until all of
+  ReplicatedStorage is down, and 9 of its 15 MB were generated car meshes.
+  Server `MeshPost` keeps what bodies are not built from, and the specs, in
+  ServerStorage, and sends a Pearl shell when a car in that paint comes into
+  view (on the car 1.1 s after it was put on, in Studio).
+- **WorldReady is read every frame, not waited for by its signal.** A player
+  joining a server that was ready already could miss it, and the screen then
+  stood for all of `longest` (40 s then, 20 now).
+
+| Studio, this Mac | Before | After |
+|---|---|---|
+| Our scripts running, from the screen's start | 10.0 s | 1.1 to 5.7 s |
+| The screen lifts | 12.3 s, once 40 | 5.5 to 7.5 s |
+| Code a player downloads first (source size) | 15.3 MB | 7.9 MB |
+
+  With none of our scripts in the place Studio drew its first frame after 4.6 s
+  that day, so the lift there is mostly Studio's. Not measured on a phone.

@@ -1401,8 +1401,9 @@ fresh server. Same world, built sooner:
   `WriteVoxelChannels`, whose rounding differs from `WriteVoxels`: the
   occupancy is rounded first, or the sand lies 1.5 cm lower. Workers that
   stall are given up and their share is done on the main thread.
-- The city is built beside the sand, all cuts of one roundabout at once.
-  The fence, scatter, old road and dune life still wait for the sand: they
+- All cuts of one roundabout at once. The city goes up last (beside the sand
+  for some hours: the two held each other up, its roundabouts 19 s against 4
+  to 8 alone, and the trees and fence waited for both). The fence, scatter, old road and dune life still wait for the sand: they
   raycast it (`Relief.surfaceY`). `City.sweep` then takes scatter off the
   rings.
 - For the first `build.rushSeconds` the builder takes longer turns.
@@ -1420,6 +1421,15 @@ Checked equal to the old build: every folder's part count and a hash of its
 positions, 19,364,046 terrain cells and a sample of their occupancy. A server
 that is already running has all of it; only the first player in sees it
 arrive. Not measured on a phone or a live server.
+
+Then, the same day, the scenery waits for the loading screen (the owner: "the
+other parts can load in within a couple secconds of us joinning"). The spawn
+and the sand within `build.nearM` of it are laid at once; the attribute
+`SceneryHold` then stops the workers until the first client says its screen has
+lifted (remote `Loaded`, `World.letGo`) or `build.holdSeconds` have passed.
+After the lift, in Studio: sand, fence and trees 13 to 18 s, the whole world 16
+to 24 s, which a new player spends picking a car. Same part count (29,664) and
+terrain cells.
 
 **Draw calls at the spawn, 2026-12-16** (driver's seat, in the kit car):
 about 557, of which the engine's own passes (sky, atmosphere, shadows)

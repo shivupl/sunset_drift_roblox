@@ -1850,6 +1850,16 @@ local config = {
 		-- take a while"). Turns of 0.12 s were done no sooner and held up
 		-- what the server sends them.
 		rushSeconds = 30,
+		-- Before the far scenery: the sand this near the spawn, then nothing
+		-- until the first player's loading screen has lifted (or `holdSeconds`
+		-- after the spawn was ready, if nobody says so). The owner,
+		-- 2027-01-02: "the loading screen is taking a while ... not everything
+		-- has to load in the loading screen mainly just things you see
+		-- directly from spawn ... the city, fences, etc - we wont even be able
+		-- to get there for a while". All of it at once held the player's own
+		-- start up from 2 s to 10 in Studio. The city goes up last.
+		nearM = 250,
+		holdSeconds = 8,
 		rushYieldSeconds = 0.03,
 		-- The terrain is worked out on this many cores' worth of workers
 		-- (ReliefWorker; more than a server has is harmless, 1 is none), each

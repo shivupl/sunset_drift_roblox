@@ -8,6 +8,8 @@
 -- An Actor is a memory of its own: this reads the config and lays the road's
 -- path and the dunes again (a quarter of a second, side by side with the
 -- others), from the same seeds, so all of them agree.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local actorOrNil = script:GetActor()
 if not actorOrNil then
 	return
@@ -29,10 +31,22 @@ actor:BindToMessageParallel("Shape", function(share: number, of: number, bay: Ve
 	end
 	local at, written, worked, steps = share, 0, 0, 0
 	while at <= survey.count do
+		-- The sand round the spawn, then a wait while the first player is still
+		-- at the loading screen (World.letGo). Each frame of it counts as a
+		-- step, or Relief.share would take this worker for a dead one.
+		if at > survey.near and ReplicatedStorage:GetAttribute("SceneryHold") == true then
+			task.synchronize()
+			steps += 1
+			actor:SetAttribute("Steps", steps)
+			task.wait()
+			task.desynchronize()
+			continue
+		end
+		local stop = if at <= survey.near then survey.near else survey.count
 		local began = os.clock()
 		local turn = if began < rushUntil then build.rushYieldSeconds else build.deferredYieldSeconds
 		local full = 0
-		while full < build.workerBatch and at <= survey.count and os.clock() - began < turn do
+		while full < build.workerBatch and at <= stop and os.clock() - began < turn do
 			if survey.shape(at, slots[full + 1]) then
 				full += 1
 			end

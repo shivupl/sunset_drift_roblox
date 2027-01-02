@@ -18,6 +18,7 @@
 --
 -- Nothing sparkles, flashes or explains itself in small grey words (the
 -- owner's rules). LoadingConfig has the numbers.
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
@@ -213,6 +214,20 @@ local OUT = Enum.EasingDirection.Out
 TweenService:Create(english, TweenInfo.new(0.5, Enum.EasingStyle.Quad, OUT), { TextTransparency = 0 }):Play()
 TweenService:Create(arabic, TweenInfo.new(0.5, Enum.EasingStyle.Quad, OUT, 0, false, 0.12), { TextTransparency = 0 }):Play()
 
+-- The painting has the connection to itself first, for two seconds at most.
+task.spawn(function()
+	while not picture.IsLoaded and Gate.seconds() < 2 do
+		RunService.Heartbeat:Wait()
+	end
+	local labels: { Instance } = {}
+	for _, image in Config.early do
+		local label = Instance.new("ImageLabel")
+		label.Image = image
+		table.insert(labels, label)
+	end
+	ContentProvider:PreloadAsync(labels)
+end)
+
 -- The two steps that can be told from here; the client marks the others.
 task.spawn(function()
 	if not game:IsLoaded() then
@@ -222,8 +237,12 @@ task.spawn(function()
 end)
 task.spawn(function()
 	-- (Set false before anything else the server does; see server init.)
+	-- Read every frame, not waited for by its signal: on a server that was
+	-- ready before this player came, the value arrives with the place and the
+	-- signal need not fire, and the screen then stood for the whole of
+	-- `longest` (40 s, seen 2027-01-02).
 	while ReplicatedStorage:GetAttribute("WorldReady") ~= true do
-		ReplicatedStorage:GetAttributeChangedSignal("WorldReady"):Wait()
+		RunService.Heartbeat:Wait()
 	end
 	Gate.mark("world")
 end)
@@ -233,10 +252,13 @@ local come = false
 local began = os.clock()
 local stepping: RBXScriptConnection
 local finishing = false
-local frames, longest, seen = 0, 0, 0
+local frames, longest, seen, firstFrame = 0, 0, 0, 0
 stepping = RunService.RenderStepped:Connect(function(dt: number)
 	local now = os.clock() - began
 	frames += 1
+	if frames == 1 then
+		firstFrame = Gate.seconds()
+	end
 	longest = math.max(longest, dt)
 	dt = math.min(dt, Config.frame)
 	seen += dt
@@ -277,7 +299,7 @@ while Gate.seconds() < Config.least or (seen < Config.seen and Gate.seconds() < 
 	RunService.Heartbeat:Wait()
 end
 if RunService:IsStudio() then
-	player:SetAttribute("LoadingLog", string.format("lifted at %.2f s, %d frames, the longest %.2f s; in: %s; not in: %s", Gate.seconds(), frames, longest, Gate.log(), table.concat(Gate.undone(), " ")))
+	player:SetAttribute("LoadingLog", string.format("lifted at %.2f s, %d frames from %.1f s on, the longest %.2f s; in: %s; not in: %s", Gate.seconds(), frames, firstFrame, longest, Gate.log(), table.concat(Gate.undone(), " ")))
 	-- To look at it: tick LoadingHold on ReplicatedStorage in Edit, before
 	-- Play; it stays up until that is unticked.
 	while ReplicatedStorage:GetAttribute("LoadingHold") == true do

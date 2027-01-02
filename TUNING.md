@@ -1744,6 +1744,7 @@ How the world build is ordered against the join (WorldConfig `build`, `World/ini
 | Field | What it does |
 |---|---|
 | deferScenery | Builds the scenery (desert terrain, fence, scatter, dune life, the city) after WorldReady, so the join waits only for the road, lamps, skyline, signs, station and garage. Measured 2026-12-16: in at 2.7 s (was about 18 s), the scenery done 20.8 s after boot. Off builds everything first, as before. |
+| nearM, holdSeconds | The sand this near the spawn is laid at once (250 m); the rest of the scenery waits until the first player's loading screen has lifted, or this long (8 s). 0 for holdSeconds: no wait, and in Studio the player's own start goes from about 2 s to 10. |
 | deferredYieldSeconds | While deferred, the terrain writer yields after this much work so the running server keeps its frame. Larger finishes sooner and hitches more. |
 | rushSeconds, rushYieldSeconds | For this long after the start the turns are rushYieldSeconds instead: the first player is still at the loading screen. Up finishes no sooner past about 0.03 and holds up what the server sends. |
 | reliefWorkers, workerBatch | How many Actors work the terrain out side by side (1 is none), and how many chunks each writes a frame. A bigger batch freezes the server longer a frame (96: 0.6 to 0.9 s). |
@@ -1753,10 +1754,11 @@ How the world build is ordered against the join (WorldConfig `build`, `World/ini
 
 | Field | What it does |
 |---|---|
-| least, most | Seconds it is up at least (4.8), and from when on it waits only for the steps marked `must` (6.2). |
-| afterClient | What is fetched behind it gets this long once our scripts run, whatever the clock says (2). |
-| seen, frame, seenBy | It was really drawn this long (2.2) before it lifts, a frozen frame counting as `frame` at most; not waited for past `seenBy` (8). |
-| longest | It lifts after this, finished or not (40). |
+| least, most | Seconds it is up at least (2.6), and from when on it waits only for the steps marked `must` (4.5). |
+| afterClient | What is fetched behind it gets this long once our scripts run, whatever the clock says (1). |
+| early | Pictures it fetches from its first moment: the car pick's road and cars. |
+| seen, frame, seenBy | It was really drawn this long (1.6) before it lifts, a frozen frame counting as `frame` at most; not waited for past `seenBy` (5). |
+| longest | It lifts after this, finished or not (20). |
 | steps | What it waits for and the share of the marks each lays. |
 | push, pushSeconds | The slow push towards the car. 0 is still. |
 | marks | The tyre marks: where, how far they swing, how many swings, how thick. |

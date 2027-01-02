@@ -21,6 +21,8 @@ export type RemoteTable = {
 	ShopAction: RemoteFunction, -- client -> server ("buyCar", carId) | ("buySet", setId) | ("wish", itemId, on) | ("starter", carId) | Studio only: ("testBuy", itemId | setId) | Studio and testers: ("testPass", passKey) -> { status } (ShopService)
 	StoreSeen: RemoteEvent, -- client -> server ("open" | "view"): the store's funnel for analytics, nothing else (ShopService)
 	CaseAction: RemoteFunction, -- client -> server ("open") | ("craft", itemId) -> { status, item, tier, duplicate, scrap, cash, streak } (CaseService)
+	PearlMesh: RemoteFunction, -- client -> server (catalog car id) -> the car's Pearl shell, MeshData.Piece (MeshPost)
+	Loaded: RemoteEvent, -- client -> server: my loading screen has lifted (World.letGo)
 	CaseAnnounce: RemoteEvent, -- server -> every client (displayName, plateKey?, itemId, tier): a drop worth telling the server (CaseService)
 	AdminAction: RemoteFunction, -- client -> server (Shared.Admin action table, target UserId?) -> { status }; admins only (AdminService)
 }
@@ -66,6 +68,8 @@ function Remotes.create(): RemoteTable
 		ShopAction = fn("ShopAction"),
 		StoreSeen = ev("StoreSeen"),
 		CaseAction = fn("CaseAction"),
+		PearlMesh = fn("PearlMesh"),
+		Loaded = ev("Loaded"),
 		CaseAnnounce = ev("CaseAnnounce"),
 		AdminAction = fn("AdminAction"),
 	}

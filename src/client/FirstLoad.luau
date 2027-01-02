@@ -15,6 +15,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -44,6 +45,15 @@ local function welcomePictures(): { string }
 	for _, car in Make.art.welcomeCars do
 		table.insert(out, car.image)
 		table.insert(out, car.shadow)
+	end
+	-- (The loading screen asked for these long ago: its own list, as this
+	-- module is not there yet.)
+	if RunService:IsStudio() then
+		for _, image in out do
+			if not LoadCover.early(image) then
+				warn(`[FirstLoad] {image} is not in LoadingConfig.early`)
+			end
+		end
 	end
 	return out
 end
@@ -118,7 +128,7 @@ function FirstLoad.start(after: () -> ())
 	end)
 	step("place", function()
 		while ReplicatedStorage:GetAttribute("WorldReady") == false do
-			ReplicatedStorage:GetAttributeChangedSignal("WorldReady"):Wait()
+			task.wait()
 		end
 		local world = Workspace:WaitForChild("World", 10)
 		local roots: { Instance } = {}
