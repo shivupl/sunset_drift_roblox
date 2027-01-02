@@ -1761,7 +1761,7 @@ How the world build is ordered against the join (WorldConfig `build`, `World/ini
 | longest | It lifts after this, finished or not (20). |
 | steps | What it waits for and the share of the way each is. |
 | looks | Which screens a join picks from by chance: `LastLight`, `OldClip`, and the earlier `Painting`. One name is that one always. |
-| liftSeconds, replaySeconds | The fade to the game (0.6), and how long ADMIN's buttons play one before it (5). |
+| liftSeconds, replaySeconds | The fade to the game (0.6), and how long the LOADING button plays one before it (5). |
 | dusk | Each look's plain colours until its first picture has come. |
 | lastLight / oldClip `.pace` | Seconds the whole story takes by itself (5). Up is calmer; the last of it then plays faster at the end. |
 | lastLight.sunX, sunFrom, sunTo, sunRadius | The sun's path and size, in pixels of the 1376x768 picture. |

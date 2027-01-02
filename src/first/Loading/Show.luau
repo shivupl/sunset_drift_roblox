@@ -1,7 +1,7 @@
 --!strict
 -- The loading screen on the glass: the full-screen sheet, and the look on it
 -- (Looks/). The screen itself (init.client) drives one with what has really
--- arrived; `replay` plays one over the game on ADMIN's buttons, so both can
+-- arrived; `replay` plays one over the game (client LoadingPreview), so both can
 -- be looked at on a phone without joining again.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -90,9 +90,10 @@ end
 
 local playing = false
 -- Plays a look over the game, as if everything came in Config.replaySeconds.
-function Show.replay(id: string)
+-- True once it is over; false, at once, while another is playing.
+function Show.replay(id: string): boolean
 	if playing then
-		return
+		return false
 	end
 	playing = true
 	local show = Show.new(id)
@@ -106,6 +107,7 @@ function Show.replay(id: string)
 	end
 	show.lift(Config.liftSeconds)
 	playing = false
+	return true
 end
 
 return Show

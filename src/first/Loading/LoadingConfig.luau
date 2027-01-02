@@ -55,7 +55,8 @@ LoadingConfig.liftSeconds = 0.6
 -- eight concepts: "implement 2 and 8 in game". One name here is that one
 -- always; "Painting" is the screen before them.
 LoadingConfig.looks = { "LastLight", "OldClip" }
--- How long ADMIN's buttons play one over the game, before it lifts.
+-- How long the LOADING button (client LoadingPreview) plays one over the game,
+-- before it lifts.
 LoadingConfig.replaySeconds = 5
 
 -- Each look's own light as plain colour, top to bottom, until its first

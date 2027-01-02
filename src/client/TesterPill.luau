@@ -11,7 +11,8 @@
 -- is on it. Over the menus, the garage, the packs' showroom and the case's
 -- opening it is away, and with CLEAR UI on (F2 still opens the admin panel).
 --
--- Who sees a half is its owner's to say (AdminPanel, LightSlider).
+-- Who sees a half is its owner's to say (AdminPanel, LightSlider, and
+-- LoadingPreview, which made them three the same day).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
